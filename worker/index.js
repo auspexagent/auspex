@@ -65,7 +65,7 @@ async function api(url, env) {
     return json({
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
-      endpoints: ['/v1/stats', '/v1/signs?kind=&limit=&before=', '/v1/tokens/{symbol}', '/v1/gaps', '/v1/sky', '/v1/head', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
+      endpoints: ['/v1/stats', '/v1/signs?kind=&limit=&before=', '/v1/tokens/{symbol}', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
@@ -105,7 +105,19 @@ async function api(url, env) {
     return json({ token, feed, signs: signs.results });
   }
 
-  if (p === '/v1/gaps') return json(await gapData(db), 200, 120);
+  if (p === '/v1/gaps') {
+    const g = await gapData(db);
+    if (url.searchParams.get('view') !== 'summary') return json(g, 200, 120);
+    // Compact form for agents and scripts: counts and symbols only, with the time the sources were last read.
+    const poll = await db.prepare("SELECT v FROM meta WHERE k = 'last_poll'").first();
+    return json({
+      read_at: poll?.v ?? null,
+      counts: { stock_without_feed: g.stock_without_feed.length, feed_without_registry: g.feed_without_registry.length, covered: g.covered.length },
+      stock_without_feed: g.stock_without_feed.map((s) => s.symbol),
+      feed_without_registry: g.feed_without_registry.map((f) => f.ticker),
+      covered: g.covered,
+    }, 200, 120);
+  }
   if (p === '/v1/seals') return seals.list(url, env, json);
   const sm = /^\/v1\/seals\/([0-9a-fA-F]{64})$/.exec(p);
   if (sm) return seals.get(sm[1], env, json, anchor);
