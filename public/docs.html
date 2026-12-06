@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=28">
-<script src="/docs.js?v=28" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=29">
+<script src="/docs.js?v=29" type="module"></script>
 </head>
 <body class="qpage dpage">
 
@@ -44,6 +44,7 @@
   <ol>
     <li><a href="#start">Start</a></li>
     <li><a href="#signs">Signs</a></li>
+    <li><a href="#alerts">Alerts and MCP</a></li>
     <li><a href="#seals">Sealed signs</a></li>
     <li><a href="#pq">Post-quantum</a></li>
     <li><a href="#errors">Errors</a></li>
@@ -80,22 +81,28 @@
 <section class="d-sec" id="signs" aria-labelledby="h-signs">
   <p class="kicker">02 / Signs</p>
   <h2 id="h-signs">The public <em>record.</em></h2>
-  <p class="q-sub">A sign is one public change Auspex saw, with the link that proves it. The registry and the feed list are read every 15 minutes; listings are added from public reports. A sign is a record, not a prediction.</p>
+  <p class="q-sub">A sign is one public change Auspex saw, with the link that proves it. Every source except listings is read every 15 minutes; listings are added from public reports. A sign is a record, not a prediction.</p>
 
   <div class="q-table d-kinds" role="table" aria-label="Kinds of sign">
     <div role="row" class="q-th"><span role="columnheader">kind</span><span role="columnheader">What changed</span><span role="columnheader">Proof link</span></div>
+    <div role="row"><span role="cell"><code>proposed</code></span><span role="cell">A pull request to BitGo would add the token to <code>hoodethTokens.ts</code>. <code>at</code> is when the pull request was opened</span><span role="cell">The pull request</span></div>
     <div role="row"><span role="cell"><code>registry</code></span><span role="cell">A token was added to BitGo's Robinhood Chain token list</span><span role="cell">GitHub commit in BitGo/BitGoJS</span></div>
+    <div role="row"><span role="cell"><code>ofc</code></span><span role="cell">BitGo listed the token's off-chain counterpart in <code>ofcHoodethTokens.ts</code></span><span role="cell">GitHub commit in BitGo/BitGoJS</span></div>
     <div role="row"><span role="cell"><code>oracle</code></span><span role="cell">Chainlink added a price feed on Robinhood Chain</span><span role="cell">data.chain.link feed page</span></div>
     <div role="row"><span role="cell"><code>listing</code></span><span role="cell">Robinhood made the token tradable in the app</span><span role="cell">The announcement or report</span></div>
+    <div role="row"><span role="cell"><code>contract</code></span><span role="cell">A registry token's proxy implementation or beacon changed, a beacon was upgraded, or the token was paused or unpaused. Read from chain state each poll, so <code>ref</code> is the block where the change was first seen</span><span role="cell">The contract on Blockscout</span></div>
+    <div role="row"><span role="cell"><code>trading_contract</code></span><span role="cell">Contract <code>0x51C7…2a7F</code>, which held CASHCAT before its listing, holds a registry token for the first time. It has no public owner label</span><span role="cell">The token's holder page on Blockscout</span></div>
   </div>
 
   <article class="d-end" id="get-signs">
     <h3><span class="d-m">GET</span> <code>/v1/signs</code></h3>
     <p>Signs, newest first.</p>
     <dl class="d-params">
-      <div><dt><code>kind</code></dt><dd><code>registry</code>, <code>oracle</code> or <code>listing</code>. All kinds if left out.</dd></div>
+      <div><dt><code>kind</code></dt><dd>One kind from the table above, or several separated by commas. All kinds if left out.</dd></div>
+      <div><dt><code>symbol</code></dt><dd>Only this token.</dd></div>
       <div><dt><code>limit</code></dt><dd>1 to 200. Default 30.</dd></div>
       <div><dt><code>before</code></dt><dd>An ISO time. Only signs before it, for paging.</dd></div>
+      <div><dt><code>since_id</code></dt><dd>Only signs with a higher <code>id</code>. Poll with the highest id you have seen to get only new signs.</dd></div>
     </dl>
     <p>Each sign has <code>id</code>, <code>kind</code>, <code>at</code>, <code>source_url</code>, <code>ref</code>, <code>note</code>, <code>symbol</code>, and for registry tokens <code>name</code>, <code>token_kind</code> and <code>address</code>.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/signs?kind=oracle&amp;limit=2">Run <code>?kind=oracle&amp;limit=2</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
@@ -103,8 +110,20 @@
 
   <article class="d-end" id="get-token">
     <h3><span class="d-m">GET</span> <code>/v1/tokens/{symbol}</code></h3>
-    <p>One token: its registry entry, its Chainlink feed if there is one, and every sign in time order. The symbol is not case sensitive. <code>404 not_found</code> if Auspex has neither.</p>
+    <p>One token: its registry entry, its Chainlink feed if there is one, every sign in time order, and <code>lead</code>: its milestones and the hours between them (see <code>/v1/leads</code>). The symbol is not case sensitive. <code>404 not_found</code> if Auspex has no record of it.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/tokens/CASHCAT">Run <code>/v1/tokens/CASHCAT</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+
+  <article class="d-end" id="get-proposals">
+    <h3><span class="d-m">GET</span> <code>/v1/proposals</code></h3>
+    <p>Pull requests to BitGo that add Robinhood Chain tokens: <code>pr</code>, <code>title</code>, <code>url</code>, <code>state</code>, <code>created_at</code>, <code>merged_at</code>, <code>closed_at</code> and <code>symbols</code>. <code>state</code> is <code>open</code> (default), <code>merged</code>, <code>closed</code> or <code>all</code>.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/proposals?state=all">Run <code>?state=all</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+
+  <article class="d-end" id="get-leads">
+    <h3><span class="d-m">GET</span> <code>/v1/leads</code></h3>
+    <p>Measured time between signs. For each pair (pull request opened → merged, merged → Chainlink feed, merged → app listing, pull request opened → app listing, trading contract → app listing): how many tokens have both, the median, and the range, in hours. <code>computed_at</code> says when. Add <code>symbol</code> for one token, or <code>view=summary</code> to leave out the per-token list.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/leads?view=summary">Run <code>/v1/leads?view=summary</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 
   <article class="d-end" id="get-gaps">
@@ -120,6 +139,12 @@
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/stats">Run <code>/v1/stats</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 
+  <article class="d-end" id="get-status">
+    <h3><span class="d-m">GET</span> <code>/v1/status</code></h3>
+    <p>Each source (<code>registry</code>, <code>ofc</code>, <code>proposals</code>, <code>feeds</code>, <code>contracts</code>, <code>trading_contract</code>) with <code>ok_at</code>, the last good read, and <code>err</code>, the last error if it is newer. A source is <code>ok</code> when it was read in the last two polls.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/status">Run <code>/v1/status</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+
   <article class="d-end" id="get-sky">
     <h3><span class="d-m">GET</span> <code>/v1/sky</code></h3>
     <p>Every token as one point: <code>symbol</code>, <code>kind</code>, <code>registry_at</code>, <code>listed_at</code> and <code>has_feed</code>. The orbit on the home page is drawn from this.</p>
@@ -131,8 +156,38 @@
   </article>
 </section>
 
+<section class="d-sec" id="alerts" aria-labelledby="h-alerts">
+  <p class="kicker">03 / Alerts and MCP</p>
+  <h2 id="h-alerts">Hear about it <em>first.</em></h2>
+  <p class="q-sub">Three ways to get new signs without polling the whole list: a webhook, an Atom feed, or the MCP server for agents.</p>
+
+  <article class="d-end" id="post-watch">
+    <h3><span class="d-m">POST</span> <code>/v1/watch</code></h3>
+    <p>Body <code>{ "url", "symbols"?, "kinds"? }</code>. <code>url</code> must be public https. Empty <code>symbols</code> or <code>kinds</code> means all. The answer holds <code>id</code> and <code>secret</code>; the secret is shown once.</p>
+    <p>After each 15-minute read, new matching signs are POSTed to the URL, up to 20 per delivery. Discord and Slack webhook URLs get a plain message. Any other URL gets <code>{ "type": "auspex.signs", "sent_at", "signs": [...] }</code> with header <code>X-Auspex-Signature: sha256=&lt;hex&gt;</code>, the HMAC-SHA256 of the raw body keyed by the secret. A failed delivery is retried at the next read; after 5 failures in a row the watch stops.</p>
+    <p>Limits: 5 new watches an hour and 10 active per address.</p>
+  </article>
+
+  <article class="d-end" id="watch-id">
+    <h3><span class="d-m">GET · DELETE</span> <code>/v1/watch/{id}</code></h3>
+    <p>With header <code>X-Auspex-Secret</code>: read the watch and its last delivery status, or delete it.</p>
+  </article>
+
+  <article class="d-end" id="feed">
+    <h3><span class="d-m">GET</span> <code>/feed.xml</code></h3>
+    <p>Atom feed of the 50 newest signs. Takes <code>kind</code> and <code>symbol</code> like <code>/v1/signs</code>, for example <code>/feed.xml?kind=proposed</code>.</p>
+  </article>
+
+  <article class="d-end" id="mcp">
+    <h3><span class="d-m">POST</span> <code>/mcp</code></h3>
+    <p>An MCP server over Streamable HTTP, no key needed. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>open_proposals</code>, <code>source_status</code>, <code>anchors</code>. Each one reads the same API, so answers carry the same source links.</p>
+    <pre class="d-out" tabindex="0">claude mcp add --transport http auspex https://auspexagent.com/mcp</pre>
+    <p>Other clients: add a remote server with URL <code>https://auspexagent.com/mcp</code>.</p>
+  </article>
+</section>
+
 <section class="d-sec" id="seals" aria-labelledby="h-seals">
-  <p class="kicker">03 / Sealed signs</p>
+  <p class="kicker">04 / Sealed signs</p>
   <h2 id="h-seals">Seal now, <em>prove</em> later.</h2>
   <p class="q-sub">A seal proves you had a find at a given time without showing it. Only a hash reaches Auspex. When you reveal, the agent checks one thing: does the public record exist? The earliest true seal for a record is marked <code>first</code>.</p>
 
@@ -180,7 +235,7 @@ commit=&lt;commit&gt;</code></pre>
 </section>
 
 <section class="d-sec" id="pq" aria-labelledby="h-pq">
-  <p class="kicker">04 / Post-quantum</p>
+  <p class="kicker">05 / Post-quantum</p>
   <h2 id="h-pq">Check every <em>signature.</em></h2>
   <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Once an hour the new seal commits and verdict hashes go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and written to Robinhood Chain. <a href="/quantum">How it works</a></p>
 
@@ -206,7 +261,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
 </section>
 
 <section class="d-sec" id="errors" aria-labelledby="h-errors">
-  <p class="kicker">05 / Errors</p>
+  <p class="kicker">06 / Errors</p>
   <h2 id="h-errors">When it says <em>no.</em></h2>
   <p class="q-sub">Errors are JSON: <code>{ "error": "&lt;code&gt;" }</code>, sometimes with a <code>hint</code>.</p>
   <div class="q-table d-errs" role="table" aria-label="Error codes">
@@ -215,19 +270,21 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
     <div role="row"><span role="cell">400</span><span role="cell"><code>hash_mismatch</code></span><span role="cell">Body and salt do not hash to that commit</span></div>
     <div role="row"><span role="cell">400</span><span role="cell"><code>finder_sig_required</code> · <code>wrong_finder_key</code> · <code>bad_finder_sig</code></span><span role="cell">The seal names a finder key and the reveal signature is missing or wrong</span></div>
     <div role="row"><span role="cell">404</span><span role="cell"><code>not_found</code> · <code>unknown_commit</code></span><span role="cell">No such token, seal, anchor or finder</span></div>
-    <div role="row"><span role="cell">405</span><span role="cell"><code>method_not_allowed</code></span><span role="cell">Only GET, plus POST on seal and reveal</span></div>
+    <div role="row"><span role="cell">400</span><span role="cell"><code>url_https_only</code> · <code>url_public_host_only</code> · <code>too_many_symbols</code></span><span role="cell">The watch URL or filters were refused</span></div>
+    <div role="row"><span role="cell">405</span><span role="cell"><code>method_not_allowed</code></span><span role="cell">Only GET, plus POST on seal, reveal and watch, and DELETE on a watch</span></div>
     <div role="row"><span role="cell">409</span><span role="cell"><code>already_sealed</code> · <code>already_revealed</code></span><span role="cell">That commit is already in, or already open</span></div>
-    <div role="row"><span role="cell">429</span><span role="cell"><code>rate_limited</code></span><span role="cell">More than 20 seals in an hour</span></div>
+    <div role="row"><span role="cell">429</span><span role="cell"><code>rate_limited</code> · <code>too_many_watches</code></span><span role="cell">More than 20 seals or 5 watches in an hour, or 10 active watches</span></div>
     <div role="row"><span role="cell">502 · 503</span><span role="cell"><code>rpc_unavailable</code> · <code>not_set</code></span><span role="cell">The chain node did not answer, or keys are not published</span></div>
   </div>
 </section>
 
 <section class="d-sec" id="limits" aria-labelledby="h-limits">
-  <p class="kicker">06 / Limits</p>
+  <p class="kicker">07 / Limits</p>
   <h2 id="h-limits">What to <em>expect.</em></h2>
   <ul class="q-list">
     <li>Free and open while in preview. Pay per call over x402 comes later; these paths stay the same.</li>
-    <li>Responses are cached at the edge for a few seconds to a few minutes. A new registry or oracle sign can take up to 15 minutes to appear.</li>
+    <li>Responses are cached at the edge for a few seconds to a few minutes. A new sign can take up to 15 minutes to appear.</li>
+    <li>Contract and trading-contract signs come from chain state compared poll to poll, not from event logs: the sign gives the block where a change was first seen. What the chain showed on 6 December 2026 is the baseline and made no sign.</li>
     <li>Signs are public records only. A sign is not a prediction and not financial advice.</li>
     <li>Anchor transactions, wallets and tokens on Robinhood Chain use ECDSA, set by the chain. The post-quantum signatures cover Auspex's own records.</li>
   </ul>

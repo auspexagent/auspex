@@ -1,12 +1,13 @@
-import { parseRegistry, parseFeeds, classify } from './parse.js';
 import * as seals from './seals.js';
 import * as anchor from './anchor.js';
+import * as src from './sources.js';
+import * as leads from './leads.js';
+import * as watch from './watch.js';
+import * as mcp from './mcp.js';
 
-const REPO = 'BitGo/BitGoJS';
-const PATH = 'modules/statics/src/coins/hoodethTokens.ts';
-const FEEDS = 'https://reference-data-directory.vercel.app/feeds-robinhood-mainnet.json';
-const RPC = 'https://robinhood.drpc.org';
-const UA = { 'User-Agent': 'auspex-indexer', Accept: 'application/vnd.github+json' };
+const RPC = src.RPC;
+const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract'];
+const POLL_MINUTES = 15;
 
 const json = (data, status = 200, maxAge = 30) =>
   new Response(JSON.stringify(data), {
@@ -20,7 +21,7 @@ const json = (data, status = 200, maxAge = 30) =>
 
 const SIGN_SELECT = `
   SELECT s.id, s.kind, s.at, s.source_url, s.ref, s.note,
-         COALESCE(t.symbol, s.ticker) AS symbol, t.name, t.kind AS token_kind, t.address
+         COALESCE(t.symbol, NULLIF(s.ticker, ''), NULLIF(UPPER(SUBSTR(s.token_key, 9)), '')) AS symbol, t.name, t.kind AS token_kind, t.address
   FROM signs s LEFT JOIN tokens t ON t.key = s.token_key`;
 
 async function stats(db) {
@@ -57,6 +58,34 @@ async function gapData(db) {
   };
 }
 
+// Each source's last good read and last error. A source is ok when it was read within two poll intervals.
+async function status(db) {
+  const rows = (await db.prepare("SELECT k, v FROM meta WHERE k LIKE 'src:%' OR k = 'last_poll'").all()).results;
+  const m = Object.fromEntries(rows.map((r) => [r.k, r.v]));
+  const now = Date.now();
+  const sources = SOURCES.map((name) => {
+    const s = JSON.parse(m[`src:${name}`] ?? '{}');
+    const fresh = s.ok_at && now - Date.parse(s.ok_at) < 2 * POLL_MINUTES * 60e3 + 120e3;
+    const failing = s.err_at && (!s.ok_at || s.err_at > s.ok_at);
+    return { name, ok: !!fresh && !failing, ok_at: s.ok_at ?? null, err_at: s.err_at ?? null, err: failing ? s.err : null, last: s.last ?? null };
+  });
+  const a = await db.prepare('SELECT id, status, created_at, anchored_at FROM anchors ORDER BY id DESC LIMIT 1').first().catch(() => null);
+  return { ok: sources.every((s) => s.ok), poll_minutes: POLL_MINUTES, last_poll: m.last_poll ?? null, sources, last_anchor: a, checked_at: new Date(now).toISOString() };
+}
+
+const XML = (s) => String(s ?? '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+
+// Atom feed of the newest signs, filterable like /v1/signs.
+async function feed(url, env) {
+  const q = new URLSearchParams({ limit: '50' });
+  for (const k of ['kind', 'symbol']) if (url.searchParams.get(k)) q.set(k, url.searchParams.get(k));
+  const { signs } = await (await api(new URL(`/v1/signs?${q}`, url), env)).json();
+  const self = `https://auspexagent.com/feed.xml${url.search}`;
+  const items = signs.map((s) => `<entry><id>tag:auspexagent.com,2026:sign:${s.id}</id><title>${XML(watch.line(s).split(' · ').slice(0, 2).join(' · '))}</title><updated>${XML(s.at)}</updated><link href="${XML(s.source_url)}"/><summary>${XML(s.note ?? '')}</summary></entry>`).join('');
+  const xml = `<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Auspex signs</title><subtitle>Public signs on Robinhood Chain. A sign is a public record, not a prediction.</subtitle><id>${XML(self)}</id><link rel="self" href="${XML(self)}"/><link href="https://auspexagent.com/"/><updated>${XML(signs[0]?.at ?? new Date().toISOString())}</updated>${items}</feed>`;
+  return new Response(xml, { headers: { 'content-type': 'application/atom+xml; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=120' } });
+}
+
 async function api(url, env) {
   const db = env.DB;
   const p = url.pathname;
@@ -65,10 +94,26 @@ async function api(url, env) {
     return json({
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
-      endpoints: ['/v1/stats', '/v1/signs?kind=&limit=&before=', '/v1/tokens/{symbol}', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
+      endpoints: ['/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
+  if (p === '/v1/status') return json(await status(db), 200, 30);
+
+  if (p === '/v1/proposals') {
+    const st = url.searchParams.get('state') ?? 'open';
+    const rows = await db.prepare(`SELECT pr, title, url, state, created_at, merged_at, closed_at, keys, checked_at FROM proposals
+      WHERE keys != '[]' ${st === 'all' ? '' : 'AND state = ?'} ORDER BY created_at DESC LIMIT 100`).bind(...(st === 'all' ? [] : [st])).all();
+    return json({ state: st, proposals: rows.results.map((r) => ({ ...r, symbols: JSON.parse(r.keys).map((k) => k.slice(8).toUpperCase()), keys: undefined })) }, 200, 60);
+  }
+
+  if (p === '/v1/leads') {
+    const sym = url.searchParams.get('symbol')?.toUpperCase();
+    if (sym && !/^[A-Z0-9.]{1,24}$/.test(sym)) return json({ error: 'bad_symbol' }, 400);
+    const out = leads.compute(await leads.load(db, sym));
+    if (url.searchParams.get('view') === 'summary') delete out.tokens;
+    return json(out, 200, 300);
+  }
 
   if (p === '/v1/head') {
     const r = await fetch(RPC, {
@@ -85,10 +130,16 @@ async function api(url, env) {
     const kind = url.searchParams.get('kind');
     const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 30, 1), 200);
     const before = url.searchParams.get('before');
+    const sinceId = Number(url.searchParams.get('since_id')) || 0;
+    const sym = url.searchParams.get('symbol')?.toUpperCase();
     const where = ['s.baseline = 0'];
     const args = [];
-    if (kind) { where.push('s.kind = ?'); args.push(kind); }
+    // kind takes one kind or a comma-separated list.
+    const kinds = (kind ?? '').split(',').map((k) => k.trim()).filter((k) => /^[a-z_]{2,20}$/.test(k)).slice(0, 10);
+    if (kinds.length) { where.push(`s.kind IN (${kinds.map(() => '?').join(', ')})`); args.push(...kinds); }
     if (before) { where.push('s.at < ?'); args.push(before); }
+    if (sinceId) { where.push('s.id > ?'); args.push(sinceId); }
+    if (sym) { where.push("(t.symbol = ? OR s.ticker = ? OR s.token_key = ?)"); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
     const rows = await db.prepare(`${SIGN_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.at DESC, s.id DESC LIMIT ?`)
       .bind(...args, limit).all();
     return json({ signs: rows.results });
@@ -99,10 +150,11 @@ async function api(url, env) {
     const sym = tm[1].toUpperCase();
     const token = await db.prepare('SELECT * FROM tokens WHERE symbol = ?').bind(sym).first();
     const feed = await db.prepare('SELECT * FROM feeds WHERE ticker = ?').bind(sym).first();
-    if (!token && !feed) return json({ error: 'not_found', symbol: sym }, 404);
-    const signs = await db.prepare(`${SIGN_SELECT} WHERE (s.token_key = ? OR s.ticker = ?) ORDER BY s.at ASC`)
-      .bind(token?.key ?? '', sym).all();
-    return json({ token, feed, signs: signs.results });
+    const key = token?.key ?? `hoodeth:${sym.toLowerCase()}`;
+    const signs = await db.prepare(`${SIGN_SELECT} WHERE (s.token_key = ? OR s.ticker = ?) ORDER BY s.at ASC`).bind(key, sym).all();
+    if (!token && !feed && !signs.results.length) return json({ error: 'not_found', symbol: sym }, 404);
+    const lead = token ? leads.compute(await leads.load(db, sym)).tokens[0] ?? null : null;
+    return json({ token, feed, signs: signs.results, lead });
   }
 
   if (p === '/v1/gaps') {
@@ -141,65 +193,22 @@ async function api(url, env) {
   return json({ error: 'not_found' }, 404);
 }
 
-// Scheduled poll: compares the live public records with what is stored and records new signs.
+// Scheduled poll: each source in turn (one failing source never stops the rest), then alerts, seals and anchors.
 async function poll(env) {
   const db = env.DB;
-  const now = new Date().toISOString();
-  const report = { registry_new: 0, feeds_new: 0 };
-
-  // 1. BitGo registry
-  let commit = null;
-  try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/commits?path=${PATH}&per_page=1`, { headers: UA });
-    if (r.ok) {
-      const [c] = await r.json();
-      if (c) commit = { sha: c.sha, date: c.commit.committer.date, msg: c.commit.message.split('\n')[0] };
-    }
-  } catch {}
-  const known = await db.prepare("SELECT v FROM meta WHERE k = 'registry_sha'").first();
-  if (!commit || commit.sha !== known?.v) {
-    const ref = commit?.sha ?? 'master';
-    const src = await fetch(`https://raw.githubusercontent.com/${REPO}/${ref}/${PATH}`);
-    if (src.ok) {
-      const live = parseRegistry(await src.text());
-      const have = new Set((await db.prepare('SELECT key FROM tokens').all()).results.map((r) => r.key));
-      const stmts = [];
-      for (const [key, t] of live) {
-        stmts.push(db.prepare('INSERT OR REPLACE INTO tokens (key, symbol, name, kind, address, decimals) VALUES (?, ?, ?, ?, ?, ?)')
-          .bind(key, t.symbol, t.name, classify(t), t.address, t.decimals));
-        if (!have.has(key)) {
-          report.registry_new++;
-          stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note) VALUES ('registry', ?, ?, ?, ?, ?)")
-            .bind(key, commit?.date ?? now,
-              commit ? `https://github.com/${REPO}/commit/${commit.sha}` : `https://github.com/${REPO}/commits/master/${PATH}`,
-              commit?.sha.slice(0, 7) ?? null, commit?.msg ?? 'Seen in BitGo hoodethTokens.ts'));
-        }
-      }
-      if (commit) stmts.push(db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('registry_sha', ?)").bind(commit.sha));
-      if (stmts.length) await db.batch(stmts);
-    }
-  }
-
-  // 2. Chainlink feeds
-  try {
-    const r = await fetch(FEEDS);
-    if (r.ok) {
-      const feeds = parseFeeds(await r.json());
-      const have = new Set((await db.prepare('SELECT name FROM feeds').all()).results.map((x) => x.name));
-      const stmts = [];
-      for (const f of feeds) {
-        if (have.has(f.name)) continue;
-        report.feeds_new++;
-        stmts.push(db.prepare('INSERT INTO feeds (name, ticker, asset_class, proxy, first_seen, baseline) VALUES (?, ?, ?, ?, ?, 0)')
-          .bind(f.name, f.ticker, f.assetClass, f.proxy, now));
-        stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, ticker, at, source_url, ref, note) VALUES ('oracle', ?, ?, ?, ?, ?)")
-          .bind(f.ticker, now, `https://data.chain.link/feeds/robinhood/mainnet/${f.proxy}`, f.proxy.slice(0, 10), `Chainlink feed added: ${f.name}`));
-      }
-      if (stmts.length) await db.batch(stmts);
-    }
-  } catch {}
-
-  await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('last_poll', ?)").bind(now).run();
+  const report = {
+    registry: await src.run(env, 'registry', src.registry),
+    ofc: await src.run(env, 'ofc', src.ofc),
+    proposals: await src.run(env, 'proposals', src.proposals),
+    feeds: await src.run(env, 'feeds', src.feeds),
+    contracts: await src.run(env, 'contracts', src.contracts),
+    trading_contract: await src.run(env, 'trading_contract', src.tradingContract),
+  };
+  await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('last_poll', ?)").bind(new Date().toISOString()).run();
+  report.watch = await watch.deliver(env, async (afterId, limit) =>
+    (await db.prepare(`${SIGN_SELECT} WHERE s.baseline = 0 AND s.id > ? ORDER BY s.id ASC LIMIT ?`).bind(afterId, limit).all()).results).catch((e) => ({ error: String(e.message) }));
+  await seals.recheck(env).catch(() => {});
+  await anchor.run(env).catch(() => {});
   return report;
 }
 
@@ -215,7 +224,23 @@ export default {
     if (REDIRECT && url.hostname !== HOME && !dev) {
       return Response.redirect(`https://${HOME}${url.pathname}${url.search}`, req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
     }
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, x-auspex-secret, mcp-protocol-version, mcp-session-id' } });
+    if (url.pathname === '/mcp') {
+      return mcp.serve(req, async (path) => {
+        const r = await api(new URL(path, url), env).catch(() => json({ error: 'server_error' }, 500, 0));
+        return { status: r.status, body: await r.json() };
+      });
+    }
+    if (url.pathname === '/feed.xml') { try { return await feed(url, env); } catch { return new Response('feed unavailable', { status: 500 }); } }
+    const wm = /^\/v1\/watch(?:\/([0-9a-f]{16}))?$/.exec(url.pathname);
+    if (wm) {
+      try {
+        if (!wm[1] && req.method === 'POST') return await watch.create(req, env, json);
+        if (wm[1] && req.method === 'GET') return await watch.get(req, env, wm[1], json);
+        if (wm[1] && req.method === 'DELETE') return await watch.remove(req, env, wm[1], json);
+        return json({ error: 'method_not_allowed' }, 405, 0);
+      } catch { return json({ error: 'server_error' }, 500, 0); }
+    }
     if (url.pathname.startsWith('/v1') || url.pathname === '/.well-known/auspex-pq.json') {
       if (req.method === 'POST' && url.pathname === '/v1/seal') { try { return await seals.seal(req, env, json); } catch { return json({ error: 'server_error' }, 500, 0); } }
       if (req.method === 'POST' && url.pathname === '/v1/reveal') { try { return await seals.reveal(req, env, json); } catch { return json({ error: 'server_error' }, 500, 0); } }
@@ -225,6 +250,6 @@ export default {
     return env.ASSETS.fetch(req);
   },
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(poll(env).then(() => seals.recheck(env)).then(() => anchor.run(env)));
+    ctx.waitUntil(poll(env));
   },
 };

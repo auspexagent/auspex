@@ -1,6 +1,9 @@
 const $ = (s, el = document) => el.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KIND = { registry: 'Custody registry', oracle: 'Oracle feed', listing: 'App listing', market_maker: 'Market maker' };
+const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract' };
+// "All" leaves out the OFC list: BitGo adds an OFC entry in the same commit as the registry entry, so it would
+// repeat every registry sign. It stays in the API and in each token's history.
+const FEED_ALL = 'proposed,registry,oracle,listing,contract,trading_contract';
 
 const dtf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 const df = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -632,10 +635,11 @@ const feedState = { kind: '', before: null, busy: false };
 
 function signNote(s) {
   if (s.kind === 'registry') return `Added to BitGo's Robinhood Chain registry${s.name ? ` as <b>${esc(s.name)}</b>` : ''}`;
+  if (s.kind === 'proposed') return `Proposed for BitGo's registry: ${esc(s.note || '')}`;
   return esc(s.note || '');
 }
 function proof(s) {
-  const label = s.kind === 'registry' ? `commit ${s.ref}` : s.ref || 'source';
+  const label = s.kind === 'registry' || s.kind === 'ofc' ? `commit ${s.ref}` : s.kind === 'proposed' ? `PR ${s.ref}` : s.ref || 'source';
   return `<a class="f-proof" href="${esc(s.source_url)}" rel="noopener" target="_blank">${esc(label)}</a>`;
 }
 
@@ -648,7 +652,7 @@ async function loadFeed(reset) {
   more.disabled = true;
   try {
     const q = new URLSearchParams({ limit: '25' });
-    if (feedState.kind) q.set('kind', feedState.kind);
+    q.set('kind', feedState.kind || FEED_ALL);
     if (feedState.before) q.set('before', feedState.before);
     const { signs } = await get(`/v1/signs?${q}`);
     for (const s of signs) {
@@ -663,7 +667,9 @@ async function loadFeed(reset) {
     more.hidden = signs.length < 25;
     if (!list.children.length) state.textContent = feedState.kind === 'oracle'
       ? 'No new oracle feed since Auspex started watching. The feeds already live are in the coverage gaps below.'
-      : 'No signs of this kind yet.';
+      : feedState.kind === 'contract' || feedState.kind === 'trading_contract'
+        ? 'None yet. Auspex started reading this on 6 December 2026; what the chain showed then is the baseline, and only changes after it become signs.'
+        : 'No signs of this kind yet.';
     else state.hidden = true;
   } catch {
     state.className = 'state err';
@@ -687,7 +693,12 @@ function feed() {
 }
 
 /* ---------- Lookup ---------- */
-const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+// Under two days the gap reads in hours; a pull request is often merged the same morning.
+const span = (a, b) => {
+  const h = (Date.parse(b) - Date.parse(a)) / 3600e3;
+  if (Math.abs(h) < 48) return `${Math.round(h * 10) / 10} h`;
+  return `${Math.round(h / 24)} days`;
+};
 
 async function lookup(sym, scroll) {
   const out = $('#lookup-out');
@@ -698,8 +709,10 @@ async function lookup(sym, scroll) {
   if (scroll) $('#lookup').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   out.innerHTML = `<p class="state">Reading ${esc(sym)}…</p>`;
   try {
-    const { token, feed, signs } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
-    const steps = signs.map((s) => ({ k: KIND[s.kind] || s.kind, at: s.at, note: s.kind === 'registry' ? `Commit ${s.ref}: ${s.note}` : s.note, url: s.source_url }));
+    const { token, feed, signs, lead } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
+    const steps = signs.map((s) => ({ k: KIND[s.kind] || s.kind, at: s.at, note: s.kind === 'registry' || s.kind === 'ofc' ? `Commit ${s.ref}: ${s.note}` : s.kind === 'proposed' ? `Pull request ${s.ref} opened: ${s.note}` : s.note, url: s.source_url }));
+    const merged = lead?.milestones?.merged;
+    if (merged) steps.push({ k: 'Merged', at: merged, note: 'The pull request was merged into BitGo\'s master branch.', url: signs.find((s) => s.kind === 'proposed')?.source_url ?? '#' });
     if (feed && !signs.some((s) => s.kind === 'oracle')) {
       steps.push({ k: 'Oracle feed', at: null, note: `${feed.name} was already live when Auspex started watching, so its first date is not known.`, url: `https://data.chain.link/feeds/robinhood/mainnet/${feed.proxy}` });
     }
@@ -708,7 +721,7 @@ async function lookup(sym, scroll) {
     const tok = token && token.kind !== 'stock';
     let prev = null;
     const items = [...dated, ...undated].map((s) => {
-      const gap = prev && s.at ? `<span class="p-gap">${daysBetween(prev, s.at)} days after the previous sign</span>` : '';
+      const gap = prev && s.at ? `<span class="p-gap">${span(prev, s.at)} after the previous sign</span>` : '';
       if (s.at) prev = s.at;
       return `<li class="${tok ? 'tok' : ''}"><span class="p-k">${esc(s.k)}</span><span class="p-at">${s.at ? esc(when(s.at)) : 'date unknown'}</span>${gap}` +
         `<span class="p-note">${esc(s.note)} <a href="${esc(s.url)}" rel="noopener" target="_blank">proof</a></span></li>`;
@@ -746,6 +759,73 @@ async function gaps() {
   $('#gaps').addEventListener('click', (e) => { const b = e.target.closest('[data-sym]'); if (b) lookup(b.dataset.sym, true); });
 }
 
+/* ---------- Lead times and open pull requests ---------- */
+const STEP = { proposed: 'PR opened', merged: 'Merged', oracle: 'Chainlink feed', listing: 'App listing', trading_contract: 'Trading contract' };
+const hrs = (h) => (Math.abs(h) < 48 ? `${h} h` : `${Math.round(h / 2.4) / 10} days`);
+
+async function leadUI() {
+  try {
+    const l = await get('/v1/leads?view=summary');
+    $('#lead-pairs').innerHTML = l.pairs.map((p) => `<tr><td>${esc(STEP[p.from])} → ${esc(STEP[p.to])}</td><td>${p.n}</td>` +
+      (p.n ? `<td>${esc(hrs(p.median_hours))}</td><td>${p.n > 1 ? `${esc(hrs(p.min_hours))} to ${esc(hrs(p.max_hours))}` : 'one token'}</td>` : '<td colspan="2">no token has both yet</td>') + '</tr>').join('');
+    $('#lead-at').textContent = `Computed ${when(l.computed_at)}. Merged dates come from BitGo's pull requests; listing dates from public reports.`;
+  } catch { $('#lead-pairs').innerHTML = '<tr><td colspan="4">Lead times could not load.</td></tr>'; }
+  try {
+    const [{ proposals }, st] = await Promise.all([get('/v1/proposals?state=open'), get('/v1/status').catch(() => null)]);
+    const read = st?.sources.find((s) => s.name === 'proposals')?.ok_at;
+    $('#pr-list').innerHTML = proposals.length
+      ? proposals.map((p) => `<li><a href="${esc(p.url)}" rel="noopener" target="_blank">#${p.pr}</a> <span class="pr-t">${esc(p.title)}</span>` +
+        `<span class="pr-m">opened ${esc(when(p.created_at))} · ${p.symbols.map((x) => `<button type="button" class="link-btn" data-sym="${esc(x)}">${esc(x)}</button>`).join(' ')}</span></li>`).join('')
+      : `<li class="state">None open right now${read ? `. Last read ${esc(when(read))}` : ''}.</li>`;
+  } catch { $('#pr-list').innerHTML = '<li class="state err">Pull requests could not load.</li>'; }
+  $('#lead').addEventListener('click', (e) => { const b = e.target.closest('[data-sym]'); if (b) lookup(b.dataset.sym, true); });
+}
+
+/* ---------- Source status (catalogue column and footer) ---------- */
+const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60e3); return m < 1 ? 'just now' : m < 120 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+async function sourceStatus() {
+  try {
+    const st = await get('/v1/status');
+    for (const s of st.sources) {
+      const td = document.querySelector(`[data-src="${s.name}"]`);
+      if (!td) continue;
+      td.className = s.ok ? 'st-live' : 'st-part';
+      td.textContent = s.ok ? `read ${ago(s.ok_at)}` : s.ok_at ? `last read ${ago(s.ok_at)}` : 'not read yet';
+      if (s.err) td.title = s.err;
+    }
+    const down = st.sources.filter((s) => !s.ok).length;
+    $('#foot-status').textContent = down ? `Source status: ${down} of ${st.sources.length} behind` : `All ${st.sources.length} sources read in the last 30 minutes`;
+  } catch { /* the static labels stay */ }
+}
+
+/* ---------- Webhook watch ---------- */
+function watchUI() {
+  const form = $('#watch-form'), out = $('#watch-out'), go = $('#watch-go');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const body = {
+      url: String(f.get('url')).trim(),
+      symbols: String(f.get('symbols') || '').split(/[\s,]+/).map((x) => x.replace(/^\$/, '')).filter(Boolean),
+      kinds: f.getAll('kinds'),
+    };
+    go.disabled = true; out.className = 'seal-out'; out.textContent = 'Saving the watch…';
+    try {
+      const r = await fetch('/v1/watch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.hint || j.error || `HTTP ${r.status}`);
+      out.innerHTML = `<p><b>Watching.</b> ${j.symbols.length ? esc(j.symbols.join(', ')) : 'Every token'} · ${j.kinds.length ? esc(j.kinds.map((k) => KIND[k] || k).join(', ')) : 'every kind'}.</p>` +
+        `<p>Save this now; it is shown once. The secret checks <code>X-Auspex-Signature</code> and deletes the watch.</p>` +
+        `<pre class="watch-key" tabindex="0">id     ${esc(j.id)}\nsecret ${esc(j.secret)}</pre>` +
+        `<p class="seal-note">Stop it: <code>curl -X DELETE ${esc(location.origin)}/v1/watch/${esc(j.id)} -H "X-Auspex-Secret: &lt;secret&gt;"</code></p>`;
+      form.reset();
+    } catch (err) {
+      const why = { url_https_only: 'The URL has to start with https://.', url_public_host_only: 'The URL has to point to a public host.', rate_limited: 'Too many watches from this address in the last hour.' }[err.message] || err.message;
+      out.className = 'seal-out err'; out.textContent = `Not saved: ${why}`;
+    } finally { go.disabled = false; }
+  });
+}
+
 /* ---------- API sample ---------- */
 async function apiSample() {
   $('#api-origin').textContent = location.origin;
@@ -762,6 +842,9 @@ hud();
 orbit();
 feed();
 lookupUI();
+leadUI();
 gaps();
+sourceStatus();
+watchUI();
 sealUI();
 apiSample();

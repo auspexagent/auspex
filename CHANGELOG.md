@@ -2,6 +2,16 @@
 
 Dates are UTC.
 
+## 0.2.0 (2026-12-06)
+
+- New signs: open BitGo pull requests (`proposed`), BitGo's OFC list (`ofc`), contract changes on registry tokens (`contract`), and the first time trading contract `0x51C7…2a7F` holds a registry token (`trading_contract`).
+- Fix: registry entries whose names are written in double quotes (KSS, MCD, M, WEN, DPZ) were skipped; they are now read, dated by the commit that added them.
+- History for pull requests and the OFC list built from BitGo's public history (`scripts/backfill-sources.mjs`).
+- `/v1/leads`: measured time between signs. `/v1/proposals`, `/v1/status` (health per source).
+- Alerts: `POST /v1/watch` webhooks (HMAC-SHA256 signed; Discord and Slack formats), `/feed.xml` Atom feed.
+- MCP server at `/mcp` (Streamable HTTP) with seven read-only tools.
+- `/v1/signs` takes several kinds, `symbol` and `since_id`.
+
 ## 0.1.0 (2026-12-06)
 
 First public release of the code running at auspexagent.com.
