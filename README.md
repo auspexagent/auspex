@@ -20,11 +20,14 @@
 
 Auspex reads public signs on Robinhood Chain and keeps each one with the link that proves it:
 
-- **Registry:** a token added to BitGo's custody registry for Robinhood Chain (`BitGo/BitGoJS`, `hoodethTokens.ts`).
+- **Pull request:** an open pull request to BitGo that would add a Robinhood Chain token to `hoodethTokens.ts`.
+- **Registry:** a token added to BitGo's custody registry for Robinhood Chain (`BitGo/BitGoJS`, `hoodethTokens.ts`), and its off-chain counterpart in `ofcHoodethTokens.ts`.
 - **Oracle:** a price feed Chainlink added on Robinhood Chain.
 - **Listing:** a token Robinhood made tradable in the app, added from a public report.
+- **Contract change:** a registry token's proxy implementation or beacon changes, or the token is paused or unpaused.
+- **Trading contract:** contract `0x51C7…2a7F`, which held CASHCAT before its listing, holds a registry token for the first time.
 
-The registry and the feed list are read every 15 minutes. A sign is a public record, not a prediction.
+Every source except listings is read every 15 minutes. `/v1/leads` measures the time between signs from the stored records. A sign is a public record, not a prediction.
 
 **Sealed signs.** Anyone can seal a find: the browser hashes it with a random salt and only the hash reaches Auspex. On reveal the agent checks one thing, whether the public record exists, and the earliest true seal for a record is marked first.
 
@@ -59,7 +62,12 @@ JSON at `https://auspexagent.com/v1`, open while in preview. Full reference: [au
 | --- | --- |
 | `GET /v1/signs?kind=&limit=&before=` | Signs, newest first |
 | `GET /v1/tokens/{symbol}` | One token, its feed and every sign in order |
+| `GET /v1/proposals` | BitGo pull requests that add Robinhood Chain tokens |
+| `GET /v1/leads` | Measured time between signs, per token and as medians |
 | `GET /v1/gaps` | Registry stock tokens without a Chainlink feed, and the reverse |
+| `GET /v1/status` | When each source was last read, and the last error |
+| `POST /v1/watch` · `/feed.xml` | Webhook alerts (HMAC-signed, or Discord/Slack) and an Atom feed |
+| `POST /mcp` | MCP server over Streamable HTTP: `claude mcp add --transport http auspex https://auspexagent.com/mcp` |
 | `GET /v1/stats` · `/v1/sky` · `/v1/head` | Counts, one point per token, the latest block |
 | `POST /v1/seal` · `POST /v1/reveal` | Seal a find, then open it |
 | `GET /v1/seals` · `/v1/seals/{commit}` · `/v1/finders/{fp}` | Seals with their signed verdicts and Merkle proofs |
@@ -70,16 +78,20 @@ JSON at `https://auspexagent.com/v1`, open while in preview. Full reference: [au
 
 | Path | What |
 | --- | --- |
-| `worker/index.js` | The Cloudflare Worker: API, the 15-minute poll of the registry and the feed list, redirects |
-| `worker/parse.js` | Reads `hoodethTokens.ts` and the Chainlink feed list |
+| `worker/index.js` | The Cloudflare Worker: API, the 15-minute poll, Atom feed, redirects |
+| `worker/sources.js` | Each source read: registry, OFC list, pull requests, Chainlink feeds, contract state, trading contract; health per source |
+| `worker/parse.js` | Reads `hoodethTokens.ts`, `ofcHoodethTokens.ts`, pull request diffs and the Chainlink feed list |
+| `worker/leads.js` | Time between signs from stored records |
+| `worker/watch.js` | Webhook watches: URL checks, filters, signed deliveries |
+| `worker/mcp.js` | The MCP server and its tools |
 | `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
 | `worker/anchor.js` | Hourly Merkle roots and the anchor transaction on Robinhood Chain |
 | `worker/pq.js` | ML-DSA-65 and SLH-DSA keys from one seed, statement formats |
 | `worker/merkle.js` | The sha256 Merkle tree behind each anchor: roots, inclusion proofs, folding |
 | `public/` | The site: home, `/quantum`, `/docs`; `vendor/pq.js` is the in-browser verifier |
 | `migrations/` | D1 schema and the seed built from public history |
-| `scripts/` | `verify-pq.mjs`, the seed builder, and the two key scripts |
-| `test/` | `node --test` suites: the tree against a second implementation, signing and verifying with a test seed, the parsers, proof links |
+| `scripts/` | `verify-pq.mjs`, the two seed builders, and the two key scripts |
+| `test/` | `node --test` suites: the tree against a second implementation, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP |
 
 ## Run it locally
 
@@ -94,12 +106,13 @@ Secrets, set with `wrangler secret put` (the scripts generate them in memory and
 
 - `PQ_SEED`: `node scripts/set-pq-key.mjs`. Both post-quantum key pairs come from it.
 - `ANCHOR_KEY`: `node scripts/set-anchor-key.mjs`. The anchor wallet; it needs a little ETH on Robinhood Chain for gas.
-- `GITHUB_TOKEN` (optional): raises the GitHub API rate limit for registry checks on reveal.
+- `GITHUB_TOKEN` (optional, read-only): raises the GitHub API rate limit for the BitGo reads and for registry checks on reveal.
 
 ## Limits
 
 - Wallets, the anchor transaction and every token on Robinhood Chain use ECDSA, set by the chain. The post-quantum signatures cover Auspex's own records: seal commits, verdicts and anchor roots.
 - No quantum computer can break ECDSA today. This is preparation, not a response to an attack.
+- Contract and trading-contract signs come from chain state compared poll to poll (the free RPC serves no log ranges), so they give the block where a change was first seen, not the transaction.
 - Signs are public records only. Nothing here is financial advice.
 
 ## Contributing

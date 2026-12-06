@@ -1,14 +1,26 @@
 // Shared by the Worker and scripts/backfill.mjs.
 
-const ENTRY = /erc20Token\(\s*'[^']*',\s*'(hoodeth:[a-z0-9]+)',\s*'([^']*)',\s*(\d+),\s*'(0x[0-9a-fA-F]{40})'/g;
+// Names with an apostrophe ("Kohl's Corporation") are written in double quotes, so both quote styles count.
+const ENTRY = /erc20Token\(\s*'[^']*',\s*'(hoodeth:[a-z0-9]+)',\s*(?:'([^']*)'|"([^"]*)"),\s*(\d+),\s*'(0x[0-9a-fA-F]{40})'/g;
 
 /** BitGo hoodethTokens.ts source -> Map<key, {symbol, name, decimals, address}> */
 export function parseRegistry(src) {
   const out = new Map();
   for (const m of src.matchAll(ENTRY)) {
-    out.set(m[1], { symbol: m[1].slice(8).toUpperCase(), name: m[2], decimals: Number(m[3]), address: m[4].toLowerCase() });
+    out.set(m[1], { symbol: m[1].slice(8).toUpperCase(), name: m[2] ?? m[3], decimals: Number(m[4]), address: m[5].toLowerCase() });
   }
   return out;
+}
+
+/** BitGo ofcHoodethTokens.ts source -> Set of the matching registry keys ('ofchoodeth:amd' -> 'hoodeth:amd'). Testnet entries are skipped. */
+export function parseOfc(src) {
+  return new Set([...src.matchAll(/'ofchoodeth:([a-z0-9]+)'/g)].map((m) => `hoodeth:${m[1]}`));
+}
+
+/** Unified diff of hoodethTokens.ts (a pull request's patch) -> registry entries on added lines, mainnet only. */
+export function parsePatch(patch) {
+  const added = (patch ?? '').split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1)).join('\n');
+  return parseRegistry(added);
 }
 
 const STABLES = new Set(['hoodeth:usdg', 'hoodeth:rlusd']);

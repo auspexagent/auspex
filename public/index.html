@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=28">
-<script src="/app.js?v=28" defer></script>
-<script type="module" src="/scene.js?v=28"></script>
+<link rel="stylesheet" href="/styles.css?v=29">
+<script src="/app.js?v=29" defer></script>
+<script type="module" src="/scene.js?v=29"></script>
 </head>
 <body>
 
@@ -37,10 +37,12 @@
     <a href="#path">Path</a>
     <a href="#signs">Signs</a>
     <a href="#lookup">Lookup</a>
+    <a href="#lead">Lead</a>
     <a href="#gaps">Gaps</a>
     <a href="#seal">Seal</a>
     <a href="#catalogue">Catalogue</a>
     <a href="#agent">Agent</a>
+    <a href="#alerts">Alerts</a>
     <a href="#api">API</a>
     <a href="/quantum">Quantum</a>
   </nav>
@@ -129,9 +131,12 @@
     <div><p class="kicker" data-scramble>04 / Signs</p><h2 id="signs-title" data-split>Newest <em>signs.</em></h2></div>
     <div class="seg" role="group" aria-label="Filter by kind">
       <button type="button" aria-pressed="true" data-kind="">All</button>
+      <button type="button" aria-pressed="false" data-kind="proposed">Pull request</button>
       <button type="button" aria-pressed="false" data-kind="registry">Registry</button>
       <button type="button" aria-pressed="false" data-kind="oracle">Oracle</button>
       <button type="button" aria-pressed="false" data-kind="listing">Listing</button>
+      <button type="button" aria-pressed="false" data-kind="contract">Contract</button>
+      <button type="button" aria-pressed="false" data-kind="trading_contract">Trading</button>
     </div>
   </div>
   <ol class="feed" id="feed" aria-live="polite"></ol>
@@ -160,8 +165,28 @@
   </div>
 </section>
 
+<section class="lead" id="lead" data-sec="Lead" aria-labelledby="lead-title">
+  <p class="kicker" data-scramble>06 / Lead</p>
+  <h2 id="lead-title" data-split>Time between <em>signs.</em></h2>
+  <p class="intro">Measured from the stored records only, over every token that has both signs. Nothing here is a forecast: a short history makes a wide range.</p>
+  <div class="lead-split">
+    <div>
+      <table class="cat lead-t">
+        <thead><tr><th scope="col">From → to</th><th scope="col">Tokens</th><th scope="col">Median</th><th scope="col">Range</th></tr></thead>
+        <tbody id="lead-pairs"><tr><td colspan="4">Loading.</td></tr></tbody>
+      </table>
+      <p class="lead-at" id="lead-at"></p>
+    </div>
+    <div>
+      <h3>Open BitGo pull requests</h3>
+      <p class="lead-sub">Pull requests to <code>hoodethTokens.ts</code> that would add Robinhood Chain tokens. They show up before the merge.</p>
+      <ol class="pr-list" id="pr-list" aria-live="polite"><li class="state">Loading.</li></ol>
+    </div>
+  </div>
+</section>
+
 <section class="gaps" id="gaps" data-sec="Gaps" aria-labelledby="gaps-title">
-  <p class="kicker" data-scramble>06 / Gaps</p>
+  <p class="kicker" data-scramble>07 / Gaps</p>
   <h2 id="gaps-title" data-split>Coverage <em>gaps.</em></h2>
   <p class="intro">Stock tokens BitGo can already hold, set against the Chainlink price feeds live on Robinhood Chain. A token on one list and not the other is a gap worth watching.</p>
   <div class="gaps-split">
@@ -178,7 +203,7 @@
 
 <section class="seal" id="seal" data-sec="Seal" aria-labelledby="seal-title">
   <div class="seal-copy">
-    <p class="kicker" data-scramble>07 / Sealed signs</p>
+    <p class="kicker" data-scramble>08 / Sealed signs</p>
     <h2 id="seal-title" data-split>Found it first? <em>Seal it.</em></h2>
     <p>Post a sign the day you find it and everyone uses it. Keep quiet and you can never prove you saw it first. Seal it instead.</p>
     <ol class="seal-steps">
@@ -237,25 +262,27 @@
 </section>
 
 <section class="catalogue" id="catalogue" data-sec="Catalogue" aria-labelledby="cat-title">
-  <p class="kicker" data-scramble>08 / Catalogue</p>
+  <p class="kicker" data-scramble>09 / Catalogue</p>
   <h2 id="cat-title" data-split>What Auspex <em>reads.</em></h2>
-  <p class="intro">Each kind of sign is one public source. New sources become new signs.</p>
+  <p class="intro">Each kind of sign is one public source. The status column is read live from <a href="/v1/status">/v1/status</a>.</p>
   <table class="cat">
     <thead><tr><th scope="col">Sign</th><th scope="col">Public source</th><th scope="col">Status</th></tr></thead>
     <tbody>
-      <tr><td>Custody registry</td><td>Commits to BitGo's <code>hoodethTokens.ts</code></td><td class="st-live">reading</td></tr>
-      <tr><td>Oracle feed</td><td>Chainlink's feed list for Robinhood Chain</td><td class="st-live">reading</td></tr>
+      <tr><td>BitGo pull request</td><td>Open pull requests that add entries to BitGo's <code>hoodethTokens.ts</code></td><td data-src="proposals">reading</td></tr>
+      <tr><td>Custody registry</td><td>Commits to BitGo's <code>hoodethTokens.ts</code></td><td data-src="registry">reading</td></tr>
+      <tr><td>BitGo OFC list</td><td>Commits to BitGo's <code>ofcHoodethTokens.ts</code></td><td data-src="ofc">reading</td></tr>
+      <tr><td>Oracle feed</td><td>Chainlink's feed list for Robinhood Chain</td><td data-src="feeds">reading</td></tr>
       <tr><td>Coverage gap</td><td>Registry and feeds, compared</td><td class="st-live">reading</td></tr>
       <tr><td>App listing</td><td>Official Robinhood announcements</td><td class="st-part">reported listings only</td></tr>
-      <tr><td>Market maker list</td><td>Token list in a Wintermute-labelled contract</td><td class="st-next">decoding</td></tr>
-      <tr><td>Contract change</td><td>Upgrades, pauses and admin changes on key tokens</td><td class="st-next">planned</td></tr>
-      <tr><td>Labelled wallet move</td><td>Transfers by wallets with a public label</td><td class="st-next">planned</td></tr>
+      <tr><td>Contract change</td><td>Proxy implementation, beacon and pause state of every registry token, read on-chain</td><td data-src="contracts">reading</td></tr>
+      <tr><td>Trading contract</td><td>The first time contract <code>0x51C7…2a7F</code>, which held CASHCAT before its listing, holds a registry token</td><td data-src="trading_contract">reading</td></tr>
+      <tr><td>Labelled wallet move</td><td>Transfers by wallets with a public owner label</td><td class="st-next">needs a public label source</td></tr>
     </tbody>
   </table>
 </section>
 
 <section class="agent" id="agent" data-sec="Agent" aria-labelledby="agent-title">
-  <div><p class="kicker" data-scramble>09 / Agent</p><h2 id="agent-title" data-split>The <em>agent.</em></h2></div>
+  <div><p class="kicker" data-scramble>10 / Agent</p><h2 id="agent-title" data-split>The <em>agent.</em></h2></div>
   <div class="agent-body">
     <p>Auspex is being built as a private agent on <a href="https://offrouter.org/agents" rel="noopener" target="_blank">OffRouter Studio</a>. Its instructions run inside an enclave. Ask it what changed and it answers from the records above, with a link for each claim. It never tells anyone to buy.</p>
     <ol class="checks">
@@ -267,17 +294,43 @@
   </div>
 </section>
 
+<section class="alerts" id="alerts" data-sec="Alerts" aria-labelledby="alerts-title">
+  <div class="alerts-copy">
+    <p class="kicker" data-scramble>11 / Alerts</p>
+    <h2 id="alerts-title" data-split>Get the <em>next</em> sign.</h2>
+    <p>Give Auspex a webhook and it posts each new sign that matches, after every 15-minute read. Discord and Slack webhook links get a plain message; any other URL gets JSON signed with HMAC-SHA256.</p>
+    <p class="alt-ways">No server? Follow the <a href="/feed.xml">Atom feed</a>, or filter it: <a href="/feed.xml?kind=proposed"><code>/feed.xml?kind=proposed</code></a>. Agents can use the <a href="/docs#mcp">MCP server</a> at <code>/mcp</code>.</p>
+  </div>
+  <form class="watch-form" id="watch-form">
+    <label class="seal-l" for="watch-url">Webhook URL</label>
+    <input class="seal-in" id="watch-url" name="url" type="url" required maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…">
+    <label class="seal-l" for="watch-syms">Tickers <small>optional, comma separated; empty means every token</small></label>
+    <input class="seal-in" id="watch-syms" name="symbols" autocomplete="off" spellcheck="false" placeholder="CASHCAT, NVDA">
+    <fieldset class="watch-kinds">
+      <legend class="seal-l">Kinds <small>none ticked means every kind</small></legend>
+      <label><input type="checkbox" name="kinds" value="proposed"> Pull request</label>
+      <label><input type="checkbox" name="kinds" value="registry"> Registry</label>
+      <label><input type="checkbox" name="kinds" value="oracle"> Oracle</label>
+      <label><input type="checkbox" name="kinds" value="listing"> Listing</label>
+      <label><input type="checkbox" name="kinds" value="contract"> Contract</label>
+      <label><input type="checkbox" name="kinds" value="trading_contract"> Trading</label>
+    </fieldset>
+    <button type="submit" class="btn btn-solid" id="watch-go">Start watching</button>
+    <div class="seal-out" id="watch-out" aria-live="polite"></div>
+  </form>
+</section>
+
 <section class="api" id="api" data-sec="API" aria-labelledby="api-title">
   <div class="api-copy">
-    <p class="kicker" data-scramble>10 / API</p>
+    <p class="kicker" data-scramble>12 / API</p>
     <h2 id="api-title" data-split>Read it from <em>code.</em></h2>
     <p>The same records, as JSON. Open while in preview; pay per call over x402 comes next. <a href="/docs">Read the docs</a> · <a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">Source on GitHub</a></p>
     <ul class="ends">
-      <li><code>/v1/signs?kind=&amp;limit=&amp;before=</code></li>
+      <li><code>/v1/signs?kind=&amp;symbol=&amp;since_id=</code></li>
       <li><code>/v1/tokens/{symbol}</code></li>
-      <li><code>/v1/gaps</code></li>
-      <li><code>/v1/stats</code></li>
-      <li><code>/v1/head</code></li>
+      <li><code>/v1/proposals</code> · <code>/v1/leads</code></li>
+      <li><code>/v1/gaps</code> · <code>/v1/status</code></li>
+      <li><code>POST /v1/watch</code> · <code>POST /mcp</code></li>
     </ul>
   </div>
   <div class="api-live">
@@ -289,12 +342,12 @@
 </main>
 
 <footer class="foot">
-  <p>Public records only. Not financial advice. Sources: <a href="https://github.com/BitGo/BitGoJS/commits/master/modules/statics/src/coins/hoodethTokens.ts" rel="noopener" target="_blank">BitGo registry history</a>, <a href="https://data.chain.link/" rel="noopener" target="_blank">Chainlink feeds</a>.</p>
+  <p>Public records only. Not financial advice. Sources: <a href="https://github.com/BitGo/BitGoJS/commits/master/modules/statics/src/coins/hoodethTokens.ts" rel="noopener" target="_blank">BitGo registry history</a>, <a href="https://data.chain.link/" rel="noopener" target="_blank">Chainlink feeds</a>, Robinhood Chain. <a href="/v1/status" id="foot-status">Source status</a>.</p>
   <p><a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">@AuspexAgent</a> · <a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">Source on GitHub</a></p>
 </footer>
 
 <div class="hud" aria-hidden="true">
-  <div class="hud-l"><span id="hud-sec">01/08, Read the signs</span><span id="hud-scroll">Scroll 0%</span><span id="hud-warp">Warp 0.00</span></div>
+  <div class="hud-l"><span id="hud-sec">01/12, Read the signs</span><span id="hud-scroll">Scroll 0%</span><span id="hud-warp">Warp 0.00</span></div>
   <div class="hud-r"><span>Move the cursor, click to ping, scroll to warp</span><span id="hud-xy">x 0.000, y 0.000</span><span id="hud-block">Block …</span><span>Chain 4663</span></div>
 </div>
 </body>

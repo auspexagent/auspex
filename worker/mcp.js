@@ -1,0 +1,72 @@
+// MCP server over Streamable HTTP (POST /mcp, JSON responses, stateless). Each tool is a read of the public
+// API, so an agent gets the same records and links a person sees on the site.
+
+export const VERSION = '2025-06-18';
+const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
+
+const str = (description) => ({ type: 'string', description });
+const tool = (name, description, properties, required, path) => ({ name, description, inputSchema: { type: 'object', properties, required, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false }, path });
+
+export const TOOLS = [
+  tool('latest_signs', 'Newest public signs on Robinhood Chain, newest first, each with its UTC time and source link. A sign is a public record, not a prediction.',
+    { kind: { type: 'string', enum: ['registry', 'ofc', 'proposed', 'oracle', 'listing', 'contract', 'trading_contract'], description: 'Only this kind' }, limit: { type: 'integer', minimum: 1, maximum: 50, description: 'How many (default 20)' } }, [],
+    (a) => `/v1/signs?limit=${Math.min(Math.max(Number(a.limit) || 20, 1), 50)}${a.kind ? `&kind=${encodeURIComponent(a.kind)}` : ''}`),
+  tool('token', 'One token: its BitGo registry entry, its Chainlink feed if any, and every sign in order.',
+    { symbol: str('Ticker, e.g. CASHCAT or AAPL') }, ['symbol'], (a) => `/v1/tokens/${encodeURIComponent(String(a.symbol).toUpperCase())}`),
+  tool('lead_times', 'Measured time between signs (pull request opened, merged, Chainlink feed, app listing) for one token or as medians over all tokens.',
+    { symbol: str('Optional ticker; without it only the summary per pair is returned') }, [],
+    (a) => (a.symbol ? `/v1/leads?symbol=${encodeURIComponent(String(a.symbol).toUpperCase())}` : '/v1/leads?view=summary')),
+  tool('coverage_gaps', 'Registry stock tokens without a Chainlink feed, and feeds without a registry entry, with the time the sources were read.',
+    {}, [], () => '/v1/gaps?view=summary'),
+  tool('open_proposals', 'Open pull requests to BitGo that would add Robinhood Chain tokens to its custody registry.',
+    { state: { type: 'string', enum: ['open', 'merged', 'closed', 'all'], description: 'Default open' } }, [], (a) => `/v1/proposals?state=${a.state ?? 'open'}`),
+  tool('source_status', 'When each public source was last read, and the last error if any.', {}, [], () => '/v1/status'),
+  tool('anchors', 'Hourly post-quantum anchors: Merkle roots signed with ML-DSA-65 and SLH-DSA and written to Robinhood Chain.', {}, [], () => '/v1/anchors'),
+];
+
+const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
+
+/** call(path) returns the parsed JSON of a GET on the public API. */
+async function handle(msg, call) {
+  const { id, method, params } = msg ?? {};
+  if (msg?.jsonrpc !== '2.0' || typeof method !== 'string') return rpcError(id ?? null, -32600, 'Invalid Request');
+  if (id === undefined) return null; // notification (e.g. notifications/initialized): no response
+  if (method === 'initialize') {
+    const asked = params?.protocolVersion;
+    return { jsonrpc: '2.0', id, result: {
+      protocolVersion: SUPPORTED.includes(asked) ? asked : VERSION,
+      capabilities: { tools: { listChanged: false } },
+      serverInfo: { name: 'auspex', title: 'Auspex', version: '0.2.0' },
+      instructions: 'Public signs on Robinhood Chain. Cite the source link of every record you use; a sign is a public record, not a prediction. Times are UTC.',
+    } };
+  }
+  if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
+  if (method === 'tools/list') return { jsonrpc: '2.0', id, result: { tools: TOOLS.map(({ path, ...t }) => t) } };
+  if (method === 'tools/call') {
+    const t = TOOLS.find((x) => x.name === params?.name);
+    if (!t) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);
+    const args = params.arguments ?? {};
+    for (const r of t.inputSchema.required) if (args[r] == null || args[r] === '') return rpcError(id, -32602, `Missing argument: ${r}`);
+    const { status, body } = await call(t.path(args));
+    const text = JSON.stringify(body);
+    return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text }], structuredContent: body, isError: status >= 400 } };
+  }
+  return rpcError(id, -32601, `Method not found: ${method}`);
+}
+
+export async function serve(req, call) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'mcp-protocol-version' };
+  if (req.method === 'GET') {
+    // No server-initiated stream; GET documents the endpoint for people who open it in a browser.
+    if ((req.headers.get('accept') ?? '').includes('text/event-stream')) return new Response(null, { status: 405, headers: { allow: 'POST', ...cors } });
+    return new Response(JSON.stringify({ name: 'Auspex MCP', transport: 'streamable-http', endpoint: 'https://auspexagent.com/mcp', tools: TOOLS.map((t) => t.name) }, null, 2), { headers: { 'content-type': 'application/json', ...cors } });
+  }
+  if (req.method === 'DELETE') return new Response(null, { status: 405, headers: { allow: 'POST', ...cors } });
+  if (req.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'GET, POST', ...cors } });
+  let body;
+  try { body = await req.json(); } catch { return Response.json(rpcError(null, -32700, 'Parse error'), { status: 400, headers: cors }); }
+  const batch = Array.isArray(body);
+  const out = (await Promise.all((batch ? body : [body]).slice(0, 20).map((m) => handle(m, call)))).filter(Boolean);
+  if (!out.length) return new Response(null, { status: 202, headers: cors });
+  return Response.json(batch ? out : out[0], { headers: { 'mcp-protocol-version': VERSION, ...cors } });
+}

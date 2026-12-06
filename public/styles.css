@@ -568,3 +568,42 @@ main { position: relative; }
 .top-r .btn-sm { white-space: nowrap; }
 @media (max-width: 480px) { .top-r .btn-sm { padding-inline: .6rem; } .top .mark { letter-spacing: .12em; } }
 @media (max-width: 360px) { .top-r .btn-sm { display: none; } }
+
+/* ---------- Lead times, open pull requests ---------- */
+.lead { padding: clamp(3rem, 7vw, 6rem) var(--pad) 2rem; border-top: 1px solid var(--line); }
+.lead-split { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 2rem; align-items: start; }
+.lead-t { margin-top: 0; }
+.lead-t td:nth-child(2), .lead-t td:nth-child(3) { color: var(--bone); font: .86rem var(--f-mono); white-space: nowrap; }
+.lead-t td:nth-child(3) { color: var(--ice); }
+.lead-t td:last-child { font: .8rem var(--f-mono); text-transform: none; letter-spacing: 0; color: var(--dim); }
+.lead-at { margin-top: .9rem; font: .74rem/1.6 var(--f-mono); color: var(--dim); }
+.lead h3 { padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+.lead-sub { margin-top: .8rem; color: var(--dim); font-size: .92rem; }
+.pr-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .8rem; }
+.pr-list li { display: grid; gap: .2rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+.pr-list a { font: .82rem var(--f-mono); color: var(--ice); }
+.pr-t { color: var(--bone); }
+.pr-m { font: .74rem var(--f-mono); color: var(--dim); }
+@media (max-width: 860px) {
+  .lead-split { grid-template-columns: 1fr; }
+  .lead-t tr { grid-template-columns: 1fr auto auto; gap: 0 1rem; }
+  .lead-t td:nth-child(2) { grid-column: auto; grid-row: auto; }
+  .lead-t td:last-child { grid-column: 1 / -1; }
+}
+
+/* ---------- Alerts ---------- */
+.alerts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(1.5rem, 4vw, 3.5rem); padding: clamp(3rem, 7vw, 6rem) var(--pad); border-top: 1px solid var(--line); }
+.alerts-copy > p { margin-top: 1rem; color: var(--dim); max-width: 32rem; }
+.alt-ways code { color: var(--bone); }
+.watch-form { display: grid; gap: .55rem; align-self: start; padding: clamp(1rem, 2.5vw, 1.6rem); border: 1px solid var(--line); background: rgba(10, 10, 13, .7); }
+.watch-form small { text-transform: none; letter-spacing: 0; }
+.watch-kinds { border: 0; margin: .3rem 0 .4rem; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; font-size: .92rem; }
+.watch-kinds label { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.2rem; cursor: pointer; }
+.watch-kinds input { accent-color: var(--ice); width: 1rem; height: 1rem; }
+.watch-key { margin: .6rem 0; padding: .8rem; background: var(--ink); border: 1px solid var(--ice); color: var(--bone); white-space: pre-wrap; overflow-wrap: anywhere; }
+.seal-out.err { color: #ffb4a8; }
+@media (max-width: 860px) { .alerts { grid-template-columns: 1fr; } }
+
+/* More filters than fit on a phone: the row scrolls instead of wrapping. */
+.seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg button { white-space: nowrap; flex: none; }

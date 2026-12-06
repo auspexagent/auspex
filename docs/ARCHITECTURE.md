@@ -5,12 +5,14 @@ Auspex is one Cloudflare Worker with a D1 (SQLite) database and static assets. I
 ```mermaid
 flowchart LR
   subgraph sources[Public sources]
-    B[BitGo/BitGoJS<br/>hoodethTokens.ts]
+    B[BitGo/BitGoJS<br/>pull requests, hoodethTokens.ts,<br/>ofcHoodethTokens.ts]
     C[Chainlink feed list]
+    K[Robinhood Chain state<br/>proxy slots, paused, balances]
     R[Public listing reports]
   end
   subgraph worker[Cloudflare Worker]
-    P[poll<br/>every 15 min]
+    P[poll<br/>worker/sources.js<br/>every 15 min]
+    W[watch / mcp / leads]
     S[seal / reveal<br/>worker/seals.js]
     A[anchor<br/>worker/anchor.js]
     Q[worker/pq.js<br/>ML-DSA-65 + SLH-DSA]
@@ -22,8 +24,10 @@ flowchart LR
 
   B --> P
   C --> P
+  K --> P
   R -->|added by hand| D
   P --> D
+  D --> W
   S --> D
   S --> Q
   A --> M
@@ -35,9 +39,16 @@ flowchart LR
 
 ## The cron (every 15 minutes)
 
-`worker/index.js` `scheduled()` runs three steps in order:
+`worker/index.js` `scheduled()` runs these steps in order:
 
-1. **poll**: reads the latest commit touching `hoodethTokens.ts`. If its sha changed, the file is parsed (`worker/parse.js`) and new tokens become `registry` signs. The Chainlink feed list is read the same way and new Robinhood Chain feeds become `oracle` signs.
+1. **poll** (`worker/sources.js`): each source runs on its own and records its health in `meta` (`src:<name>`), so one failing source never stops the others; `/v1/status` reads it.
+   - `registry`: the latest commit touching `hoodethTokens.ts`. If its sha changed, the file is parsed (`worker/parse.js`) and new tokens become `registry` signs.
+   - `ofc`: the same for `ofcHoodethTokens.ts`, as `ofc` signs.
+   - `proposals`: open pull requests to BitGoJS, picked by title and by search, whose files are read only when the head commit changed. Entries added to `hoodethTokens.ts` become `proposed` signs; tracked pull requests that close get their merged or closed time.
+   - `feeds`: the Chainlink feed list; new Robinhood Chain feeds become `oracle` signs.
+   - `contracts`: `paused()` of every registry token and `implementation()` of every beacon in one Multicall3 call, plus the EIP-1967 slots of 20 tokens per poll. Changes become `contract` signs. The first read is the baseline.
+   - `trading_contract`: `balanceOf(0x51C7…2a7F)` for every registry token in one multicall; the first non-zero balance after the baseline becomes a `trading_contract` sign.
+   Then new signs are delivered to webhook watches (`worker/watch.js`).
 2. **seals.recheck**: seals whose verdict was `review` (a source did not answer) are checked again.
 3. **anchor.run**: confirms sent anchors, retries unsent ones, and at most once an hour folds new seal commits and verdict hashes into a new anchor.
 
