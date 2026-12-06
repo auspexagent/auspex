@@ -30,6 +30,18 @@ The registry and the feed list are read every 15 minutes. A sign is a public rec
 
 **Post-quantum records.** Each verdict is signed with ML-DSA-65 (FIPS 204). Once an hour the new seals and verdicts go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205), and written to Robinhood Chain. Every signature can be checked without trusting this server.
 
+## Where the post-quantum code is
+
+| File | What it does |
+| --- | --- |
+| [`worker/pq.js`](worker/pq.js) | Derives the ML-DSA-65 and SLH-DSA-SHA2-128s key pairs from `PQ_SEED`; `signMl` for verdicts, `signBoth` for anchors, `verifyFinder`; the `AUSPEX-PQ1` statement formats |
+| [`worker/seals.js`](worker/seals.js) | `signVerdict`: signs each reveal's verdict and stores the statement next to the signature |
+| [`worker/anchor.js`](worker/anchor.js) | Signs each hourly root with both schemes and writes root, `sigs_hash` and `key_fp` to Robinhood Chain |
+| [`scripts/verify-pq.mjs`](scripts/verify-pq.mjs) | Checks all of it from the public API and the chain, sharing no code with the Worker |
+| [`test/pq.test.js`](test/pq.test.js) | Signs and verifies with a test seed, including tampered statements and wrong keys |
+
+How the parts fit: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Check it yourself
 
 ```sh
@@ -89,6 +101,10 @@ Secrets, set with `wrangler secret put` (the scripts generate them in memory and
 - Wallets, the anchor transaction and every token on Robinhood Chain use ECDSA, set by the chain. The post-quantum signatures cover Auspex's own records: seal commits, verdicts and anchor roots.
 - No quantum computer can break ECDSA today. This is preparation, not a response to an attack.
 - Signs are public records only. Nothing here is financial advice.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Security
 
