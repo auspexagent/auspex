@@ -56,7 +56,7 @@ node scripts/verify-pq.mjs anchor 1
 
 ## API
 
-JSON at `https://auspexagent.com/v1`, open while in preview. Full reference: [auspexagent.com/docs](https://auspexagent.com/docs).
+JSON at `https://auspexagent.com/v1`, free. Two extras are paid per call over x402 (below). Full reference: [auspexagent.com/docs](https://auspexagent.com/docs).
 
 | Endpoint | What |
 | --- | --- |
@@ -74,6 +74,21 @@ JSON at `https://auspexagent.com/v1`, open while in preview. Full reference: [au
 | `GET /v1/anchors` · `/v1/anchors/{id}` | Hourly anchors, leaves and both signatures |
 | `GET /v1/pq` · `/.well-known/auspex-pq.json` | The post-quantum public keys |
 
+### Paid calls (x402)
+
+x402 v2, scheme `exact`, USDG on Robinhood Chain (`eip155:4663`), paid to `0x9242641911A5a9c79BE5427d78258eDbfd4c9658`. No key, no account. A call without payment returns `402` with the quote (body and `PAYMENT-REQUIRED` header). The facilitator is the public one at `facilitator.heyelsa.build`. Settlement happens only after the answer is built, so a refused payment or an unknown token costs nothing.
+
+| Endpoint | Price | What |
+| --- | --- | --- |
+| `GET /x402/brief/{symbol}` | $0.01 | One token in one call (entry, feed, signs, lead times, pull requests, gap, source state), signed with ML-DSA-65 |
+| `GET /x402/export?since_id=&kind=&symbol=` | $0.05 | Up to 1000 signs, oldest first |
+| `GET /x402` | free | The paid resources and their quotes |
+
+```sh
+PAYER_KEY=0x… node scripts/x402-pay.mjs /x402/brief/CASHCAT brief.json   # pays, saves the answer
+node scripts/verify-brief.mjs brief.json                                  # checks the hash and the ML-DSA-65 signature
+```
+
 ## Repository
 
 | Path | What |
@@ -84,14 +99,15 @@ JSON at `https://auspexagent.com/v1`, open while in preview. Full reference: [au
 | `worker/leads.js` | Time between signs from stored records |
 | `worker/watch.js` | Webhook watches: URL checks, filters, signed deliveries |
 | `worker/mcp.js` | The MCP server and its tools |
+| `worker/x402.js` | Paid calls: quotes, payment checks, facilitator verify and settle, replay lock |
 | `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
 | `worker/anchor.js` | Hourly Merkle roots and the anchor transaction on Robinhood Chain |
 | `worker/pq.js` | ML-DSA-65 and SLH-DSA keys from one seed, statement formats |
 | `worker/merkle.js` | The sha256 Merkle tree behind each anchor: roots, inclusion proofs, folding |
 | `public/` | The site: home, `/quantum`, `/docs`; `vendor/pq.js` is the in-browser verifier |
 | `migrations/` | D1 schema and the seed built from public history |
-| `scripts/` | `verify-pq.mjs`, the two seed builders, and the two key scripts |
-| `test/` | `node --test` suites: the tree against a second implementation, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP |
+| `scripts/` | `verify-pq.mjs`, `verify-brief.mjs`, `x402-pay.mjs`, the two seed builders, and the two key scripts |
+| `test/` | `node --test` suites: the tree against a second implementation, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP, x402 payments with real EIP-3009 signatures |
 
 ## Run it locally
 

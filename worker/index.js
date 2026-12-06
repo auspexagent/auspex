@@ -4,6 +4,8 @@ import * as src from './sources.js';
 import * as leads from './leads.js';
 import * as watch from './watch.js';
 import * as mcp from './mcp.js';
+import * as x402 from './x402.js';
+import * as pq from './pq.js';
 
 const RPC = src.RPC;
 const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract'];
@@ -94,7 +96,7 @@ async function api(url, env) {
     return json({
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
-      endpoints: ['/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
+      endpoints: ['/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
@@ -193,6 +195,42 @@ async function api(url, env) {
   return json({ error: 'not_found' }, 404);
 }
 
+// Paid resources (x402). Both read the same public records as /v1; brief adds an ML-DSA-65 signature, export a bigger page.
+async function brief(url, env, sym) {
+  const get = async (path) => { const r = await api(new URL(path, url), env); return { status: r.status, body: await r.json() }; };
+  const tok = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
+  if (tok.status !== 200) return { status: tok.status, body: { error: 'not_found', symbol: sym } };
+  const [props, gaps, st] = await Promise.all([get('/v1/proposals?state=all'), get('/v1/gaps?view=summary'), get('/v1/status')]);
+  const data = {
+    symbol: sym,
+    token: tok.body.token,
+    feed: tok.body.feed,
+    signs: tok.body.signs,
+    lead: tok.body.lead,
+    proposals: props.body.proposals.filter((p) => p.symbols.includes(sym)),
+    gap: gaps.body.stock_without_feed.includes(sym) ? 'stock_without_feed' : gaps.body.feed_without_registry.includes(sym) ? 'feed_without_registry' : gaps.body.covered.includes(sym) ? 'covered' : null,
+    sources: { ok: st.body.ok, last_poll: st.body.last_poll },
+    note: 'A sign is a public record, not a prediction.',
+  };
+  const signedAt = new Date().toISOString();
+  const bodySha = pq.shaText(JSON.stringify(data));
+  const sig = pq.signMl(env, x402.briefText(sym, bodySha, signedAt));
+  if (!sig) return { status: 503, body: { error: 'signing_unavailable' } };
+  return { status: 200, body: { brief: data, signature: { alg: pq.ALG.ml, text: x402.briefText(sym, bodySha, signedAt), body_sha256: bodySha, signed_at: signedAt, sig, key: 'https://auspexagent.com/v1/pq' } } };
+}
+
+async function exportSigns(url, env) {
+  const sinceId = Math.max(Number(url.searchParams.get('since_id')) || 0, 0);
+  const where = ['s.baseline = 0', 's.id > ?'];
+  const args = [sinceId];
+  const kinds = (url.searchParams.get('kind') ?? '').split(',').map((k) => k.trim()).filter((k) => /^[a-z_]{2,20}$/.test(k)).slice(0, 10);
+  if (kinds.length) { where.push(`s.kind IN (${kinds.map(() => '?').join(', ')})`); args.push(...kinds); }
+  const sym = url.searchParams.get('symbol')?.toUpperCase();
+  if (sym) { if (!/^[A-Z0-9.]{1,24}$/.test(sym)) return { status: 400, body: { error: 'bad_symbol' } }; where.push('(t.symbol = ? OR s.ticker = ? OR s.token_key = ?)'); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
+  const rows = (await env.DB.prepare(`${SIGN_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.id ASC LIMIT 1000`).bind(...args).all()).results;
+  return { status: 200, body: { since_id: sinceId, count: rows.length, next_since_id: rows.length === 1000 ? rows.at(-1).id : null, signs: rows } };
+}
+
 // Scheduled poll: each source in turn (one failing source never stops the rest), then alerts, seals and anchors.
 async function poll(env) {
   const db = env.DB;
@@ -224,12 +262,20 @@ export default {
     if (REDIRECT && url.hostname !== HOME && !dev) {
       return Response.redirect(`https://${HOME}${url.pathname}${url.search}`, req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
     }
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, x-auspex-secret, mcp-protocol-version, mcp-session-id' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, x-auspex-secret, mcp-protocol-version, mcp-session-id, payment-signature, x-payment', 'access-control-expose-headers': 'payment-required, payment-response' } });
     if (url.pathname === '/mcp') {
       return mcp.serve(req, async (path) => {
         const r = await api(new URL(path, url), env).catch(() => json({ error: 'server_error' }, 500, 0));
         return { status: r.status, body: await r.json() };
       });
+    }
+    if (url.pathname === '/x402' || url.pathname.startsWith('/x402/')) {
+      if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405, 0);
+      if (url.pathname === '/x402') return json(x402.index(env), 200, 300);
+      const bm = /^\/x402\/brief\/([A-Za-z0-9.]{1,24})$/.exec(url.pathname);
+      if (bm) return x402.paid(req, env, url, 'brief', () => brief(url, env, bm[1].toUpperCase()));
+      if (url.pathname === '/x402/export') return x402.paid(req, env, url, 'export', () => exportSigns(url, env));
+      return json({ error: 'not_found' }, 404, 0);
     }
     if (url.pathname === '/feed.xml') { try { return await feed(url, env); } catch { return new Response('feed unavailable', { status: 500 }); } }
     const wm = /^\/v1\/watch(?:\/([0-9a-f]{16}))?$/.exec(url.pathname);

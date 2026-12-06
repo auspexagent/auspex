@@ -2,6 +2,13 @@
 
 Dates are UTC.
 
+## 0.3.0 (2026-12-06)
+
+- Paid calls over x402 v2 (`exact`, USDG on Robinhood Chain, Elsa facilitator): `/x402/brief/{symbol}` ($0.01), one token in one call signed with ML-DSA-65, and `/x402/export` ($0.05), up to 1000 signs. `/x402` lists them. The `/v1` API stays free.
+- Settlement only after the answer is built; refused payments, unknown tokens and failed settlements charge nothing and free the nonce. Each nonce is locked in D1 so one signature pays for one call.
+- `scripts/x402-pay.mjs` (pay from the command line) and `scripts/verify-brief.mjs` (check a brief's hash and signature against `/v1/pq`).
+- Migration `0008_x402.sql`: `x402_nonces`, `payments`.
+
 ## 0.2.0 (2026-12-06)
 
 - New signs: open BitGo pull requests (`proposed`), BitGo's OFC list (`ofc`), contract changes on registry tokens (`contract`), and the first time trading contract `0x51C7…2a7F` holds a registry token (`trading_contract`).
