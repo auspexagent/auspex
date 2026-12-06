@@ -1,0 +1,6 @@
+# Third-party bundles and generated data, kept out of language stats and diffs.
+public/vendor/** linguist-vendored
+migrations/0002_seed.sql linguist-generated
+scripts/bitgo-commits.tsv linguist-generated
+*.mp4 binary
+*.webm binary

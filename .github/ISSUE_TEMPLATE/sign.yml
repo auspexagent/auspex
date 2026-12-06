@@ -1,0 +1,22 @@
+name: Wrong or missing sign
+description: A sign that should not be there, or a public record Auspex missed
+labels: [data]
+body:
+  - type: input
+    id: token
+    attributes:
+      label: Token
+      placeholder: "TSLA"
+    validations:
+      required: true
+  - type: input
+    id: proof
+    attributes:
+      label: Public link that shows the record
+      description: A BitGoJS commit, a Chainlink feed, a Robinhood Chain transaction or a public report.
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: What is wrong

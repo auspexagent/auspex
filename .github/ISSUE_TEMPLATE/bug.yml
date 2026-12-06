@@ -1,0 +1,16 @@
+name: Bug
+description: Something in the site, the API or a script does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The request or page, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it
+      placeholder: "curl https://auspexagent.com/v1/..."
