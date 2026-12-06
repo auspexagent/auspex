@@ -536,6 +536,7 @@ main { position: relative; }
 .d-end > p code, .q-sub code, .d-steps code, .d-params code, .q-list code { color: var(--bone); }
 .d-m { font: 500 .72rem var(--f-mono); color: var(--ink); background: var(--ice); padding: .18rem .45rem; border-radius: 2px; }
 .d-m.d-post { background: var(--bone); }
+.d-price { font: 500 .72rem var(--f-mono); color: var(--ice); border: 1px solid currentColor; padding: .12rem .4rem; border-radius: 2px; margin-left: .35rem; vertical-align: middle; }
 .d-params { margin: .8rem 0 1rem; display: grid; gap: .35rem; }
 .d-params > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 1rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
 .d-params dt { margin: 0; } .d-params dd { margin: 0; color: var(--dim); }

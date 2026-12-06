@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=29">
-<script src="/docs.js?v=29" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=30">
+<script src="/docs.js?v=30" type="module"></script>
 </head>
 <body class="qpage dpage">
 
@@ -45,6 +45,7 @@
     <li><a href="#start">Start</a></li>
     <li><a href="#signs">Signs</a></li>
     <li><a href="#alerts">Alerts and MCP</a></li>
+    <li><a href="#x402">Paid calls</a></li>
     <li><a href="#seals">Sealed signs</a></li>
     <li><a href="#pq">Post-quantum</a></li>
     <li><a href="#errors">Errors</a></li>
@@ -186,8 +187,39 @@
   </article>
 </section>
 
+<section class="d-sec" id="x402" aria-labelledby="h-x402">
+  <p class="kicker">04 / Paid calls</p>
+  <h2 id="h-x402">Pay per call, <em>no account.</em></h2>
+  <p class="q-sub">Everything under <code>/v1</code> stays free. Two resources are paid over x402: a client pays per call in USDG on Robinhood Chain, with no key and no sign-up.</p>
+
+  <article class="d-end" id="x402-flow">
+    <h3>How a paid call works</h3>
+    <p>Call the path without payment and the answer is <code>402</code> with the quote in the body and, base64-encoded, in the <code>PAYMENT-REQUIRED</code> header: network <code>eip155:4663</code>, asset USDG <code>0x5fc5…d168</code> (6 decimals), the amount, and <code>payTo</code> <code>0x9242641911A5a9c79BE5427d78258eDbfd4c9658</code>. Sign an EIP-3009 <code>transferWithAuthorization</code> for exactly that amount (EIP-712 domain <code>Global Dollar</code>, version <code>1</code>) and send the same request again with header <code>PAYMENT-SIGNATURE</code>. Any x402 v2 client does this for you.</p>
+    <p>The payment is checked by the public facilitator at <code>facilitator.heyelsa.build</code>, which also pays the gas. Settlement happens only once the answer is ready: if the token is unknown, the payment is refused or settlement fails, nothing is charged, and the answer says how to check that on the USDG contract. A paid answer carries <code>payment</code> with the transaction hash and the <code>PAYMENT-RESPONSE</code> header.</p>
+    <pre class="d-out" tabindex="0">PAYER_KEY=0x… node scripts/x402-pay.mjs /x402/brief/CASHCAT brief.json</pre>
+    <p>That script is in the <a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">source</a>; it reads the key from the environment and never prints it.</p>
+  </article>
+
+  <article class="d-end" id="x402-brief">
+    <h3><span class="d-m">GET</span> <code>/x402/brief/{symbol}</code> <span class="d-price">$0.01</span></h3>
+    <p>One token in one call: its registry entry, Chainlink feed, every sign in order, lead times, the BitGo pull requests that name it, its coverage-gap state and whether the sources are up to date. The answer is signed with ML-DSA-65: <code>signature.text</code> holds <code>body_sha256</code>, the SHA-256 of <code>JSON.stringify(brief)</code>, and <code>signature.sig</code> verifies against the key at <code>/v1/pq</code>. <code>node scripts/verify-brief.mjs brief.json</code> checks both.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/x402/brief/CASHCAT">Quote for <code>/x402/brief/CASHCAT</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+
+  <article class="d-end" id="x402-export">
+    <h3><span class="d-m">GET</span> <code>/x402/export</code> <span class="d-price">$0.05</span></h3>
+    <p>Up to 1000 signs after <code>since_id</code>, oldest first; takes <code>kind</code> (one or comma-separated) and <code>symbol</code>. <code>next_since_id</code> is set when there may be more. The free <code>/v1/signs</code> returns at most 200.</p>
+  </article>
+
+  <article class="d-end" id="x402-index">
+    <h3><span class="d-m">GET</span> <code>/x402</code></h3>
+    <p>Free. Lists the paid resources with their quotes.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/x402">Run <code>/x402</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+</section>
+
 <section class="d-sec" id="seals" aria-labelledby="h-seals">
-  <p class="kicker">04 / Sealed signs</p>
+  <p class="kicker">05 / Sealed signs</p>
   <h2 id="h-seals">Seal now, <em>prove</em> later.</h2>
   <p class="q-sub">A seal proves you had a find at a given time without showing it. Only a hash reaches Auspex. When you reveal, the agent checks one thing: does the public record exist? The earliest true seal for a record is marked <code>first</code>.</p>
 
@@ -235,7 +267,7 @@ commit=&lt;commit&gt;</code></pre>
 </section>
 
 <section class="d-sec" id="pq" aria-labelledby="h-pq">
-  <p class="kicker">05 / Post-quantum</p>
+  <p class="kicker">06 / Post-quantum</p>
   <h2 id="h-pq">Check every <em>signature.</em></h2>
   <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Once an hour the new seal commits and verdict hashes go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and written to Robinhood Chain. <a href="/quantum">How it works</a></p>
 
@@ -261,7 +293,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
 </section>
 
 <section class="d-sec" id="errors" aria-labelledby="h-errors">
-  <p class="kicker">06 / Errors</p>
+  <p class="kicker">07 / Errors</p>
   <h2 id="h-errors">When it says <em>no.</em></h2>
   <p class="q-sub">Errors are JSON: <code>{ "error": "&lt;code&gt;" }</code>, sometimes with a <code>hint</code>.</p>
   <div class="q-table d-errs" role="table" aria-label="Error codes">
@@ -271,6 +303,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
     <div role="row"><span role="cell">400</span><span role="cell"><code>finder_sig_required</code> · <code>wrong_finder_key</code> · <code>bad_finder_sig</code></span><span role="cell">The seal names a finder key and the reveal signature is missing or wrong</span></div>
     <div role="row"><span role="cell">404</span><span role="cell"><code>not_found</code> · <code>unknown_commit</code></span><span role="cell">No such token, seal, anchor or finder</span></div>
     <div role="row"><span role="cell">400</span><span role="cell"><code>url_https_only</code> · <code>url_public_host_only</code> · <code>too_many_symbols</code></span><span role="cell">The watch URL or filters were refused</span></div>
+    <div role="row"><span role="cell">402</span><span role="cell"><code>payment_required</code> · <code>payment_invalid: …</code> · <code>nonce_already_used</code> · <code>settle_failed: …</code></span><span role="cell">A paid path without a valid payment; nothing was charged. The quote is in <code>accepts</code></span></div>
     <div role="row"><span role="cell">405</span><span role="cell"><code>method_not_allowed</code></span><span role="cell">Only GET, plus POST on seal, reveal and watch, and DELETE on a watch</span></div>
     <div role="row"><span role="cell">409</span><span role="cell"><code>already_sealed</code> · <code>already_revealed</code></span><span role="cell">That commit is already in, or already open</span></div>
     <div role="row"><span role="cell">429</span><span role="cell"><code>rate_limited</code> · <code>too_many_watches</code></span><span role="cell">More than 20 seals or 5 watches in an hour, or 10 active watches</span></div>
@@ -279,10 +312,10 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
 </section>
 
 <section class="d-sec" id="limits" aria-labelledby="h-limits">
-  <p class="kicker">07 / Limits</p>
+  <p class="kicker">08 / Limits</p>
   <h2 id="h-limits">What to <em>expect.</em></h2>
   <ul class="q-list">
-    <li>Free and open while in preview. Pay per call over x402 comes later; these paths stay the same.</li>
+    <li>Everything under <code>/v1</code>, the feed and MCP are free. Only <code>/x402/brief</code> and <code>/x402/export</code> are paid, per call, in USDG.</li>
     <li>Responses are cached at the edge for a few seconds to a few minutes. A new sign can take up to 15 minutes to appear.</li>
     <li>Contract and trading-contract signs come from chain state compared poll to poll, not from event logs: the sign gives the block where a change was first seen. What the chain showed on 6 December 2026 is the baseline and made no sign.</li>
     <li>Signs are public records only. A sign is not a prediction and not financial advice.</li>
