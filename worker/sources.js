@@ -28,7 +28,7 @@ const gh = (env) => ({
 
 async function ghJson(env, path) {
   const r = await fetch(`https://api.github.com${path}`, { headers: gh(env) });
-  if (!r.ok) throw new Error(`github ${path.split('?')[0]} ${r.status}`);
+  if (!r.ok) throw new Error(`github ${path.split('?')[0]}${r.headers.get('x-ratelimit-remaining') === '0' ? ' (rate limit, no GITHUB_TOKEN)' : ''} ${r.status}`);
   return r.json();
 }
 
@@ -61,36 +61,49 @@ async function raw(sha, path) {
   return r.text();
 }
 
+// The newest commit touching a file. When the GitHub API refuses (rate limit without a token), the raw file on
+// master is read instead: raw.githubusercontent.com has no API limit, but then the commit is not known, so a new
+// entry is dated by the read and linked to the file's history.
+async function head(env, path) {
+  try {
+    const c = await latestCommit(env, path);
+    if (c) return { ...c, url: `https://github.com/${REPO}/commit/${c.sha}`, ref: c.sha.slice(0, 7), via: 'api' };
+  } catch (e) {
+    if (!/ 40[34]$/.test(e.message)) throw e;
+  }
+  return { sha: 'master', date: new Date().toISOString(), msg: `Seen in BitGo ${path.split('/').pop()}`, url: `https://github.com/${REPO}/commits/master/${path}`, ref: null, via: 'raw' };
+}
+
 // S1: BitGo custody registry (hoodethTokens.ts).
 export async function registry(env) {
   const db = env.DB;
-  const commit = await latestCommit(env, FILES.registry);
-  if (!commit) throw new Error('no registry commit');
-  if (commit.sha === (await getMeta(db, 'registry_sha'))) return { new: 0, sha: commit.sha.slice(0, 7) };
+  const commit = await head(env, FILES.registry);
+  if (commit.via === 'api' && commit.sha === (await getMeta(db, 'registry_sha'))) return { new: 0, sha: commit.ref, via: 'api' };
   const live = parseRegistry(await raw(commit.sha, FILES.registry));
   if (live.size < 100) throw new Error(`registry parse gave ${live.size} entries`);
   const have = new Set((await db.prepare('SELECT key FROM tokens').all()).results.map((r) => r.key));
+  const fresh = [...live].filter(([key]) => !have.has(key));
+  // Without the API the file is re-read every poll; tokens are only rewritten when something is new.
+  if (commit.via === 'raw' && !fresh.length) return { new: 0, via: 'raw' };
   const stmts = [];
-  let n = 0;
-  for (const [key, t] of live) {
+  for (const [key, t] of commit.via === 'api' ? live : fresh) {
     stmts.push(db.prepare('INSERT OR REPLACE INTO tokens (key, symbol, name, kind, address, decimals) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(key, t.symbol, t.name, classify(t), t.address, t.decimals));
-    if (have.has(key)) continue;
-    n++;
-    stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note) VALUES ('registry', ?, ?, ?, ?, ?)")
-      .bind(key, commit.date, `https://github.com/${REPO}/commit/${commit.sha}`, commit.sha.slice(0, 7), commit.msg));
   }
-  stmts.push(setMeta(db, 'registry_sha', commit.sha));
-  await db.batch(stmts);
-  return { new: n, sha: commit.sha.slice(0, 7) };
+  for (const [key] of fresh) {
+    stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note) VALUES ('registry', ?, ?, ?, ?, ?)")
+      .bind(key, commit.date, commit.url, commit.ref, commit.msg));
+  }
+  if (commit.via === 'api') stmts.push(setMeta(db, 'registry_sha', commit.sha));
+  if (stmts.length) await db.batch(stmts);
+  return { new: fresh.length, sha: commit.ref, via: commit.via };
 }
 
 // BitGo's OFC list (ofcHoodethTokens.ts): the off-chain counterpart of each registry token.
 export async function ofc(env) {
   const db = env.DB;
-  const commit = await latestCommit(env, FILES.ofc);
-  if (!commit) throw new Error('no ofc commit');
-  if (commit.sha === (await getMeta(db, 'ofc_sha'))) return { new: 0, sha: commit.sha.slice(0, 7) };
+  const commit = await head(env, FILES.ofc);
+  if (commit.via === 'api' && commit.sha === (await getMeta(db, 'ofc_sha'))) return { new: 0, sha: commit.ref, via: 'api' };
   const live = parseOfc(await raw(commit.sha, FILES.ofc));
   if (live.size < 100) throw new Error(`ofc parse gave ${live.size} entries`);
   const have = new Set((await db.prepare("SELECT token_key FROM signs WHERE kind = 'ofc'").all()).results.map((r) => r.token_key));
@@ -98,11 +111,12 @@ export async function ofc(env) {
   for (const key of live) {
     if (have.has(key)) continue;
     stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note) VALUES ('ofc', ?, ?, ?, ?, ?)")
-      .bind(key, commit.date, `https://github.com/${REPO}/commit/${commit.sha}`, commit.sha.slice(0, 7), commit.msg));
+      .bind(key, commit.date, commit.url, commit.ref, commit.msg));
   }
-  stmts.push(setMeta(db, 'ofc_sha', commit.sha));
-  await db.batch(stmts);
-  return { new: stmts.length - 1, sha: commit.sha.slice(0, 7) };
+  const n = stmts.length;
+  if (commit.via === 'api') stmts.push(setMeta(db, 'ofc_sha', commit.sha));
+  if (stmts.length) await db.batch(stmts);
+  return { new: n, sha: commit.ref, via: commit.via };
 }
 
 // Pull requests to BitGo that would add registry entries. Open ones are found by title and by search, and their
