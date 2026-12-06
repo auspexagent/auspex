@@ -41,7 +41,7 @@ export async function seal(req, env, json) {
 }
 
 // What a proof link points at, normalised so two finders of the same record match.
-function proofOf(kind, url) {
+export function proofOf(kind, url) {
   if (kind === 'registry') {
     const m = /github\.com\/BitGo\/BitGoJS\/(commit|pull)\/([0-9a-f]{7,40}|\d+)/i.exec(url);
     if (!m) return { err: 'A registry sign needs a github.com/BitGo/BitGoJS commit or pull request link.' };

@@ -2,13 +2,17 @@ name: verify
 
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  verify:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +23,22 @@ jobs:
       - run: npm ci
       - name: Syntax check
         run: for f in worker/*.js public/*.js scripts/*.mjs; do node --check "$f"; done
-      - name: Check the latest live anchor against Robinhood Chain
+      - name: Unit tests (Merkle tree, ML-DSA-65 + SLH-DSA signing, parsers, proof links)
+        run: npm test
+
+  live:
+    # Checks the newest confirmed anchor on auspexagent.com against Robinhood Chain,
+    # using only scripts/verify-pq.mjs (none of the Worker code).
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify the latest live anchor
         run: |
           id=$(curl -fsS https://auspexagent.com/v1/anchors | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const a=JSON.parse(s).anchors.find(x=>x.status==='confirmed');if(!a){console.error('no confirmed anchor');process.exit(1)}console.log(a.id)})")
           node scripts/verify-pq.mjs anchor "$id"
