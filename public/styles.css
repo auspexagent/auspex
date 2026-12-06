@@ -561,3 +561,10 @@ main { position: relative; }
 }
 .d-try .btn { border-color: var(--line); padding: 0 1rem; min-height: 2.4rem; }
 .d-try .btn:hover { border-color: var(--ice); color: var(--ice); }
+
+/* GitHub button next to X */
+.top-gh svg { display: block; }
+@media (max-width: 480px) { .top-r { gap: .4rem; } .top-x { width: 2rem; height: 2rem; } }
+.top-r .btn-sm { white-space: nowrap; }
+@media (max-width: 480px) { .top-r .btn-sm { padding-inline: .6rem; } .top .mark { letter-spacing: .12em; } }
+@media (max-width: 360px) { .top-r .btn-sm { display: none; } }

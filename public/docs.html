@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=26">
-<script src="/docs.js?v=26" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=28">
+<script src="/docs.js?v=28" type="module"></script>
 </head>
 <body class="qpage dpage">
 
@@ -32,6 +32,7 @@
   <div class="top-r">
     <a class="chain" href="/docs" aria-current="true">Docs</a>
     <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="top-x top-gh" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank" aria-label="Auspex source code on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <a class="btn btn-solid btn-sm" href="/#seal">Seal a sign</a>
   </div>
 </header>
@@ -66,6 +67,7 @@
 <section class="d-sec" id="start" aria-labelledby="h-start">
   <p class="kicker">01 / Start</p>
   <h2 id="h-start">One request, one <em>record.</em></h2>
+  <p class="q-sub">The Worker behind this API is open source (AGPL-3.0): <a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">auspexagent/auspex</a>.</p>
   <p class="q-sub">The newest sign Auspex has recorded:</p>
   <div class="d-try">
     <pre class="q-pre"><code>curl https://auspexagent.com/v1/signs?limit=1</code></pre>
@@ -234,7 +236,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
 
 <footer class="foot">
   <p>Public records only. Not financial advice.</p>
-  <p><a href="/">Back to the signs</a> · <a href="/quantum">Quantum</a> · <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">@AuspexAgent</a></p>
+  <p><a href="/">Back to the signs</a> · <a href="/quantum">Quantum</a> · <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">@AuspexAgent</a> · <a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">Source on GitHub</a></p>
 </footer>
 </body>
 </html>
