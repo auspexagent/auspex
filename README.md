@@ -1,2 +1,96 @@
-# auspex
-Public signs on Robinhood Chain, each with the link that proves it. Post-quantum signed verdicts and hourly anchors (ML-DSA-65 + SLH-DSA).
+<p align="center">
+  <img src=".github/banner.png" alt="Auspex: read the signs first" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://auspexagent.com"><b>Website</b></a> ·
+  <a href="https://auspexagent.com/docs">Docs</a> ·
+  <a href="https://auspexagent.com/quantum">Quantum</a> ·
+  <a href="https://x.com/AuspexAgent">X</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/auspexagent/auspex/actions/workflows/verify.yml"><img src="https://github.com/auspexagent/auspex/actions/workflows/verify.yml/badge.svg" alt="verify"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/auspexagent/auspex" alt="license"></a>
+  <a href="https://robinhoodchain.blockscout.com"><img src="https://img.shields.io/badge/chain-Robinhood%20Chain%204663-8ee6ff" alt="chain"></a>
+  <a href="https://auspexagent.com/quantum"><img src="https://img.shields.io/badge/signed-ML--DSA--65%20%2B%20SLH--DSA-8ee6ff" alt="post-quantum signatures"></a>
+</p>
+
+# Auspex
+
+Auspex reads public signs on Robinhood Chain and keeps each one with the link that proves it:
+
+- **Registry:** a token added to BitGo's custody registry for Robinhood Chain (`BitGo/BitGoJS`, `hoodethTokens.ts`).
+- **Oracle:** a price feed Chainlink added on Robinhood Chain.
+- **Listing:** a token Robinhood made tradable in the app, added from a public report.
+
+The registry and the feed list are read every 15 minutes. A sign is a public record, not a prediction.
+
+**Sealed signs.** Anyone can seal a find: the browser hashes it with a random salt and only the hash reaches Auspex. On reveal the agent checks one thing, whether the public record exists, and the earliest true seal for a record is marked first.
+
+**Post-quantum records.** Each verdict is signed with ML-DSA-65 (FIPS 204). Once an hour the new seals and verdicts go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205), and written to Robinhood Chain. Every signature can be checked without trusting this server.
+
+## Check it yourself
+
+```sh
+npm ci
+node scripts/verify-pq.mjs anchor 1
+```
+
+`verify-pq.mjs` uses only `@noble/post-quantum` and `node:crypto`, none of the Worker code. It rebuilds the Merkle root, checks both signatures against the published keys and compares the anchor data with the Robinhood Chain transaction. The same checks run in the browser under the verify buttons on [/quantum](https://auspexagent.com/quantum).
+
+## API
+
+JSON at `https://auspexagent.com/v1`, open while in preview. Full reference: [auspexagent.com/docs](https://auspexagent.com/docs).
+
+| Endpoint | What |
+| --- | --- |
+| `GET /v1/signs?kind=&limit=&before=` | Signs, newest first |
+| `GET /v1/tokens/{symbol}` | One token, its feed and every sign in order |
+| `GET /v1/gaps` | Registry stock tokens without a Chainlink feed, and the reverse |
+| `GET /v1/stats` · `/v1/sky` · `/v1/head` | Counts, one point per token, the latest block |
+| `POST /v1/seal` · `POST /v1/reveal` | Seal a find, then open it |
+| `GET /v1/seals` · `/v1/seals/{commit}` · `/v1/finders/{fp}` | Seals with their signed verdicts and Merkle proofs |
+| `GET /v1/anchors` · `/v1/anchors/{id}` | Hourly anchors, leaves and both signatures |
+| `GET /v1/pq` · `/.well-known/auspex-pq.json` | The post-quantum public keys |
+
+## Repository
+
+| Path | What |
+| --- | --- |
+| `worker/index.js` | The Cloudflare Worker: API, the 15-minute poll of the registry and the feed list, redirects |
+| `worker/parse.js` | Reads `hoodethTokens.ts` and the Chainlink feed list |
+| `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
+| `worker/anchor.js` | Hourly Merkle roots and the anchor transaction on Robinhood Chain |
+| `worker/pq.js` | ML-DSA-65 and SLH-DSA keys from one seed, statement formats |
+| `public/` | The site: home, `/quantum`, `/docs`; `vendor/pq.js` is the in-browser verifier |
+| `migrations/` | D1 schema and the seed built from public history |
+| `scripts/` | `verify-pq.mjs`, the seed builder, and the two key scripts |
+
+## Run it locally
+
+```sh
+npm ci
+npm run db:local       # D1 schema and seed, local
+npm run dev            # wrangler dev with the cron trigger
+```
+
+Secrets, set with `wrangler secret put` (the scripts generate them in memory and never print them):
+
+- `PQ_SEED`: `node scripts/set-pq-key.mjs`. Both post-quantum key pairs come from it.
+- `ANCHOR_KEY`: `node scripts/set-anchor-key.mjs`. The anchor wallet; it needs a little ETH on Robinhood Chain for gas.
+- `GITHUB_TOKEN` (optional): raises the GitHub API rate limit for registry checks on reveal.
+
+## Limits
+
+- Wallets, the anchor transaction and every token on Robinhood Chain use ECDSA, set by the chain. The post-quantum signatures cover Auspex's own records: seal commits, verdicts and anchor roots.
+- No quantum computer can break ECDSA today. This is preparation, not a response to an attack.
+- Signs are public records only. Nothing here is financial advice.
+
+## Security
+
+Found a way to forge a verdict, change an anchored record or open someone else's seal? Report it privately: see [SECURITY.md](SECURITY.md).
+
+## License
+
+[AGPL-3.0](LICENSE). `public/vendor/pq.js` bundles [noble-post-quantum](https://github.com/paulmillr/noble-post-quantum) (MIT); `public/vendor/three.module.min.js` and `RoomEnvironment.js` are [three.js](https://github.com/mrdoob/three.js) (MIT).

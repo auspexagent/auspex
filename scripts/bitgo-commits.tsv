@@ -1,0 +1,15 @@
+c53a53ae38b64afcfc438559aeb94bb5b959d551	2026-11-12T08:12:01Z	feat(statics): onboard CECHO-2732 client requested tokens batch (11/12)
+6a7f49b97809d217dfb5463d21a746be9ec3e170	2026-10-08T09:07:44Z	feat: onboaring tokens for CECHO-2426-1005 batch
+9b7b5eaa2d2d6da1b68f015219d233a49c5c4edb	2026-09-29T09:49:15Z	Merge pull request #9844 from BitGo/prithvishet/cecho-2294-append-robinhood-to-onboarded-token-names
+5abbc66e766cdec2048ecc0db2f6eff2f188e5ae	2026-09-29T09:15:45Z	fix(statics): append • Robinhood to onboarded HoodETH token names (CECHO-2294)
+42e149c732e0e83a7fc24490686d05831a41b024	2026-09-29T09:04:40Z	feat(statics): add BASEETH:OUSD, TEMPO:OUSD, and HoodETH:TTEQ tokens
+df1605b9249b46c23ba402cff3394b484b507ae4	2026-09-16T15:08:01Z	feat(statics): onboard batch 0907 tokens (CECHO-2139)
+8ff8cd925a8f8cd401c39c23cdeb2670d375e9f2	2026-08-31T08:09:23Z	feat(statics): onboard CHALO-1400 tokens
+5d1a498ccb955e0ab34ec10582ffe6038b6b789d	2026-08-28T10:03:42Z	feat(statics): onboard Robinhood EVM stock tokens batch #3
+90cfd92dcd54e94d7810dc86dae6e74c80ecf127	2026-08-14T10:20:50Z	feat: onboard hoodeth vanguard token and ofc
+f7e405ac767748f414f67ce1f850d1505d405790	2026-07-28T12:28:54Z	feat(statics): onboard 99 new HoodETH stock tokens and OFC equivalents
+d958209f6d2ded6024ba59cc8181103b4ff5d0df	2026-07-28T06:22:33Z	feat(statics): onboard polygon:infra, hoodeth:cashcat, rename cETH
+685b13ad9cb7e0592b10fa366666d203f609363f	2026-07-06T05:34:17Z	feat: add client requested tokens
+cf0dcb4a870be31fa9790816a7c19363b2aa066e	2026-06-24T11:01:59Z	feat: added new set of tokens
+0643bb186200903cb87d4c2f18991ab6ebeb788f	2026-06-23T10:33:04Z	fix(statics): correct hoodeth:usdg decimals from 18 to 6
+103baf9de7eef7cfa4165fe95eb4572df04b27c9	2026-06-09T11:08:24Z	feat(statics): onboard Robinhood EVM tokens

@@ -1,0 +1,22 @@
+{
+  "name": "auspex",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "seed": "node scripts/backfill.mjs",
+    "db:local": "wrangler d1 migrations apply auspex --local",
+    "db:remote": "wrangler d1 migrations apply auspex --remote",
+    "deploy": "wrangler deploy",
+    "build:pq": "esbuild scripts/src/pq-entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=public/vendor/pq.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.136.3"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "@noble/post-quantum": "^0.7.1",
+    "three": "^0.170.0",
+    "viem": "^2.58.8"
+  }
+}

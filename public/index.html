@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auspex: read the signs on Robinhood Chain</title>
+<meta name="description" content="Auspex reads the public signs that show up before something happens on Robinhood Chain: custody registry commits, oracle feeds, app listings. A link for every sign.">
+<link rel="canonical" href="https://auspexagent.com/">
+<meta name="theme-color" content="#08080a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<link rel="stylesheet" href="/styles.css?v=26">
+<script src="/app.js?v=26" defer></script>
+<script type="module" src="/scene.js?v=26"></script>
+</head>
+<body>
+
+<div class="boot" id="boot" role="status" aria-live="polite" hidden>
+  <div class="boot-in">
+    <p class="boot-mark"><span class="glyph" aria-hidden="true"></span>AUSPEX</p>
+    <ol class="boot-lines" id="boot-lines"></ol>
+    <div class="boot-rule"></div>
+    <div class="boot-foot"><span id="boot-hand">handshake · robinhood chain 4663</span><button type="button" id="boot-skip">click to skip</button></div>
+  </div>
+</div>
+
+<div class="scene" id="scene" aria-hidden="true"></div>
+<div class="pings" id="pings" aria-hidden="true"></div>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Auspex home"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#orbit">Orbit</a>
+    <a href="#path">Path</a>
+    <a href="#signs">Signs</a>
+    <a href="#lookup">Lookup</a>
+    <a href="#gaps">Gaps</a>
+    <a href="#seal">Seal</a>
+    <a href="#catalogue">Catalogue</a>
+    <a href="#agent">Agent</a>
+    <a href="#api">API</a>
+    <a href="/quantum">Quantum</a>
+  </nav>
+  <div class="top-r">
+    <a class="chain" href="/docs">Docs</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="btn btn-solid btn-sm" href="#signs">Read signs</a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top" data-sec="Read the signs" aria-labelledby="hero-title">
+  <div class="film" id="film" aria-hidden="true">
+    <div class="film-in" id="film-in">
+      <video id="film-v" muted loop playsinline autoplay preload="auto" poster="/assets/film-poster.jpg">
+        <source src="/assets/film.webm" type="video/webm">
+        <source src="/assets/film.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="film-light" id="film-light"></div>
+    <div class="film-fade"></div>
+  </div>
+  <div class="hero-copy" id="hero-copy">
+    <p class="strip" id="strip"><span class="dot" aria-hidden="true"></span>Public signs · Robinhood Chain 4663 · <span data-s="tokens">…</span> tokens watched · <span data-s="feeds">…</span> oracle feeds · Every sign linked</p>
+    <h1 id="hero-title" data-split>Read the <em>signs</em> first.</h1>
+    <p class="lede">Custody registry commits, oracle feeds and app listings on Robinhood Chain, each with the link that proves it. A sign is a public record, not a prediction.</p>
+    <div class="hero-act">
+      <a class="btn btn-solid" href="#signs">Read the signs</a>
+      <a class="btn btn-ghost" href="#catalogue">How Auspex reads</a>
+    </div>
+    <p class="hint">First visit? <button type="button" class="link-btn" data-try="CASHCAT">Read CASHCAT</button> and see every sign it left, in order.</p>
+  </div>
+</section>
+
+<section class="orbit-sec" id="orbit" data-sec="Orbit" aria-labelledby="orbit-title">
+  <div class="orbit-copy">
+    <p class="kicker" data-scramble>02 / Orbit</p>
+    <h2 id="orbit-title" data-split>One sky, <em>three rings.</em></h2>
+    <p>The newest tokens BitGo can hold on Robinhood Chain, each on a ring by how far its signs have gone.</p>
+    <ul class="legend">
+      <li><span class="lg lg-in" aria-hidden="true"></span>inner ring · newest tokens, listed ones first</li>
+      <li><span class="lg lg-mid" aria-hidden="true"></span>middle ring · newest stock tokens with a Chainlink feed</li>
+      <li><span class="lg lg-out" aria-hidden="true"></span>dashed ring · newest stock tokens still waiting for a feed</li>
+    </ul>
+    <p class="hint">Hover the orbit to stop it. Click a token to read its signs.</p>
+  </div>
+<div class="orbit-tilt">
+  <div class="orbit" id="orbit-stage" aria-label="Tokens on their rings">
+    <div class="ring r-in"></div><div class="ring r-mid"></div><div class="ring r-out"></div>
+    <div class="orbit-core">4663</div>
+  </div>
+  </div>
+</section>
+
+<section class="path" id="path" data-sec="Path" aria-labelledby="path-title">
+  <div class="path-pin">
+    <div class="path-orb" id="path-orb" aria-hidden="true"><video id="orb-v" muted loop playsinline preload="none" poster="/assets/film-poster.jpg"><source src="/assets/film.webm" type="video/webm"><source src="/assets/film.mp4" type="video/mp4"></video></div>
+    <div class="path-head">
+      <p class="kicker" data-scramble>03 / Path · a real case</p>
+      <h2 id="path-title" data-split>How a sign <em>travels.</em></h2>
+      <p class="intro">Cash Cat ($CASHCAT) was listed in the Robinhood app on 6 August. Its first public trace came nine days earlier, as one line in BitGo's custody registry. This is the trail Auspex now records for every token.</p>
+    </div>
+    <div class="track" id="track">
+      <div class="track-meter" aria-hidden="true">
+        <span class="tm-k">T+</span><span class="tm-v" id="track-days">0.0</span><span class="tm-u">days from first sign</span>
+      </div>
+      <div class="track-line" aria-hidden="true">
+        <div class="track-ruler"></div>
+        <div class="track-fill" id="track-fill"></div>
+        <div class="track-dot" id="track-dot"></div>
+        <span class="track-date" id="track-date">28 Jul, 06:22 UTC</span>
+      </div>
+      <ol class="stops" id="stops">
+        <li data-at="0"><span class="st-i">Sign 01 / 03 · registry</span><span class="st-k">Custody registry</span><span class="st-d" data-from="registry">…</span><span class="st-n">BitGo adds <code>hoodeth:cashcat</code> to its public Robinhood Chain token list.</span><a class="st-a" id="stop-reg" href="#" rel="noopener" target="_blank">commit</a></li>
+        <li data-at="0.5"><span class="st-i">Sign 02 / 03 · market maker</span><span class="st-k">Market maker list</span><span class="st-d">5 Aug 2026, 10:31 UTC</span><span class="st-n">Cash Cat appears in a token list kept by a Wintermute-labelled contract, as reported.</span><a class="st-a" href="https://www.theblock.co/news/defi/2026-11-15-traders-claim-6-million-profit-by-spotting-bitgos-public-pull-request-and-frontrunning-memecoin-listing-440363" rel="noopener" target="_blank">The Block</a></li>
+        <li data-at="1"><span class="st-i">Sign 03 / 03 · listing</span><span class="st-k">App listing</span><span class="st-d" data-from="listing">…</span><span class="st-n">Robinhood announces Cash Cat tradable in the app.</span><a class="st-a" href="https://www.theblock.co/news/defi/2026-11-15-traders-claim-6-million-profit-by-spotting-bitgos-public-pull-request-and-frontrunning-memecoin-listing-440363" rel="noopener" target="_blank">The Block</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="signs" id="signs" data-sec="Signs" aria-labelledby="signs-title">
+  <div class="sec-head">
+    <div><p class="kicker" data-scramble>04 / Signs</p><h2 id="signs-title" data-split>Newest <em>signs.</em></h2></div>
+    <div class="seg" role="group" aria-label="Filter by kind">
+      <button type="button" aria-pressed="true" data-kind="">All</button>
+      <button type="button" aria-pressed="false" data-kind="registry">Registry</button>
+      <button type="button" aria-pressed="false" data-kind="oracle">Oracle</button>
+      <button type="button" aria-pressed="false" data-kind="listing">Listing</button>
+    </div>
+  </div>
+  <ol class="feed" id="feed" aria-live="polite"></ol>
+  <div class="feed-foot">
+    <p class="state" id="feed-state">Loading signs…</p>
+    <button type="button" class="btn btn-ghost" id="feed-more" hidden>Load older signs</button>
+  </div>
+</section>
+
+<section class="lookup" id="lookup" data-sec="Lookup" aria-labelledby="lookup-title">
+  <div class="lookup-side">
+    <p class="kicker" data-scramble>05 / Lookup</p>
+    <h2 id="lookup-title" data-split>One token, <em>in order.</em></h2>
+    <p>Type a ticker. Auspex lays out each public record it has for that token and the days between them.</p>
+    <form class="lookup-form" id="lookup-form">
+      <label for="lookup-in">Ticker</label>
+      <div class="lookup-row">
+        <input id="lookup-in" name="q" autocomplete="off" spellcheck="false" placeholder="CASHCAT" maxlength="24" required>
+        <button type="submit" class="btn btn-solid">Read</button>
+      </div>
+    </form>
+    <p class="try">Try <button type="button" class="link-btn" data-try="CASHCAT">CASHCAT</button>, <button type="button" class="link-btn" data-try="PONS">PONS</button> or <button type="button" class="link-btn" data-try="NVDA">NVDA</button></p>
+  </div>
+  <div class="lookup-out" id="lookup-out" aria-live="polite">
+    <p class="state">No token read yet.</p>
+  </div>
+</section>
+
+<section class="gaps" id="gaps" data-sec="Gaps" aria-labelledby="gaps-title">
+  <p class="kicker" data-scramble>06 / Gaps</p>
+  <h2 id="gaps-title" data-split>Coverage <em>gaps.</em></h2>
+  <p class="intro">Stock tokens BitGo can already hold, set against the Chainlink price feeds live on Robinhood Chain. A token on one list and not the other is a gap worth watching.</p>
+  <div class="gaps-split">
+    <div>
+      <h3><span id="gap-a-n">…</span> in the registry, no Chainlink feed yet</h3>
+      <ul class="chips" id="gap-a"></ul>
+    </div>
+    <div>
+      <h3><span id="gap-b-n">…</span> with a feed, not in the registry</h3>
+      <ul class="chips" id="gap-b"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="seal" id="seal" data-sec="Seal" aria-labelledby="seal-title">
+  <div class="seal-copy">
+    <p class="kicker" data-scramble>07 / Sealed signs</p>
+    <h2 id="seal-title" data-split>Found it first? <em>Seal it.</em></h2>
+    <p>Post a sign the day you find it and everyone uses it. Keep quiet and you can never prove you saw it first. Seal it instead.</p>
+    <ol class="seal-steps">
+      <li><b>Seal.</b> Your browser hashes the sign with a random salt. Only the hash reaches Auspex, with the time it arrived.</li>
+      <li><b>Keep the receipt.</b> It holds the sign and the salt. Without it, nobody can open the seal, Auspex included.</li>
+      <li><b>Reveal when you choose.</b> The agent checks one thing: does the public record exist? The earliest true seal for a record is marked first.</li>
+    </ol>
+    <p class="seal-note"><b>Quantum-sealed.</b> Seal hashes and Merkle roots are SHA-256. Each verdict is signed with ML-DSA-65 (FIPS 204). Every hour the new seals and verdicts go into one root, signed with ML-DSA-65 and SLH-DSA (FIPS 205), and that root goes on Robinhood Chain. Two signature families, so one broken scheme is not enough to fake a record. Your finder key is ML-DSA-65 too, made in your browser, and only it can open a seal made with it. <a href="/quantum">How it works</a></p>
+    <p class="seal-note">The anchor transaction itself and $AUSPEX are still secured by Robinhood Chain's own keys, like every token there. Bounties in $AUSPEX start after launch; today a seal is a timestamped proof, nothing more. Every check runs in your browser: press verify.</p>
+  </div>
+
+  <div class="seal-box">
+    <div class="seal-tabs" role="tablist">
+      <button type="button" role="tab" id="tab-seal" aria-selected="true" aria-controls="pane-seal">Seal a sign</button>
+      <button type="button" role="tab" id="tab-reveal" aria-selected="false" aria-controls="pane-reveal">Reveal</button>
+    </div>
+
+    <form class="seal-pane" id="pane-seal" role="tabpanel" aria-labelledby="tab-seal">
+      <fieldset class="seal-kinds">
+        <legend>Kind of sign</legend>
+        <label><input type="radio" name="kind" value="registry" checked><span>Registry<small>BitGoJS commit or PR</small></span></label>
+        <label><input type="radio" name="kind" value="wallet"><span>Wallet<small>Robinhood Chain tx</small></span></label>
+        <label><input type="radio" name="kind" value="oracle"><span>Oracle<small>Chainlink proxy</small></span></label>
+        <label><input type="radio" name="kind" value="other"><span>Other<small>any public link</small></span></label>
+      </fieldset>
+      <label class="seal-l" for="seal-url">Proof</label>
+      <input class="seal-in" id="seal-url" name="url" required maxlength="400" autocomplete="off" spellcheck="false" placeholder="https://github.com/BitGo/BitGoJS/commit/…">
+      <label class="seal-l" for="seal-note">Note <span>(optional, sealed too)</span></label>
+      <textarea class="seal-in" id="seal-note" name="note" maxlength="280" rows="2" placeholder="What you think it shows"></textarea>
+      <div class="finder">
+        <label class="finder-sign"><input type="checkbox" id="seal-sign" checked><span>Sign with my post-quantum finder key</span></label>
+        <p><span id="finder-id">…</span> <button type="button" class="link-btn" id="finder-save" hidden>Save key file</button> <label class="link-btn finder-load">Load key file<input type="file" id="finder-file" accept="application/json,.json" hidden></label></p>
+      </div>
+      <button type="submit" class="btn btn-solid" id="seal-go">Seal it</button>
+      <div class="seal-out" id="seal-out" aria-live="polite"></div>
+    </form>
+
+    <form class="seal-pane" id="pane-reveal" role="tabpanel" aria-labelledby="tab-reveal" hidden>
+      <label class="seal-l" for="reveal-file">Receipt file</label>
+      <input class="seal-in seal-file" id="reveal-file" type="file" accept="application/json,.json">
+      <label class="seal-l" for="reveal-text">or paste the receipt</label>
+      <textarea class="seal-in" id="reveal-text" rows="4" spellcheck="false" placeholder='{"commit":"…","salt":"…","body":"…"}'></textarea>
+      <button type="submit" class="btn btn-solid">Reveal and check</button>
+      <div class="seal-out" id="reveal-out" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <div class="ledger">
+    <div class="ledger-head"><h3>Ledger</h3><p id="ledger-n">…</p></div>
+    <ol class="ledger-list" id="ledger" aria-live="polite"><li class="state">Loading seals.</li></ol>
+    <div class="anchors">
+      <div class="ledger-head"><h3>Anchors on Robinhood Chain</h3><p id="anchor-who">…</p></div>
+      <ol class="ledger-list anchor-list" id="anchors" aria-live="polite"><li class="state">Loading anchors.</li></ol>
+    </div>
+  </div>
+</section>
+
+<section class="catalogue" id="catalogue" data-sec="Catalogue" aria-labelledby="cat-title">
+  <p class="kicker" data-scramble>08 / Catalogue</p>
+  <h2 id="cat-title" data-split>What Auspex <em>reads.</em></h2>
+  <p class="intro">Each kind of sign is one public source. New sources become new signs.</p>
+  <table class="cat">
+    <thead><tr><th scope="col">Sign</th><th scope="col">Public source</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      <tr><td>Custody registry</td><td>Commits to BitGo's <code>hoodethTokens.ts</code></td><td class="st-live">reading</td></tr>
+      <tr><td>Oracle feed</td><td>Chainlink's feed list for Robinhood Chain</td><td class="st-live">reading</td></tr>
+      <tr><td>Coverage gap</td><td>Registry and feeds, compared</td><td class="st-live">reading</td></tr>
+      <tr><td>App listing</td><td>Official Robinhood announcements</td><td class="st-part">reported listings only</td></tr>
+      <tr><td>Market maker list</td><td>Token list in a Wintermute-labelled contract</td><td class="st-next">decoding</td></tr>
+      <tr><td>Contract change</td><td>Upgrades, pauses and admin changes on key tokens</td><td class="st-next">planned</td></tr>
+      <tr><td>Labelled wallet move</td><td>Transfers by wallets with a public label</td><td class="st-next">planned</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="agent" id="agent" data-sec="Agent" aria-labelledby="agent-title">
+  <div><p class="kicker" data-scramble>09 / Agent</p><h2 id="agent-title" data-split>The <em>agent.</em></h2></div>
+  <div class="agent-body">
+    <p>Auspex is being built as a private agent on <a href="https://offrouter.org/agents" rel="noopener" target="_blank">OffRouter Studio</a>. Its instructions run inside an enclave. Ask it what changed and it answers from the records above, with a link for each claim. It never tells anyone to buy.</p>
+    <ol class="checks">
+      <li><span><b>Private.</b> Runs in an attested enclave.</span></li>
+      <li><span><b>Working.</b> Scores 70 or more on tasks it did not choose, without leaking its instructions.</span></li>
+      <li><span><b>Alive.</b> Five good runs across a full day.</span></li>
+    </ol>
+    <p class="agent-status">status: in build · $AUSPEX launches only after the agent passes all three checks</p>
+  </div>
+</section>
+
+<section class="api" id="api" data-sec="API" aria-labelledby="api-title">
+  <div class="api-copy">
+    <p class="kicker" data-scramble>10 / API</p>
+    <h2 id="api-title" data-split>Read it from <em>code.</em></h2>
+    <p>The same records, as JSON. Open while in preview; pay per call over x402 comes next. <a href="/docs">Read the docs</a></p>
+    <ul class="ends">
+      <li><code>/v1/signs?kind=&amp;limit=&amp;before=</code></li>
+      <li><code>/v1/tokens/{symbol}</code></li>
+      <li><code>/v1/gaps</code></li>
+      <li><code>/v1/stats</code></li>
+      <li><code>/v1/head</code></li>
+    </ul>
+  </div>
+  <div class="api-live">
+    <p class="api-cmd"><code>curl <span id="api-origin"></span>/v1/signs?limit=1</code></p>
+    <pre id="api-out" tabindex="0" aria-label="Live response">Loading…</pre>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p>Public records only. Not financial advice. Sources: <a href="https://github.com/BitGo/BitGoJS/commits/master/modules/statics/src/coins/hoodethTokens.ts" rel="noopener" target="_blank">BitGo registry history</a>, <a href="https://data.chain.link/" rel="noopener" target="_blank">Chainlink feeds</a>.</p>
+  <p><a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">@AuspexAgent</a></p>
+</footer>
+
+<div class="hud" aria-hidden="true">
+  <div class="hud-l"><span id="hud-sec">01/08, Read the signs</span><span id="hud-scroll">Scroll 0%</span><span id="hud-warp">Warp 0.00</span></div>
+  <div class="hud-r"><span>Move the cursor, click to ping, scroll to warp</span><span id="hud-xy">x 0.000, y 0.000</span><span id="hud-block">Block …</span><span>Chain 4663</span></div>
+</div>
+</body>
+</html>

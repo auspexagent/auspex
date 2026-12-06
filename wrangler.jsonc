@@ -1,0 +1,20 @@
+{
+  "name": "auspex",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "auspexagent.com", "custom_domain": true },
+    { "pattern": "www.auspexagent.com", "custom_domain": true }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "auspex", "database_id": "3927a74c-8f05-4918-821f-6d1d973c6eff", "migrations_dir": "migrations" }
+  ],
+  // Poll BitGo's registry and Chainlink's feed list every 15 minutes.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "observability": { "enabled": true }
+}

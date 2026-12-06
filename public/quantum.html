@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum-sealed signs · Auspex</title>
+<meta name="description" content="Auspex signs its own records with ML-DSA-65 and SLH-DSA, two NIST post-quantum schemes, and anchors them on Robinhood Chain. Every check runs in your browser.">
+<link rel="canonical" href="https://auspexagent.com/quantum">
+<meta name="theme-color" content="#08080a">
+<meta property="og:title" content="Quantum-sealed signs · Auspex">
+<meta property="og:description" content="Seals, verdicts and hourly anchors signed with ML-DSA-65 + SLH-DSA, rooted on Robinhood Chain. Check every signature in your browser.">
+<meta property="og:image" content="/assets/film-poster.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<link rel="stylesheet" href="/styles.css?v=26">
+<script src="/quantum.js?v=26" type="module"></script>
+</head>
+<body class="qpage">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Auspex home"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="/#signs">Signs</a>
+    <a href="/#lookup">Lookup</a>
+    <a href="/#seal">Seal</a>
+    <a href="/quantum" aria-current="true">Quantum</a>
+    <a href="/#api">API</a>
+  </nav>
+  <div class="top-r">
+    <a class="chain" href="/docs">Docs</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="btn btn-solid btn-sm" href="/#seal">Seal a sign</a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="q-hero" aria-labelledby="q-title">
+  <div class="q-film" aria-hidden="true">
+    <video muted loop playsinline autoplay preload="metadata" poster="/assets/film-poster.jpg">
+      <source src="/assets/film.webm" type="video/webm">
+      <source src="/assets/film.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="q-hero-in">
+    <p class="kicker">Quantum-sealed signs</p>
+    <h1 id="q-title">Records that <em>outlive</em> keys.</h1>
+    <p class="q-lead">A big enough quantum computer could forge the ECDSA signatures crypto runs on. None exists today. Auspex signs its own records with two NIST post-quantum schemes, so a seal made now can still be checked after that day.</p>
+    <dl class="q-live" id="q-live">
+      <div><dt>Key fingerprint</dt><dd id="q-fp">…</dd></div>
+      <div><dt>Anchors on chain</dt><dd id="q-n">…</dd></div>
+      <div><dt>Latest anchor</dt><dd id="q-last">…</dd></div>
+    </dl>
+    <p class="q-links"><a class="btn btn-solid" href="#check">Check it yourself</a><a class="btn btn-ghost" href="/v1/pq" target="_blank" rel="noopener">Public keys</a></p>
+  </div>
+</section>
+
+<section class="q-sec" aria-labelledby="q-what">
+  <p class="kicker">01 / What is sealed</p>
+  <h2 id="q-what">Every part, and the math <em>behind</em> it.</h2>
+  <div class="q-table" role="table" aria-label="What each record is signed with">
+    <div role="row" class="q-th"><span role="columnheader">Record</span><span role="columnheader">Signed or hashed with</span><span role="columnheader">Family</span></div>
+    <div role="row"><span role="cell">Seal commit</span><span role="cell">SHA-256 of your find and a random salt</span><span role="cell"><span class="st st-true">hash</span></span></div>
+    <div role="row"><span role="cell">Verdict at reveal</span><span role="cell">ML-DSA-65, FIPS 204</span><span role="cell"><span class="st st-true">lattice</span></span></div>
+    <div role="row"><span role="cell">Hourly anchor root</span><span role="cell">ML-DSA-65 + SLH-DSA-SHA2-128s, FIPS 204 + 205</span><span role="cell"><span class="st st-true">lattice + hash</span></span></div>
+    <div role="row"><span role="cell">Finder key (optional)</span><span role="cell">ML-DSA-65, made in your browser</span><span role="cell"><span class="st st-true">lattice</span></span></div>
+    <div role="row" class="q-no"><span role="cell">Anchor transaction, wallets, tokens</span><span role="cell">ECDSA secp256k1, set by Robinhood Chain</span><span role="cell"><span class="st st-false">not post-quantum</span></span></div>
+  </div>
+</section>
+
+<section class="q-sec q-two" aria-labelledby="q-why">
+  <div>
+    <p class="kicker">02 / Why two schemes</p>
+    <h2 id="q-why">Two families of <em>math</em>.</h2>
+  </div>
+  <div class="q-cols">
+    <article><p class="q-fam">Lattice</p><h3>ML-DSA-65</h3><p>Fast, 3,309-byte signatures. Signs every verdict the moment it is revealed, and every anchor.</p></article>
+    <article><p class="q-fam">Hashes only</p><h3>SLH-DSA-SHA2-128s</h3><p>Rests on SHA-256 alone. Slow to sign, so it runs once an hour on each anchor root.</p></article>
+    <p class="q-note">Two different foundations is the point of a hybrid: if one family ever falls, the other still holds the record. Neither scheme is a promise that nothing can break.</p>
+  </div>
+</section>
+
+<section class="q-sec" id="check" aria-labelledby="q-check">
+  <p class="kicker">03 / Check it yourself</p>
+  <h2 id="q-check">Nothing to <em>trust</em>.</h2>
+  <p class="q-sub">Press verify. Your browser downloads the open-source checker (15 KB), rebuilds each Merkle root, checks both signatures against the public keys and reads the transaction from Robinhood Chain. Auspex's server only hands over the data.</p>
+  <div class="ledger">
+    <div class="ledger-head"><h3>Anchors</h3><p id="q-who">…</p></div>
+    <ol class="ledger-list anchor-list" id="q-anchors" aria-live="polite"><li class="state">Loading anchors.</li></ol>
+    <div class="ledger-head"><h3>Revealed seals</h3><p id="q-seals-n">…</p></div>
+    <ol class="ledger-list" id="q-seals" aria-live="polite"><li class="state">Loading seals.</li></ol>
+  </div>
+</section>
+
+<section class="q-sec" aria-labelledby="q-format">
+  <p class="kicker">04 / Format</p>
+  <h2 id="q-format">What goes <em>on chain</em>.</h2>
+  <p class="q-sub">Each anchor is a 0-value transaction from the anchor wallet to itself. Its data is 103 bytes:</p>
+  <pre class="q-pre"><span class="q-k">0x41555350455832</span>  "AUSPEX2"
+<span class="q-k">root</span>             sha256 Merkle root: seal commits, then sha256 of each signed verdict
+<span class="q-k">sigs_hash</span>        sha256( ML-DSA-65 signature || SLH-DSA signature )
+<span class="q-k">key_fp</span>           sha256( ML-DSA-65 public key || SLH-DSA public key )</pre>
+  <p class="q-sub">The full signatures and signed statements are public at <code>/v1/anchors/{id}</code> and <code>/v1/seals/{commit}</code>; the keys at <code>/.well-known/auspex-pq.json</code>. Statements are plain UTF-8 lines starting <code>AUSPEX-PQ1</code>, signed as-is.</p>
+</section>
+
+<section class="q-sec" aria-labelledby="q-limits">
+  <p class="kicker">05 / Limits</p>
+  <h2 id="q-limits">What this does <em>not</em> cover.</h2>
+  <ul class="q-list">
+    <li>Robinhood Chain wallets, the anchor transaction and every token on the chain still use ECDSA. That upgrade belongs to the chain.</li>
+    <li>No quantum computer can break ECDSA today. Post-quantum signatures here are preparation, not a response to an attack.</li>
+    <li>A verdict says whether a public record exists. It is not a prediction and not advice.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p>Public records only. Not financial advice. Post-quantum code: <a href="https://github.com/paulmillr/noble-post-quantum" rel="noopener" target="_blank">noble-post-quantum</a> (MIT).</p>
+  <p><a href="/">Back to the signs</a> · <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">@AuspexAgent</a></p>
+</footer>
+</body>
+</html>

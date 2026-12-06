@@ -1,0 +1,217 @@
+// Sealed Signs: a finder seals a public sign (only its hash reaches us), then reveals it later.
+// On reveal the agent checks one condition: does the public record exist?
+import * as pq from './pq.js';
+
+const REPO = 'BitGo/BitGoJS';
+const PATH = 'modules/statics/src/coins/hoodethTokens.ts';
+const KINDS = ['registry', 'wallet', 'oracle', 'other'];
+const HEX64 = /^[0-9a-f]{64}$/;
+
+const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
+  .map((b) => b.toString(16).padStart(2, '0')).join('');
+
+const PUBLIC = 'commit_hash, sealed_at, revealed_at, status, kind, ref, first, new_to_auspex, detail, body, anchor_id, leaf_index, finder, verdict_id';
+
+// Sign the current verdict of a revealed seal with ML-DSA-65. A changed verdict gets a new row;
+// old rows stay so that anchors which already include them can still be rebuilt.
+async function signVerdict(env, c) {
+  const db = env.DB;
+  const s = await db.prepare('SELECT * FROM seals WHERE commit_hash = ?').bind(c).first();
+  if (!s?.revealed_at || !pq.ready(env)) return;
+  const statement = pq.verdictText({ ...s, body_sha256: await sha256(s.body), signed_at: new Date().toISOString() });
+  const sig = pq.signMl(env, statement);
+  const ins = await db.prepare('INSERT INTO verdicts (commit_hash, statement, hash, sig_ml, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(c, statement, await sha256(statement), sig, new Date().toISOString()).run();
+  await db.prepare('UPDATE seals SET verdict_id = ? WHERE commit_hash = ?').bind(ins.meta.last_row_id, c).run();
+}
+
+export async function seal(req, env, json) {
+  const db = env.DB;
+  const { commit } = await req.json().catch(() => ({}));
+  const c = String(commit || '').toLowerCase();
+  if (!HEX64.test(c)) return json({ error: 'bad_commit', hint: 'commit must be a sha256 hex string' }, 400, 0);
+  const ip = await sha256((req.headers.get('cf-connecting-ip') || 'local') + ':auspex-seal');
+  const hourAgo = new Date(Date.now() - 3600e3).toISOString();
+  const recent = await db.prepare('SELECT COUNT(*) n FROM seals WHERE ip_hash = ? AND sealed_at > ?').bind(ip, hourAgo).first();
+  if (recent.n >= 20) return json({ error: 'rate_limited', hint: '20 seals per hour' }, 429, 0);
+  const at = new Date().toISOString();
+  const r = await db.prepare('INSERT OR IGNORE INTO seals (commit_hash, sealed_at, ip_hash) VALUES (?, ?, ?)').bind(c, at, ip).run();
+  if (!r.meta.changes) return json({ error: 'already_sealed', commit: c }, 409, 0);
+  return json({ commit: c, sealed_at: at, status: 'sealed' }, 201, 0);
+}
+
+// What a proof link points at, normalised so two finders of the same record match.
+function proofOf(kind, url) {
+  if (kind === 'registry') {
+    const m = /github\.com\/BitGo\/BitGoJS\/(commit|pull)\/([0-9a-f]{7,40}|\d+)/i.exec(url);
+    if (!m) return { err: 'A registry sign needs a github.com/BitGo/BitGoJS commit or pull request link.' };
+    return { type: m[1].toLowerCase(), id: m[2].toLowerCase() };
+  }
+  if (kind === 'wallet') {
+    const m = /0x[0-9a-fA-F]{64}/.exec(url);
+    if (!m) return { err: 'A wallet sign needs a Robinhood Chain transaction hash (0x + 64 hex).' };
+    return { type: 'tx', id: m[0].toLowerCase() };
+  }
+  if (kind === 'oracle') {
+    const m = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/.exec(url);
+    if (!m) return { err: 'An oracle sign needs a Chainlink feed proxy address (0x + 40 hex).' };
+    return { type: 'proxy', id: m[0].toLowerCase() };
+  }
+  try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw 0; return { type: 'url', id: u.href }; }
+  catch { return { err: 'Not a valid http(s) link.' }; }
+}
+
+async function check(kind, proof, env) {
+  const gh = { 'User-Agent': 'auspex-verifier', Accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}) };
+  if (kind === 'registry') {
+    const api = proof.type === 'commit'
+      ? `https://api.github.com/repos/${REPO}/commits/${proof.id}`
+      : `https://api.github.com/repos/${REPO}/pulls/${proof.id}/files?per_page=100`;
+    const r = await fetch(api, { headers: gh });
+    if (r.status === 404 || r.status === 422) return { status: 'false', detail: 'No such commit or pull request in BitGo/BitGoJS.' };
+    if (!r.ok) return { status: 'review', detail: `GitHub answered ${r.status}; will be checked again.` };
+    const j = await r.json();
+    const files = proof.type === 'commit' ? j.files || [] : j;
+    const hit = files.some((f) => f.filename === PATH);
+    const ref = proof.type === 'commit' ? `commit:${j.sha}` : `pull:${proof.id}`;
+    return hit
+      ? { status: 'true', ref, detail: `Touches ${PATH.split('/').pop()}.`, url: proof.type === 'commit' ? `https://github.com/${REPO}/commit/${j.sha}` : null }
+      : { status: 'false', ref, detail: 'Exists, but does not change the Robinhood Chain token list.' };
+  }
+  if (kind === 'wallet') {
+    const r = await fetch('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [proof.id] }) });
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    if (!j) return { status: 'review', ref: `tx:${proof.id}`, detail: 'Robinhood Chain RPC did not answer; will be checked again.' };
+    if (!j.result) return { status: 'false', ref: `tx:${proof.id}`, detail: 'No such transaction on Robinhood Chain.' };
+    return j.result.status === '0x1'
+      ? { status: 'true', ref: `tx:${proof.id}`, detail: `Mined in block ${parseInt(j.result.blockNumber, 16)}.` }
+      : { status: 'false', ref: `tx:${proof.id}`, detail: 'Transaction reverted.' };
+  }
+  if (kind === 'oracle') {
+    const f = await env.DB.prepare('SELECT name FROM feeds WHERE lower(proxy) = ?').bind(proof.id).first();
+    return f
+      ? { status: 'true', ref: `proxy:${proof.id}`, detail: `Chainlink feed ${f.name}.` }
+      : { status: 'review', ref: `proxy:${proof.id}`, detail: 'Not in the Chainlink Robinhood list Auspex holds yet; checked again on the next poll.' };
+  }
+  const r = await fetch(proof.id, { method: 'GET', redirect: 'follow' }).catch(() => null);
+  return { status: 'review', ref: `url:${proof.id}`, detail: r && r.ok ? 'Link opens. A person checks what it shows.' : 'Link did not open.' };
+}
+
+export async function reveal(req, env, json) {
+  const db = env.DB;
+  const { commit, salt, body, finder_pk, finder_sig } = await req.json().catch(() => ({}));
+  const c = String(commit || '').toLowerCase();
+  if (!HEX64.test(c) || !HEX64.test(String(salt || '')) || typeof body !== 'string' || body.length > 2000) {
+    return json({ error: 'bad_receipt' }, 400, 0);
+  }
+  const row = await db.prepare('SELECT * FROM seals WHERE commit_hash = ?').bind(c).first();
+  if (!row) return json({ error: 'unknown_commit' }, 404, 0);
+  if (row.revealed_at) return json({ error: 'already_revealed', seal: await one(db, c) }, 409, 0);
+  if ((await sha256(`${body}:${salt}`)) !== c) return json({ error: 'hash_mismatch', hint: 'body and salt do not match this commit' }, 400, 0);
+
+  let p;
+  try { p = JSON.parse(body); } catch { return json({ error: 'bad_body' }, 400, 0); }
+  // A seal made with a finder key can only be opened with a signature from that key.
+  let finder = null;
+  if (p.finder != null) {
+    finder = String(p.finder).toLowerCase();
+    if (!HEX64.test(finder)) return json({ error: 'bad_body', hint: 'finder must be a sha256 hex fingerprint' }, 400, 0);
+    const pk = String(finder_pk || '').toLowerCase(), sig = String(finder_sig || '').toLowerCase();
+    if (pk.length !== pq.FINDER_PK_HEX || sig.length !== pq.ML_SIG_HEX || !/^[0-9a-f]+$/.test(pk + sig)) {
+      return json({ error: 'finder_sig_required', hint: 'this seal was made with a finder key; sign the reveal with it' }, 400, 0);
+    }
+    if (pq.sha(pq.bytes(pk)) !== finder) return json({ error: 'wrong_finder_key', hint: 'this key is not the one named in the seal' }, 400, 0);
+    if (!pq.verifyFinder(pk, sig, pq.revealMessage(c))) return json({ error: 'bad_finder_sig' }, 400, 0);
+    await db.prepare('INSERT OR IGNORE INTO finders (fp, pk, first_seen) VALUES (?, ?, ?)').bind(finder, pk, new Date().toISOString()).run();
+    finder = { fp: finder, sig };
+  }
+  const kind = KINDS.includes(p.kind) ? p.kind : 'other';
+  const url = String(p.url || '').slice(0, 400);
+  const proof = proofOf(kind, url);
+  const now = new Date().toISOString();
+  let v = proof.err ? { status: 'false', ref: null, detail: proof.err } : await check(kind, proof, env).catch(() => ({ status: 'review', detail: 'Check failed; will be retried.' }));
+  const ref = v.ref ?? null;
+
+  let first = 0, fresh = 0;
+  if (v.status === 'true' && ref) {
+    const earlier = await db.prepare("SELECT COUNT(*) n FROM seals WHERE ref = ? AND status = 'true' AND sealed_at < ?").bind(ref, row.sealed_at).first();
+    first = earlier.n ? 0 : 1;
+    const known = v.url ? await db.prepare('SELECT 1 FROM signs WHERE source_url = ?').bind(v.url).first() : null;
+    fresh = v.url && !known ? 1 : 0;
+  }
+  const stmts = [db.prepare('UPDATE seals SET revealed_at = ?, body = ?, kind = ?, ref = ?, status = ?, first = ?, new_to_auspex = ?, detail = ?, finder = ?, finder_sig = ? WHERE commit_hash = ?')
+    .bind(now, body, kind, ref, v.status, first, fresh, v.detail, finder?.fp ?? null, finder?.sig ?? null, c)];
+  if (first) stmts.push(db.prepare("UPDATE seals SET first = 0 WHERE ref = ? AND commit_hash != ? AND sealed_at > ?").bind(ref, c, row.sealed_at));
+  await db.batch(stmts);
+  await signVerdict(env, c);
+  return json({ seal: await one(db, c) }, 200, 0);
+}
+
+async function one(db, c) {
+  return db.prepare(`SELECT ${PUBLIC} FROM seals WHERE commit_hash = ?`).bind(c).first();
+}
+
+export async function list(url, env, json) {
+  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 20, 1), 100);
+  const rows = await env.DB.prepare(`SELECT ${PUBLIC.split(', ').map((c) => 's.' + c).join(', ')}, a.status AS anchor_status, a.tx_hash AS anchor_tx FROM seals s LEFT JOIN anchors a ON a.id = s.anchor_id ORDER BY s.sealed_at DESC LIMIT ?`).bind(limit).all();
+  const n = await env.DB.prepare("SELECT COUNT(*) total, SUM(revealed_at IS NOT NULL) revealed, SUM(status = 'true') proven FROM seals").first();
+  return json({ seals: rows.results, counts: n }, 200, 0);
+}
+
+export async function get(c, env, json, anchor) {
+  const db = env.DB;
+  const row = await db.prepare(`SELECT ${PUBLIC}, finder_sig FROM seals WHERE commit_hash = ?`).bind(c.toLowerCase()).first();
+  if (!row) return json({ error: 'not_found' }, 404, 0);
+  const v = row.verdict_id ? await db.prepare('SELECT id, statement, hash, sig_ml, created_at, anchor_id, leaf_index FROM verdicts WHERE id = ?').bind(row.verdict_id).first() : null;
+  const verdict = v && { ...v, alg: pq.ALG.ml, anchor: await anchor.proofOf(env, v.anchor_id, v.leaf_index) };
+  const finder = row.finder && { fp: row.finder, reveal_message: pq.revealMessage(row.commit_hash), reveal_sig: row.finder_sig, key: `/v1/finders/${row.finder}` };
+  const { finder_sig, ...seal } = row;
+  return json({ seal, anchor: await anchor.anchorOf(env, row), verdict, finder, keys: '/v1/pq' }, 200, 0);
+}
+
+export async function finder(fp, env, json) {
+  const f = await env.DB.prepare('SELECT fp, pk, first_seen FROM finders WHERE fp = ?').bind(fp.toLowerCase()).first();
+  if (!f) return json({ error: 'not_found' }, 404, 0);
+  const rows = await env.DB.prepare(`SELECT ${PUBLIC} FROM seals WHERE finder = ? ORDER BY sealed_at DESC LIMIT 100`).bind(f.fp).all();
+  return json({ finder: { ...f, alg: pq.ALG.ml }, seals: rows.results }, 200, 30);
+}
+
+export function keys(env, json) {
+  const k = pq.publicKeys(env);
+  if (!k) return json({ error: 'not_set', hint: 'post-quantum keys are not set yet' }, 503, 0);
+  return json({
+    name: 'Auspex post-quantum keys',
+    ml_dsa_65: { alg: pq.ALG.ml, public_key: k.ml, signs: 'every verdict (at reveal) and every anchor' },
+    slh_dsa_sha2_128s: { alg: pq.ALG.slh, public_key: k.slh, signs: 'every anchor' },
+    fingerprint: k.fp,
+    fingerprint_rule: 'sha256(ml_dsa_65 public key || slh_dsa public key), also written in every anchor transaction',
+    statements: 'UTF-8 text, lines joined by \\n, signed as-is with no context string',
+    finder_reveal_message: 'AUSPEX-PQ1 reveal\\ncommit=<commit>',
+    verify: 'npm i @noble/post-quantum; ml_dsa65.verify(sig, utf8(statement), pk); slh_dsa_sha2_128s.verify(sig, utf8(statement), pk)',
+  }, 200, 300);
+}
+
+// Cron: re-check seals that got 'review' because a source did not answer (not 'other', which a person checks).
+export async function recheck(env) {
+  const db = env.DB;
+  const rows = (await db.prepare("SELECT commit_hash, sealed_at, kind, body FROM seals WHERE status = 'review' AND kind != 'other' ORDER BY sealed_at LIMIT 20").all()).results;
+  for (const row of rows) {
+    const p = JSON.parse(row.body);
+    const proof = proofOf(row.kind, String(p.url || ''));
+    if (proof.err) continue;
+    const v = await check(row.kind, proof, env).catch(() => null);
+    if (!v || v.status === 'review') continue;
+    let first = 0;
+    if (v.status === 'true') {
+      const earlier = await db.prepare("SELECT COUNT(*) n FROM seals WHERE ref = ? AND status = 'true' AND sealed_at < ?").bind(v.ref, row.sealed_at).first();
+      first = earlier.n ? 0 : 1;
+    }
+    const stmts = [db.prepare('UPDATE seals SET status = ?, ref = ?, first = ?, detail = ? WHERE commit_hash = ?').bind(v.status, v.ref, first, v.detail, row.commit_hash)];
+    if (first) stmts.push(db.prepare('UPDATE seals SET first = 0 WHERE ref = ? AND commit_hash != ? AND sealed_at > ?').bind(v.ref, row.commit_hash, row.sealed_at));
+    await db.batch(stmts);
+    await signVerdict(env, row.commit_hash);
+  }
+  // Verdicts that were revealed before the key existed get signed once it does.
+  for (const r of (await db.prepare('SELECT commit_hash FROM seals WHERE revealed_at IS NOT NULL AND verdict_id IS NULL LIMIT 50').all()).results) await signVerdict(env, r.commit_hash);
+}

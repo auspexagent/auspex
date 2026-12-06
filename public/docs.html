@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Auspex</title>
+<meta name="description" content="The Auspex API: public signs on Robinhood Chain as JSON, sealed signs, and post-quantum anchors you can check yourself.">
+<link rel="canonical" href="https://auspexagent.com/docs">
+<meta name="theme-color" content="#08080a">
+<meta property="og:title" content="Docs · Auspex">
+<meta property="og:description" content="Public signs on Robinhood Chain as JSON, sealed signs, and post-quantum anchors you can check yourself.">
+<meta property="og:image" content="/assets/film-poster.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<link rel="stylesheet" href="/styles.css?v=26">
+<script src="/docs.js?v=26" type="module"></script>
+</head>
+<body class="qpage dpage">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Auspex home"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="/#signs">Signs</a>
+    <a href="/#lookup">Lookup</a>
+    <a href="/#seal">Seal</a>
+    <a href="/quantum">Quantum</a>
+    <a href="/docs" aria-current="true">Docs</a>
+  </nav>
+  <div class="top-r">
+    <a class="chain" href="/docs" aria-current="true">Docs</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="btn btn-solid btn-sm" href="/#seal">Seal a sign</a>
+  </div>
+</header>
+
+<main id="main" class="d-wrap">
+
+<aside class="d-toc" aria-label="On this page">
+  <p class="d-toc-h">On this page</p>
+  <ol>
+    <li><a href="#start">Start</a></li>
+    <li><a href="#signs">Signs</a></li>
+    <li><a href="#seals">Sealed signs</a></li>
+    <li><a href="#pq">Post-quantum</a></li>
+    <li><a href="#errors">Errors</a></li>
+    <li><a href="#limits">Limits</a></li>
+  </ol>
+</aside>
+
+<div class="d-body">
+
+<section class="d-hero" aria-labelledby="d-title">
+  <p class="kicker">Docs</p>
+  <h1 id="d-title">Read Auspex from <em>code.</em></h1>
+  <p class="q-lead">Every sign on the site is a public record with its link: BitGo's custody registry, Chainlink feeds and app listings on Robinhood Chain. The API returns the same records as JSON. It is open while Auspex is in preview: no key, no sign-up, CORS on.</p>
+  <dl class="q-live d-facts">
+    <div><dt>Base URL</dt><dd><code id="d-base">https://auspexagent.com</code></dd></div>
+    <div><dt>Format</dt><dd>JSON, UTF-8</dd></div>
+    <div><dt>Chain</dt><dd>Robinhood Chain, id 4663</dd></div>
+  </dl>
+</section>
+
+<section class="d-sec" id="start" aria-labelledby="h-start">
+  <p class="kicker">01 / Start</p>
+  <h2 id="h-start">One request, one <em>record.</em></h2>
+  <p class="q-sub">The newest sign Auspex has recorded:</p>
+  <div class="d-try">
+    <pre class="q-pre"><code>curl https://auspexagent.com/v1/signs?limit=1</code></pre>
+    <button type="button" class="btn btn-ghost btn-sm" data-run="/v1/signs?limit=1">Run</button>
+    <pre class="d-out" hidden tabindex="0" aria-live="polite"></pre>
+  </div>
+  <p class="q-sub"><code>GET /v1</code> lists every endpoint. Times are ISO 8601 in UTC. Hashes are lowercase hex without <code>0x</code>, except chain addresses and transaction hashes.</p>
+</section>
+
+<section class="d-sec" id="signs" aria-labelledby="h-signs">
+  <p class="kicker">02 / Signs</p>
+  <h2 id="h-signs">The public <em>record.</em></h2>
+  <p class="q-sub">A sign is one public change Auspex saw, with the link that proves it. The registry and the feed list are read every 15 minutes; listings are added from public reports. A sign is a record, not a prediction.</p>
+
+  <div class="q-table d-kinds" role="table" aria-label="Kinds of sign">
+    <div role="row" class="q-th"><span role="columnheader">kind</span><span role="columnheader">What changed</span><span role="columnheader">Proof link</span></div>
+    <div role="row"><span role="cell"><code>registry</code></span><span role="cell">A token was added to BitGo's Robinhood Chain token list</span><span role="cell">GitHub commit in BitGo/BitGoJS</span></div>
+    <div role="row"><span role="cell"><code>oracle</code></span><span role="cell">Chainlink added a price feed on Robinhood Chain</span><span role="cell">data.chain.link feed page</span></div>
+    <div role="row"><span role="cell"><code>listing</code></span><span role="cell">Robinhood made the token tradable in the app</span><span role="cell">The announcement or report</span></div>
+  </div>
+
+  <article class="d-end" id="get-signs">
+    <h3><span class="d-m">GET</span> <code>/v1/signs</code></h3>
+    <p>Signs, newest first.</p>
+    <dl class="d-params">
+      <div><dt><code>kind</code></dt><dd><code>registry</code>, <code>oracle</code> or <code>listing</code>. All kinds if left out.</dd></div>
+      <div><dt><code>limit</code></dt><dd>1 to 200. Default 30.</dd></div>
+      <div><dt><code>before</code></dt><dd>An ISO time. Only signs before it, for paging.</dd></div>
+    </dl>
+    <p>Each sign has <code>id</code>, <code>kind</code>, <code>at</code>, <code>source_url</code>, <code>ref</code>, <code>note</code>, <code>symbol</code>, and for registry tokens <code>name</code>, <code>token_kind</code> and <code>address</code>.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/signs?kind=oracle&amp;limit=2">Run <code>?kind=oracle&amp;limit=2</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+
+  <article class="d-end" id="get-token">
+    <h3><span class="d-m">GET</span> <code>/v1/tokens/{symbol}</code></h3>
+    <p>One token: its registry entry, its Chainlink feed if there is one, and every sign in time order. The symbol is not case sensitive. <code>404 not_found</code> if Auspex has neither.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/tokens/CASHCAT">Run <code>/v1/tokens/CASHCAT</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+
+  <article class="d-end" id="get-gaps">
+    <h3><span class="d-m">GET</span> <code>/v1/gaps</code></h3>
+    <p>Stock tokens in the registry with no Chainlink feed yet (<code>stock_without_feed</code>), feeds with no registry entry (<code>feed_without_registry</code>), and the symbols that have both (<code>covered</code>).</p>
+  </article>
+
+  <article class="d-end" id="get-stats">
+    <h3><span class="d-m">GET</span> <code>/v1/stats</code></h3>
+    <p>Counts by kind, the latest sign, the gap totals and <code>last_poll</code>, the time of the last read of the sources.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/stats">Run <code>/v1/stats</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+
+  <article class="d-end" id="get-sky">
+    <h3><span class="d-m">GET</span> <code>/v1/sky</code></h3>
+    <p>Every token as one point: <code>symbol</code>, <code>kind</code>, <code>registry_at</code>, <code>listed_at</code> and <code>has_feed</code>. The orbit on the home page is drawn from this.</p>
+  </article>
+
+  <article class="d-end" id="get-head">
+    <h3><span class="d-m">GET</span> <code>/v1/head</code></h3>
+    <p>The latest Robinhood Chain block, read live: <code>{ chain, block, at }</code>. <code>502 rpc_unavailable</code> if the node does not answer.</p>
+  </article>
+</section>
+
+<section class="d-sec" id="seals" aria-labelledby="h-seals">
+  <p class="kicker">03 / Sealed signs</p>
+  <h2 id="h-seals">Seal now, <em>prove</em> later.</h2>
+  <p class="q-sub">A seal proves you had a find at a given time without showing it. Only a hash reaches Auspex. When you reveal, the agent checks one thing: does the public record exist? The earliest true seal for a record is marked <code>first</code>.</p>
+
+  <ol class="d-steps">
+    <li><b>Write the body.</b> A JSON string: <code>{"v":1,"kind":"registry","url":"…","note":"…"}</code>. <code>kind</code> is <code>registry</code>, <code>wallet</code>, <code>oracle</code> or <code>other</code>. The body is at most 2,000 characters.</li>
+    <li><b>Pick a salt.</b> 32 random bytes as 64 hex characters. Keep it: without it nobody can open the seal, Auspex included.</li>
+    <li><b>Hash.</b> <code>commit = sha256(body + ":" + salt)</code>, as hex.</li>
+  </ol>
+  <pre class="q-pre"><code>const body = JSON.stringify({ v: 1, kind: 'registry', url: 'https://github.com/BitGo/BitGoJS/commit/…', note: '' });
+const salt = [...crypto.getRandomValues(new Uint8Array(32))].map((b) =&gt; b.toString(16).padStart(2, '0')).join('');
+const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${body}:${salt}`));
+const commit = [...new Uint8Array(buf)].map((b) =&gt; b.toString(16).padStart(2, '0')).join('');</code></pre>
+
+  <article class="d-end" id="post-seal">
+    <h3><span class="d-m d-post">POST</span> <code>/v1/seal</code></h3>
+    <p>Body <code>{ "commit": "&lt;64 hex&gt;" }</code>. Returns <code>201 { commit, sealed_at, status: "sealed" }</code>. 20 seals per hour per visitor; the same commit twice gives <code>409 already_sealed</code>.</p>
+  </article>
+
+  <article class="d-end" id="post-reveal">
+    <h3><span class="d-m d-post">POST</span> <code>/v1/reveal</code></h3>
+    <p>Body <code>{ "commit", "salt", "body" }</code>, the same three values. Auspex rebuilds the hash, reads the proof link and returns <code>{ seal }</code> with its <code>status</code> and <code>detail</code>.</p>
+    <div class="q-table d-kinds" role="table" aria-label="What each kind needs">
+      <div role="row" class="q-th"><span role="columnheader">kind</span><span role="columnheader">url must hold</span><span role="columnheader">True when</span></div>
+      <div role="row"><span role="cell"><code>registry</code></span><span role="cell">a github.com/BitGo/BitGoJS commit or pull request</span><span role="cell">it changes the Robinhood Chain token list</span></div>
+      <div role="row"><span role="cell"><code>wallet</code></span><span role="cell">a Robinhood Chain transaction hash</span><span role="cell">the transaction was mined and did not revert</span></div>
+      <div role="row"><span role="cell"><code>oracle</code></span><span role="cell">a Chainlink feed proxy address</span><span role="cell">it is in Chainlink's Robinhood Chain feed list</span></div>
+      <div role="row"><span role="cell"><code>other</code></span><span role="cell">any http(s) link</span><span role="cell">a person checks it; stays <code>review</code> until then</span></div>
+    </div>
+    <p><code>status</code> is <code>sealed</code> before reveal, then <code>true</code>, <code>false</code> or <code>review</code>. <code>review</code> means a source did not answer; the agent checks again every 15 minutes. <code>new_to_auspex</code> is 1 when Auspex had not recorded that link yet.</p>
+  </article>
+
+  <article class="d-end" id="finder">
+    <h3>Finder keys (optional)</h3>
+    <p>Put <code>"v":2</code> and <code>"finder": "&lt;fingerprint&gt;"</code> in the body to tie the seal to your own ML-DSA-65 key. The fingerprint is <code>sha256(public key)</code>. Such a seal opens only with two more fields on reveal: <code>finder_pk</code> (1,952 bytes, hex) and <code>finder_sig</code>, your signature over:</p>
+    <pre class="q-pre"><code>AUSPEX-PQ1 reveal
+commit=&lt;commit&gt;</code></pre>
+    <p>The Seal section on the home page makes the key in your browser and does all of this for you.</p>
+  </article>
+
+  <article class="d-end" id="get-seals">
+    <h3><span class="d-m">GET</span> <code>/v1/seals</code> · <code>/v1/seals/{commit}</code> · <code>/v1/finders/{fingerprint}</code></h3>
+    <p>The list takes <code>limit</code> (1 to 100, default 20) and returns <code>counts</code> of total, revealed and proven seals. One seal returns the seal, its signed <code>verdict</code>, the <code>anchor</code> it sits in with a Merkle proof, and the finder's reveal signature if there is one. A finder returns their public key and up to 100 seals.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/seals?limit=1">Run <code>/v1/seals?limit=1</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+</section>
+
+<section class="d-sec" id="pq" aria-labelledby="h-pq">
+  <p class="kicker">04 / Post-quantum</p>
+  <h2 id="h-pq">Check every <em>signature.</em></h2>
+  <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Once an hour the new seal commits and verdict hashes go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and written to Robinhood Chain. <a href="/quantum">How it works</a></p>
+
+  <article class="d-end" id="get-pq">
+    <h3><span class="d-m">GET</span> <code>/v1/pq</code> · <code>/.well-known/auspex-pq.json</code></h3>
+    <p>Both public keys, the <code>fingerprint</code> (<code>sha256(ML-DSA key || SLH-DSA key)</code>) and the signing rules. Statements are plain UTF-8 lines joined by <code>\n</code>, signed as-is with no context string.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/pq" data-keys="fingerprint,fingerprint_rule,statements,verify">Run <code>/v1/pq</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
+
+  <article class="d-end" id="get-anchors">
+    <h3><span class="d-m">GET</span> <code>/v1/anchors</code> · <code>/v1/anchors/{id}</code></h3>
+    <p>The list gives each anchor's <code>root</code>, <code>status</code>, <code>tx_hash</code> and <code>block</code>, plus the anchor wallet as <code>signer</code>. One anchor returns its leaves, the signed statement and both signatures, enough to rebuild the root and check it against the transaction. The transaction's data is 103 bytes:</p>
+    <pre class="q-pre"><code><span class="q-k">0x41555350455832</span>  "AUSPEX2"
+<span class="q-k">root</span>             32 bytes
+<span class="q-k">sigs_hash</span>        sha256( ML-DSA-65 signature || SLH-DSA signature )
+<span class="q-k">key_fp</span>           sha256( ML-DSA-65 public key || SLH-DSA public key )</code></pre>
+    <p>In code, with <code>npm i @noble/post-quantum</code>:</p>
+    <pre class="q-pre"><code>import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
+import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
+ml_dsa65.verify(sig_ml, utf8(statement), pk_ml);
+slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
+  </article>
+</section>
+
+<section class="d-sec" id="errors" aria-labelledby="h-errors">
+  <p class="kicker">05 / Errors</p>
+  <h2 id="h-errors">When it says <em>no.</em></h2>
+  <p class="q-sub">Errors are JSON: <code>{ "error": "&lt;code&gt;" }</code>, sometimes with a <code>hint</code>.</p>
+  <div class="q-table d-errs" role="table" aria-label="Error codes">
+    <div role="row" class="q-th"><span role="columnheader">HTTP</span><span role="columnheader">error</span><span role="columnheader">Meaning</span></div>
+    <div role="row"><span role="cell">400</span><span role="cell"><code>bad_commit</code> · <code>bad_receipt</code> · <code>bad_body</code></span><span role="cell">A field is missing or not in the right shape</span></div>
+    <div role="row"><span role="cell">400</span><span role="cell"><code>hash_mismatch</code></span><span role="cell">Body and salt do not hash to that commit</span></div>
+    <div role="row"><span role="cell">400</span><span role="cell"><code>finder_sig_required</code> · <code>wrong_finder_key</code> · <code>bad_finder_sig</code></span><span role="cell">The seal names a finder key and the reveal signature is missing or wrong</span></div>
+    <div role="row"><span role="cell">404</span><span role="cell"><code>not_found</code> · <code>unknown_commit</code></span><span role="cell">No such token, seal, anchor or finder</span></div>
+    <div role="row"><span role="cell">405</span><span role="cell"><code>method_not_allowed</code></span><span role="cell">Only GET, plus POST on seal and reveal</span></div>
+    <div role="row"><span role="cell">409</span><span role="cell"><code>already_sealed</code> · <code>already_revealed</code></span><span role="cell">That commit is already in, or already open</span></div>
+    <div role="row"><span role="cell">429</span><span role="cell"><code>rate_limited</code></span><span role="cell">More than 20 seals in an hour</span></div>
+    <div role="row"><span role="cell">502 · 503</span><span role="cell"><code>rpc_unavailable</code> · <code>not_set</code></span><span role="cell">The chain node did not answer, or keys are not published</span></div>
+  </div>
+</section>
+
+<section class="d-sec" id="limits" aria-labelledby="h-limits">
+  <p class="kicker">06 / Limits</p>
+  <h2 id="h-limits">What to <em>expect.</em></h2>
+  <ul class="q-list">
+    <li>Free and open while in preview. Pay per call over x402 comes later; these paths stay the same.</li>
+    <li>Responses are cached at the edge for a few seconds to a few minutes. A new registry or oracle sign can take up to 15 minutes to appear.</li>
+    <li>Signs are public records only. A sign is not a prediction and not financial advice.</li>
+    <li>Anchor transactions, wallets and tokens on Robinhood Chain use ECDSA, set by the chain. The post-quantum signatures cover Auspex's own records.</li>
+  </ul>
+</section>
+
+</div>
+</main>
+
+<footer class="foot">
+  <p>Public records only. Not financial advice.</p>
+  <p><a href="/">Back to the signs</a> · <a href="/quantum">Quantum</a> · <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">@AuspexAgent</a></p>
+</footer>
+</body>
+</html>
