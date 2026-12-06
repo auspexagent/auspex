@@ -63,9 +63,11 @@ JSON at `https://auspexagent.com/v1`, open while in preview. Full reference: [au
 | `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
 | `worker/anchor.js` | Hourly Merkle roots and the anchor transaction on Robinhood Chain |
 | `worker/pq.js` | ML-DSA-65 and SLH-DSA keys from one seed, statement formats |
+| `worker/merkle.js` | The sha256 Merkle tree behind each anchor: roots, inclusion proofs, folding |
 | `public/` | The site: home, `/quantum`, `/docs`; `vendor/pq.js` is the in-browser verifier |
 | `migrations/` | D1 schema and the seed built from public history |
 | `scripts/` | `verify-pq.mjs`, the seed builder, and the two key scripts |
+| `test/` | `node --test` suites: the tree against a second implementation, signing and verifying with a test seed, the parsers, proof links |
 
 ## Run it locally
 
@@ -73,6 +75,7 @@ JSON at `https://auspexagent.com/v1`, open while in preview. Full reference: [au
 npm ci
 npm run db:local       # D1 schema and seed, local
 npm run dev            # wrangler dev with the cron trigger
+npm test               # unit tests, no network and no secrets needed
 ```
 
 Secrets, set with `wrangler secret put` (the scripts generate them in memory and never print them):

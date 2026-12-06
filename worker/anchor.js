@@ -6,40 +6,12 @@
 import { createPublicClient, createWalletClient, defineChain, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import * as pq from './pq.js';
+import { proofFor } from './merkle.js';
 
 const RPC = 'https://robinhood.drpc.org';
 const TAG = '41555350455832'; // "AUSPEX2": root (32) + sigs_hash (32) + key_fp (32)
 const chain = defineChain({ id: 4663, name: 'Robinhood Chain', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [RPC] } } });
 const HOUR = 3600e3;
-
-const bytes = (h) => Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)));
-const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-async function pair(a, b) {
-  const [x, y] = a < b ? [a, b] : [b, a]; // sorted pairs: a proof needs no left/right flags
-  const buf = new Uint8Array(64); buf.set(bytes(x)); buf.set(bytes(y), 32);
-  return hex(await crypto.subtle.digest('SHA-256', buf));
-}
-// Levels from leaves to root. An odd node at the end moves up unchanged.
-async function levels(leaves) {
-  const out = [leaves];
-  while (out.at(-1).length > 1) {
-    const cur = out.at(-1), next = [];
-    for (let i = 0; i < cur.length; i += 2) next.push(i + 1 < cur.length ? await pair(cur[i], cur[i + 1]) : cur[i]);
-    out.push(next);
-  }
-  return out;
-}
-export async function proofFor(leaves, index) {
-  const L = await levels(leaves);
-  const proof = [];
-  let i = index;
-  for (let d = 0; d < L.length - 1; d++) {
-    const sib = i ^ 1;
-    if (sib < L[d].length) proof.push(L[d][sib]);
-    i >>= 1;
-  }
-  return { root: L.at(-1)[0], proof };
-}
 
 export const signer = (env) => (env.ANCHOR_KEY ? privateKeyToAccount(env.ANCHOR_KEY).address : null);
 const pub = () => createPublicClient({ chain, transport: http(RPC) });
