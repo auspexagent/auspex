@@ -40,9 +40,8 @@ main { position: relative; }
 .skip { position: absolute; left: -999px; top: 0; background: var(--bone); color: var(--ink); padding: .5rem 1rem; z-index: 60; }
 .skip:focus { left: 1rem; top: 1rem; }
 
-/* The mark: a ring crossed by a tilted ring, drawn in CSS. Placeholder until a logo is chosen. */
-.glyph { display: inline-block; width: 1.05em; height: 1.05em; margin-right: .55em; border: 1.5px solid currentColor; border-radius: 50%; position: relative; vertical-align: -0.18em; }
-.glyph::after { content: ""; position: absolute; inset: 28% -18%; border: 1.5px solid var(--ice); border-radius: 50%; transform: rotate(-24deg); }
+/* The mark: two linked orbits in the ice gradient (logo chosen 7 Dec, assets/logo-mark.svg). */
+.glyph { display: inline-block; width: 1.3em; height: 1.3em; margin-right: .6em; background: url(/assets/logo-mark.svg) center / contain no-repeat; vertical-align: -0.32em; }
 
 /* One WebGL layer behind the page: warp stars. */
 .scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1s ease; }
