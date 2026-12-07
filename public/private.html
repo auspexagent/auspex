@@ -17,8 +17,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/site.webmanifest?v=2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=32">
-<script src="/private.js?v=1" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=33">
+<script src="/private.js?v=7" type="module"></script>
 </head>
 <body class="qpage">
 
@@ -60,7 +60,7 @@
         <li><b>Check the enclave.</b> Your browser fetches OffRouter's hardware report with a random number it made up, checks the Intel TDX quote and takes the model's key only if it holds.</li>
         <li><b>Encrypt here.</b> Your question and the Auspex records it needs are encrypted to that key before they leave this page.</li>
         <li><b>Forward ciphertext.</b> Auspex adds its OffRouter key and passes the sealed request on. Auspex's server and OffRouter's gateway hold no key that opens it.</li>
-        <li><b>Read the answer.</b> It comes back encrypted to a key made for this one question, with a receipt signed inside the enclave.</li>
+        <li><b>Read the answer.</b> It comes back encrypted to a key made for this one question, with a receipt signed inside the enclave. If gemma-4-31b is down, the page tries Locksley, in OffRouter's own enclave, then gpt-oss-120b, checking each enclave the same way before sending anything to it.</li>
       </ol>
     </div>
     <form class="seal-box seal-pane" id="ask-form" novalidate>
@@ -76,7 +76,7 @@
     <div role="row" class="q-th"><span role="columnheader">Party</span><span role="columnheader">Sees</span><span role="columnheader">Reads your question</span></div>
     <div role="row"><span role="cell">Auspex server</span><span role="cell">That a question was asked, its size, your IP (hashed, for the rate limit)</span><span role="cell"><span class="st st-true">no</span></span></div>
     <div role="row"><span role="cell">OffRouter gateway</span><span role="cell">Model name, max tokens, message sizes, token counts, that Auspex paid</span><span role="cell"><span class="st st-true">no</span></span></div>
-    <div role="row"><span role="cell">Enclave (gemma-4-31b)</span><span role="cell">The question and records, inside sealed hardware</span><span role="cell"><span class="st st-false">yes, sealed</span></span></div>
+    <div role="row"><span role="cell">Enclave (gemma-4-31b; Locksley or gpt-oss-120b if it is down)</span><span role="cell">The question and records, inside sealed hardware</span><span role="cell"><span class="st st-false">yes, sealed</span></span></div>
   </div>
 </section>
 

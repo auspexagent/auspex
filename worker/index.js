@@ -263,7 +263,7 @@ export default {
     if (REDIRECT && url.hostname !== HOME && !dev) {
       return Response.redirect(`https://${HOME}${url.pathname}${url.search}`, req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
     }
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, x-auspex-secret, x-e2ee-version, x-client-pub-key, x-model-pub-key, x-e2ee-nonce, x-e2ee-timestamp, mcp-protocol-version, mcp-session-id, payment-signature, x-payment', 'access-control-expose-headers': 'payment-required, payment-response' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, x-auspex-secret, x-e2ee-version, x-client-pub-key, x-model-pub-key, x-e2ee-nonce, x-e2ee-timestamp, x-e2ee-encap, mcp-protocol-version, mcp-session-id, payment-signature, x-payment', 'access-control-expose-headers': 'payment-required, payment-response' } });
     if (url.pathname === '/mcp') {
       return mcp.serve(req, async (path) => {
         const r = await api(new URL(path, url), env).catch(() => json({ error: 'server_error' }, 500, 0));

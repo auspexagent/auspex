@@ -4,14 +4,28 @@
 // it cannot read the question or the answer, and neither can OffRouter's gateway.
 
 export const OFFROUTER = 'https://offrouter.org';
-export const MODEL = 'gemma-4-31b';
-export const E2EE_MODEL = 'google/gemma-4-31b-it';
-export const MAX_TOKENS = 700;
+// Tried in this order: when OffRouter says a model is unavailable, the browser verifies the next
+// model's enclave and asks again. gemma and gpt-oss run in Phala GPU TEEs (E2EE v2); Locksley runs
+// in OffRouter's own TDX enclave (E2EE v3, X-Wing key exchange), so one outage rarely hits both.
+// Reasoning models get more room because their thinking counts toward max_tokens.
+export const MODELS = [
+  { id: 'gemma-4-31b', version: '2', e2ee: 'google/gemma-4-31b-it', max_tokens: 700 },
+  { id: 'locksley-27b', version: '3', e2ee: 'locksley-27b', max_tokens: 700 },
+  { id: 'gpt-oss-120b', version: '2', e2ee: 'openai/gpt-oss-120b', max_tokens: 1500 },
+];
+export const MODEL = MODELS[0].id;
+export const E2EE_MODEL = MODELS[0].e2ee;
+export const MAX_TOKENS = Math.max(...MODELS.map((m) => m.max_tokens));
+const byId = new Map(MODELS.map((m) => [m.id, m]));
 const MAX_BODY = 64 * 1024;
 const MAX_MESSAGES = 3;
 const PER_IP_HOUR = 10;
 const PER_DAY = 200;
-const E2EE_HEADERS = ['x-e2ee-version', 'x-client-pub-key', 'x-model-pub-key', 'x-e2ee-nonce', 'x-e2ee-timestamp'];
+// Header -> longest hex allowed. v3 sends the X-Wing ciphertext (1120 bytes) instead of a client key.
+const E2EE_HEADERS = {
+  2: { 'x-e2ee-version': 1, 'x-client-pub-key': 200, 'x-model-pub-key': 200, 'x-e2ee-nonce': 100, 'x-e2ee-timestamp': 20 },
+  3: { 'x-e2ee-version': 1, 'x-model-pub-key': 100, 'x-e2ee-encap': 2400, 'x-e2ee-nonce': 100, 'x-e2ee-timestamp': 20 },
+};
 const PASS_BACK = ['x-offrouter-receipt', 'x-offrouter-receipt-url', 'x-offrouter-attestation', 'x-e2ee-applied', 'x-e2ee-version', 'x-offrouter-forwarded'];
 
 async function sha(s) {
@@ -23,21 +37,26 @@ export function info(env) {
   return {
     model: MODEL,
     e2ee: { version: '2', model: E2EE_MODEL },
-    max_tokens: MAX_TOKENS,
+    max_tokens: MODELS[0].max_tokens,
+    models: MODELS.map((m) => ({ id: m.id, e2ee: { version: m.version, model: m.e2ee }, max_tokens: m.max_tokens })),
     limits: { per_ip_hour: PER_IP_HOUR, per_day: PER_DAY },
     ready: Boolean(env.OFFROUTER_KEY),
-    attestation: `${OFFROUTER}/v1/private/attestation?model=${MODEL}&nonce=<32 random bytes, hex>`,
+    attestation: `${OFFROUTER}/v1/private/attestation?model=<model id>&nonce=<32 random bytes, hex>`,
     receipts: `${OFFROUTER}/v1/private/receipts/{id}`,
-    how: 'POST /v1/ask with an E2EE v2 chat completion body and its five X-E2EE headers. Plain text is refused: Auspex only forwards ciphertext.',
+    how: "POST /v1/ask with an encrypted chat completion body and its five X-E2EE headers, in the model's E2EE version (2 or 3). Plain text is refused: Auspex only forwards ciphertext.",
   };
 }
 
 // Checks the shape only. Message content is ciphertext, so it can't be read here, only sized.
 export function check(body, headers) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return 'json_body_required';
-  if (body.model !== MODEL) return 'model_not_allowed';
-  if (headers.get('x-e2ee-version') !== '2') return 'e2ee_required';
-  for (const h of E2EE_HEADERS) if (!/^[0-9a-fx]{1,300}$/i.test(headers.get(h) ?? '')) return 'e2ee_headers_required';
+  const model = byId.get(body.model);
+  if (!model) return 'model_not_allowed';
+  if (headers.get('x-e2ee-version') !== model.version) return `e2ee_v${model.version}_required`;
+  for (const [h, max] of Object.entries(E2EE_HEADERS[model.version])) {
+    const v = headers.get(h) ?? '';
+    if (!/^[0-9a-fx]+$/i.test(v) || v.length > max) return 'e2ee_headers_required';
+  }
   const allowed = new Set(['model', 'messages', 'max_tokens', 'stream', 'temperature']);
   for (const k of Object.keys(body)) if (!allowed.has(k)) return `field_not_allowed:${k}`;
   if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > MAX_MESSAGES) return 'messages_1_to_3';
@@ -45,7 +64,7 @@ export function check(body, headers) {
     if (!m || (m.role !== 'system' && m.role !== 'user') || typeof m.content !== 'string' || !/^[0-9a-f]+$/i.test(m.content)) return 'messages_must_be_encrypted';
   }
   if (body.stream !== undefined && body.stream !== false) return 'stream_not_supported';
-  if (body.max_tokens !== undefined && !(Number.isInteger(body.max_tokens) && body.max_tokens > 0 && body.max_tokens <= MAX_TOKENS)) return `max_tokens_1_to_${MAX_TOKENS}`;
+  if (body.max_tokens !== undefined && !(Number.isInteger(body.max_tokens) && body.max_tokens > 0 && body.max_tokens <= model.max_tokens)) return `max_tokens_1_to_${model.max_tokens}`;
   if (body.temperature !== undefined && !(typeof body.temperature === 'number' && body.temperature >= 0 && body.temperature <= 1)) return 'temperature_0_to_1';
   return null;
 }
@@ -63,16 +82,17 @@ export async function ask(req, env, json) {
   const ip = await sha(`ask:${req.headers.get('cf-connecting-ip') ?? 'unknown'}`);
   const now = Date.now();
   const [mine, all] = await Promise.all([
-    db.prepare('SELECT COUNT(*) n FROM asks WHERE ip_hash = ? AND at > ?').bind(ip, new Date(now - 3600e3).toISOString()).first(),
-    db.prepare('SELECT COUNT(*) n FROM asks WHERE at > ?').bind(new Date(now - 86400e3).toISOString()).first(),
+    // Only answered or refused-by-OffRouter calls count: a 5xx cost nothing, and the browser retries on another model.
+    db.prepare('SELECT COUNT(*) n FROM asks WHERE ip_hash = ? AND at > ? AND status < 500').bind(ip, new Date(now - 3600e3).toISOString()).first(),
+    db.prepare('SELECT COUNT(*) n FROM asks WHERE at > ? AND status < 500').bind(new Date(now - 86400e3).toISOString()).first(),
   ]);
   if (mine.n >= PER_IP_HOUR) return json({ error: 'rate_limited', hint: `${PER_IP_HOUR} questions per hour` }, 429, 0);
   if (all.n >= PER_DAY) return json({ error: 'daily_limit', hint: `${PER_DAY} questions a day across all users; try again later` }, 429, 0);
 
-  const out = { model: MODEL, messages: body.messages, max_tokens: body.max_tokens ?? MAX_TOKENS, stream: false };
+  const out = { model: body.model, messages: body.messages, max_tokens: body.max_tokens ?? byId.get(body.model).max_tokens, stream: false };
   if (body.temperature !== undefined) out.temperature = body.temperature;
   const fwd = { authorization: `Bearer ${env.OFFROUTER_KEY}`, 'content-type': 'application/json' };
-  for (const h of E2EE_HEADERS) fwd[h] = req.headers.get(h);
+  for (const h of Object.keys(E2EE_HEADERS[byId.get(body.model).version])) fwd[h] = req.headers.get(h);
 
   const at = new Date().toISOString();
   let r;
@@ -84,16 +104,22 @@ export async function ask(req, env, json) {
   const text = await r.text();
   const receipt = r.headers.get('x-offrouter-receipt');
   const charge = r.headers.get('x-offrouter-charge-usd');
-  await db.prepare('INSERT INTO asks (at, ip_hash, status, receipt, charge_usd, e2ee) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(at, ip, r.status, receipt, charge, r.headers.get('x-e2ee-applied') === 'true' ? 1 : 0).run().catch(() => {});
+  await db.prepare('INSERT INTO asks (at, ip_hash, status, receipt, charge_usd, e2ee, model) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(at, ip, r.status, receipt, charge, r.headers.get('x-e2ee-applied') === 'true' ? 1 : 0, body.model).run().catch(() => {});
 
   const h = { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'access-control-expose-headers': PASS_BACK.join(', ') };
   for (const k of PASS_BACK) { const v = r.headers.get(k); if (v) h[k] = v; }
   if (!r.ok) {
     // Pass OffRouter's error code through, never its full body (it could echo request details).
+    // The request body is ciphertext, so a short message can't leak the question.
     let code = 'offrouter_error';
-    try { code = JSON.parse(text)?.error?.code || code; } catch {}
-    return new Response(JSON.stringify({ error: code, status: r.status }), { status: r.status === 409 ? 409 : 502, headers: h });
+    let message;
+    try {
+      const e = JSON.parse(text)?.error;
+      code = e?.code || code;
+      if (typeof e?.message === 'string') message = e.message.replace(/[0-9a-f]{64,}/gi, '…').slice(0, 240);
+    } catch {}
+    return new Response(JSON.stringify({ error: code, status: r.status, ...(message ? { message } : {}) }), { status: r.status === 409 ? 409 : 502, headers: h });
   }
   return new Response(text, { status: 200, headers: h });
 }
@@ -101,5 +127,6 @@ export async function ask(req, env, json) {
 // Public counts only: how many answers were served and how many came back encrypted.
 export async function stats(db) {
   const r = await db.prepare("SELECT COUNT(*) n, SUM(e2ee) e, MAX(at) last FROM asks WHERE status = 200").first();
-  return { answered: r?.n ?? 0, encrypted: r?.e ?? 0, last_at: r?.last ?? null };
+  const per = await db.prepare("SELECT model, COUNT(*) n FROM asks WHERE status = 200 AND model IS NOT NULL GROUP BY model").all().catch(() => ({ results: [] }));
+  return { answered: r?.n ?? 0, encrypted: r?.e ?? 0, last_at: r?.last ?? null, by_model: Object.fromEntries((per.results ?? []).map((x) => [x.model, x.n])) };
 }

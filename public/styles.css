@@ -621,7 +621,7 @@ main { position: relative; }
 .p-slip { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .4rem; }
 .p-slip span { text-align: center; font: .84rem var(--f-mono); }
 .btn:disabled { opacity: .55; cursor: progress; }
-.p-answer { white-space: pre-wrap; color: var(--bone); font: .95rem/1.6 var(--f-body); margin-bottom: .8rem; }
+.p-answer { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bone); font: .95rem/1.6 var(--f-body); margin-bottom: .8rem; }
 .seal-out p + p { margin-top: .35rem; }
 .p-sees > div { grid-template-columns: 12rem minmax(0, 1fr) 9rem; }
 .ledger-list li.p-order { grid-template-columns: 9.5rem 11rem 6rem minmax(0, 1fr); }

@@ -6,6 +6,7 @@
   <a href="https://auspexagent.com"><b>Website</b></a> ·
   <a href="https://auspexagent.com/docs">Docs</a> ·
   <a href="https://auspexagent.com/quantum">Quantum</a> ·
+  <a href="https://auspexagent.com/private">Private</a> ·
   <a href="https://x.com/AuspexAgent">X</a>
 </p>
 
@@ -73,6 +74,15 @@ JSON at `https://auspexagent.com/v1`, free. Two extras are paid per call over x4
 | `GET /v1/seals` · `/v1/seals/{commit}` · `/v1/finders/{fp}` | Seals with their signed verdicts and Merkle proofs |
 | `GET /v1/anchors` · `/v1/anchors/{id}` | Hourly anchors, leaves and both signatures |
 | `GET /v1/pq` · `/.well-known/auspex-pq.json` | The post-quantum public keys |
+| `GET` · `POST /v1/ask` | Private ask: forwards an end-to-end encrypted question to an OffRouter enclave model (below) |
+
+### Private ask and swap (OffRouter)
+
+`/private` asks about the records through [OffRouter](https://offrouter.org)'s private models and swaps through OffRouter's Private Swap on Robinhood Chain.
+
+- **Ask.** The browser fetches the model's attestation with its own nonce, checks the Intel TDX quote, encrypts the question and the records it needs, and posts ciphertext to `POST /v1/ask`. The Worker refuses plain text, adds the OffRouter key and forwards. Models in order: `gemma-4-31b` (E2EE v2), `locksley-27b` (E2EE v3, X-Wing key exchange, OffRouter's own enclave), `gpt-oss-120b` (E2EE v2); the page moves to the next one when OffRouter answers `502`. The answer is decrypted in the browser only if it came back encrypted, and carries an enclave-signed receipt.
+- **Swap.** The page rebuilds the EIP-712 order hash from what you typed and refuses OffRouter's quote if it differs, before your wallet is asked to sign. Auspex never holds funds or keys.
+- `public/vendor/offrouter/` holds unchanged copies of OffRouter's `e2ee.js` and `verify.js` (its assets send no CORS headers); `SOURCE.md` lists their sources and SHA-256.
 
 ### Paid calls (x402)
 
@@ -100,11 +110,12 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `worker/watch.js` | Webhook watches: URL checks, filters, signed deliveries |
 | `worker/mcp.js` | The MCP server and its tools |
 | `worker/x402.js` | Paid calls: quotes, payment checks, facilitator verify and settle, replay lock |
+| `worker/ask.js` | Private ask: E2EE shape checks, rate limits, forwarding ciphertext to OffRouter |
 | `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
 | `worker/anchor.js` | Hourly Merkle roots and the anchor transaction on Robinhood Chain |
 | `worker/pq.js` | ML-DSA-65 and SLH-DSA keys from one seed, statement formats |
 | `worker/merkle.js` | The sha256 Merkle tree behind each anchor: roots, inclusion proofs, folding |
-| `public/` | The site: home, `/quantum`, `/docs`; `vendor/pq.js` is the in-browser verifier |
+| `public/` | The site: home, `/quantum`, `/private`, `/docs`; `vendor/pq.js` is the in-browser verifier, `vendor/swap.js` checks swap quotes, `vendor/offrouter/` is OffRouter's client |
 | `migrations/` | D1 schema and the seed built from public history |
 | `scripts/` | `verify-pq.mjs`, `verify-brief.mjs`, `x402-pay.mjs`, the two seed builders, and the two key scripts |
 | `test/` | `node --test` suites: the tree against a second implementation, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP, x402 payments with real EIP-3009 signatures |
@@ -122,6 +133,7 @@ Secrets, set with `wrangler secret put` (the scripts generate them in memory and
 
 - `PQ_SEED`: `node scripts/set-pq-key.mjs`. Both post-quantum key pairs come from it.
 - `ANCHOR_KEY`: `node scripts/set-anchor-key.mjs`. The anchor wallet; it needs a little ETH on Robinhood Chain for gas.
+- `OFFROUTER_KEY` (optional): a prepaid OffRouter key. Without it `/v1/ask` reports `ready: false` and refuses questions.
 - `GITHUB_TOKEN` (optional, read-only): raises the GitHub API rate limit for the BitGo reads and for registry checks on reveal.
 
 ## Limits
