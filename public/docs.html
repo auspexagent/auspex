@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/site.webmanifest?v=2">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=32">
+<link rel="stylesheet" href="/styles.css?v=33">
 <script src="/docs.js?v=30" type="module"></script>
 </head>
 <body class="qpage dpage">
@@ -50,6 +50,7 @@
     <li><a href="#start">Start</a></li>
     <li><a href="#signs">Signs</a></li>
     <li><a href="#alerts">Alerts and MCP</a></li>
+    <li><a href="#private">Private ask</a></li>
     <li><a href="#x402">Paid calls</a></li>
     <li><a href="#seals">Sealed signs</a></li>
     <li><a href="#pq">Post-quantum</a></li>
@@ -192,8 +193,30 @@
   </article>
 </section>
 
+<section class="d-sec" id="private" aria-labelledby="h-private">
+  <p class="kicker">04 / Private ask</p>
+  <h2 id="h-private">Ask without being <em>read.</em></h2>
+  <p class="q-sub">Questions about the records go to a model in a hardware enclave through <a href="https://offrouter.org" rel="noopener" target="_blank">OffRouter</a>. The client encrypts the question; Auspex only adds its OffRouter key and forwards ciphertext. The page at <a href="/private">/private</a> does all of this in the browser.</p>
+
+  <article class="d-end" id="get-ask">
+    <h3><span class="d-m">GET</span> <code>/v1/ask</code></h3>
+    <p><code>ready</code>, the limits, and <code>models</code> in the order to try them, each with its E2EE version and the model name to bind the encryption to: <code>gemma-4-31b</code> (v2), <code>locksley-27b</code> (v3, OffRouter's own enclave, X-Wing key exchange) and <code>gpt-oss-120b</code> (v2). <code>served</code> counts answered questions and how many came back encrypted.</p>
+  </article>
+
+  <article class="d-end" id="post-ask">
+    <h3><span class="d-m d-post">POST</span> <code>/v1/ask</code></h3>
+    <ol class="d-steps">
+      <li>Fetch <code>https://offrouter.org/v1/private/attestation?model=&lt;id&gt;&amp;nonce=&lt;32 random bytes, hex&gt;</code> and check the TDX quote holds the key and your nonce.</li>
+      <li>Encrypt <code>messages[].content</code> to that key and send the chat completion body with its five headers. v2: <code>X-E2EE-Version: 2</code>, <code>X-Client-Pub-Key</code>, <code>X-Model-Pub-Key</code>, <code>X-E2EE-Nonce</code>, <code>X-E2EE-Timestamp</code>. v3: <code>X-E2EE-Version: 3</code>, <code>X-Model-Pub-Key</code> (the key id), <code>X-E2EE-Encap</code>, <code>X-E2EE-Nonce</code>, <code>X-E2EE-Timestamp</code>.</li>
+      <li>Check <code>X-E2EE-Applied: true</code> on the answer, then decrypt it with this request's key. <code>X-OffRouter-Receipt</code> names a receipt signed in the enclave.</li>
+    </ol>
+    <p>Body fields allowed: <code>model</code>, <code>messages</code> (1 to 3, roles <code>system</code> and <code>user</code>, hex ciphertext only), <code>max_tokens</code>, <code>temperature</code> (0 to 1). No streaming, no tools. Plain text is refused with <code>400</code>. When OffRouter cannot serve a model the answer is <code>502</code> with its message; try the next model. OffRouter's <code>e2ee.js</code> and <code>verify.js</code> do the encryption and the checks; Auspex serves unchanged copies at <code>/vendor/offrouter/</code> with their hashes in <code>SOURCE.md</code>.</p>
+    <p>Limits: 10 answered questions an hour per address and 200 a day in total. Failed upstream calls do not count.</p>
+  </article>
+</section>
+
 <section class="d-sec" id="x402" aria-labelledby="h-x402">
-  <p class="kicker">04 / Paid calls</p>
+  <p class="kicker">05 / Paid calls</p>
   <h2 id="h-x402">Pay per call, <em>no account.</em></h2>
   <p class="q-sub">Everything under <code>/v1</code> stays free. Two resources are paid over x402: a client pays per call in USDG on Robinhood Chain, with no key and no sign-up.</p>
 
@@ -224,7 +247,7 @@
 </section>
 
 <section class="d-sec" id="seals" aria-labelledby="h-seals">
-  <p class="kicker">05 / Sealed signs</p>
+  <p class="kicker">06 / Sealed signs</p>
   <h2 id="h-seals">Seal now, <em>prove</em> later.</h2>
   <p class="q-sub">A seal proves you had a find at a given time without showing it. Only a hash reaches Auspex. When you reveal, the agent checks one thing: does the public record exist? The earliest true seal for a record is marked <code>first</code>.</p>
 
@@ -272,7 +295,7 @@ commit=&lt;commit&gt;</code></pre>
 </section>
 
 <section class="d-sec" id="pq" aria-labelledby="h-pq">
-  <p class="kicker">06 / Post-quantum</p>
+  <p class="kicker">07 / Post-quantum</p>
   <h2 id="h-pq">Check every <em>signature.</em></h2>
   <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Once an hour the new seal commits and verdict hashes go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and written to Robinhood Chain. <a href="/quantum">How it works</a></p>
 
@@ -298,7 +321,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
 </section>
 
 <section class="d-sec" id="errors" aria-labelledby="h-errors">
-  <p class="kicker">07 / Errors</p>
+  <p class="kicker">08 / Errors</p>
   <h2 id="h-errors">When it says <em>no.</em></h2>
   <p class="q-sub">Errors are JSON: <code>{ "error": "&lt;code&gt;" }</code>, sometimes with a <code>hint</code>.</p>
   <div class="q-table d-errs" role="table" aria-label="Error codes">
@@ -317,7 +340,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
 </section>
 
 <section class="d-sec" id="limits" aria-labelledby="h-limits">
-  <p class="kicker">08 / Limits</p>
+  <p class="kicker">09 / Limits</p>
   <h2 id="h-limits">What to <em>expect.</em></h2>
   <ul class="q-list">
     <li>Everything under <code>/v1</code>, the feed and MCP are free. Only <code>/x402/brief</code> and <code>/x402/export</code> are paid, per call, in USDG.</li>

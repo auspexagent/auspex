@@ -2,6 +2,15 @@
 
 Dates are UTC.
 
+## 0.4.0 (2026-12-07)
+
+- `/private`: private ask and private swap on OffRouter's stack.
+- Private ask: `GET`/`POST /v1/ask`. Questions are encrypted in the browser to a model whose Intel TDX attestation was checked with the browser's own nonce; the Worker only forwards ciphertext and refuses plain text. Models tried in order: `gemma-4-31b` (E2EE v2), `locksley-27b` (E2EE v3, X-Wing), `gpt-oss-120b` (E2EE v2). Rate limits count only calls OffRouter served or refused, not its outages.
+- Answers are told to use only the records, list each one with its UTC time and source link, and decline buy, sell or hold questions. Links in answers are built as DOM nodes; no HTML from a model is parsed.
+- Private swap: ETH with USDG or OFFROUTER through PrivateSwap v2; `vendor/swap.js` rebuilds the EIP-712 order hash and refuses a quote that differs before the wallet signs.
+- `public/vendor/offrouter/`: unchanged copies of OffRouter's `e2ee.js` and `verify.js`, hashes in `SOURCE.md`.
+- Migrations `0009_asks.sql`, `0010_asks_model.sql`.
+
 ## 0.3.0 (2026-12-06)
 
 - Paid calls over x402 v2 (`exact`, USDG on Robinhood Chain, Elsa facilitator): `/x402/brief/{symbol}` ($0.01), one token in one call signed with ML-DSA-65, and `/x402/export` ($0.05), up to 1000 signs. `/x402` lists them. The `/v1` API stays free.

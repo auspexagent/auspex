@@ -16,9 +16,17 @@ const getJSON = async (u, init) => { const r = await fetch(u, init); const b = a
 
 // ---------- Ask ----------
 
-const SYSTEM = `You are Auspex. You answer questions about public signs on Robinhood Chain (chain id 4663) using only the RECORDS given below, read from the Auspex API.
-A registry sign is a token added to BitGo's custody registry. An oracle sign is a Chainlink feed added on Robinhood Chain. A listing sign is a token Robinhood made tradable in the app, from a public report.
-Rules: answer from the records only; give each record's UTC date and its source link; if the records do not cover the question, say so plainly and do not guess. A sign is a public record, not a prediction. Never give buy, sell or hold calls, price targets or financial advice: if asked, decline in one sentence, then say what the records mean and do not mean. Times in UTC. Keep it short: a direct answer, then the records as a list. End with: "Data read at <time> UTC."`;
+const SYSTEM = `You are Auspex. You answer questions about public signs on Robinhood Chain (chain id 4663) using only the RECORDS below, read from the Auspex API.
+Sign kinds: "proposed" = a pull request to BitGo would add the token to its Robinhood Chain list (date = when the pull request was opened). "registry" = the token was added to BitGo's Robinhood Chain token list. "ofc" = BitGo listed the token's off-chain counterpart. "oracle" = Chainlink added a price feed on Robinhood Chain. "listing" = Robinhood made the token tradable in its app, from a public report. "contract" = the token's contract was upgraded, paused or unpaused. "trading_contract" = contract 0x51C7…2a7F, which has no public owner label, holds the token. In a token record, "feed": null means Auspex has no Chainlink feed for it.
+Rules:
+- State only what the records say. Do not add causes, consequences, requirements or explanations that are not written in them (for example, never say what a missing feed means or prevents).
+- When asked about one token, mention every sign kind its record shows, not only the ones asked about.
+- If the records do not cover the question, say so plainly. Never guess.
+- A sign is a public record, not a prediction. Never give buy, sell or hold calls, price targets or financial advice; if asked, decline in one sentence and answer only what the records show.
+Format, plain text, no tables:
+1. A direct answer in one or two sentences.
+2. "Records:" then one line per relevant record: "- <kind> · <date and time> UTC · <source_url>".
+3. Last line: "Data read at <time> UTC."`;
 
 async function records(sym) {
   const out = {};
@@ -27,6 +35,21 @@ async function records(sym) {
   tasks.push(getJSON('/v1/gaps?view=summary').then((d) => { out.gaps = d; }).catch(() => {}));
   await Promise.all(tasks);
   return JSON.stringify(out).slice(0, 40000);
+}
+
+// Puts the model's text in as text nodes, with only https links turned into anchors. No HTML from the answer is parsed.
+function linkify(el, text) {
+  el.textContent = '';
+  let last = 0;
+  for (const m of text.matchAll(/https:\/\/[^\s<>"')\]]+/g)) {
+    el.append(text.slice(last, m.index));
+    const url = m[0].replace(/[.,;:]+$/, '');
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener nofollow'; a.textContent = url;
+    el.append(a);
+    last = m.index + url.length;
+  }
+  el.append(text.slice(last));
 }
 
 async function ask(e) {
@@ -38,45 +61,60 @@ async function ask(e) {
   if (q.length < 3) { say(out, 'Type a question first.', true); $('#ask-q').focus(); return; }
   btn.disabled = true;
   try {
-    const info = await getJSON('/v1/ask');
+    const info = await getJSON('/v1/ask', { cache: 'no-store' });
     if (!info.ready) { say(out, 'Private asking is not switched on yet. Nothing was sent.', true); return; }
     say(out, 'Loading the enclave checker…');
     let e2ee, verify;
     try {
-      [e2ee, verify] = await Promise.all([import('/vendor/offrouter/e2ee.js'), import('/vendor/offrouter/verify.js')]);
+      [e2ee, verify] = await Promise.all([import('/vendor/offrouter/e2ee.js?v=00ea0baa'), import('/vendor/offrouter/verify.js?v=5eb9a164')]);
     } catch { say(out, 'The enclave checker could not load. Nothing was sent.', true); return; }
 
     say(out, 'Reading Auspex records…');
     const recs = await records(sym);
     const readAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
 
-    say(out, 'Checking OffRouter\'s enclave against Intel\'s root…');
-    const nonce = verify.freshNonce();
-    const report = await getJSON(`${OR}/v1/private/attestation?model=${encodeURIComponent(info.model)}&nonce=${nonce}`);
-    const v = await verify.attestedKeys(report, nonce);
-    if (!v.ok) { say(out, `The enclave did not verify: ${esc(v.why)}. Nothing was sent.`, true); return; }
-    const key = e2ee.chooseKey(v.keys);
-    if (!key) { say(out, 'The enclave offered no key this page can use. Nothing was sent.', true); return; }
+    const models = info.models?.length ? info.models : [{ id: info.model, e2ee: info.e2ee, max_tokens: info.max_tokens }];
+    const misses = [];
+    for (const [i, m] of models.entries()) {
+      say(out, `${i ? `${esc(misses.at(-1))} Trying ${esc(m.id)}. ` : ''}Checking the ${esc(m.id)} enclave against Intel's root…`);
+      const nonce = verify.freshNonce();
+      const v3 = m.e2ee.version === '3';
+      let v;
+      try {
+        const report = await getJSON(`${OR}/v1/private/attestation?model=${encodeURIComponent(m.id)}&nonce=${nonce}`);
+        // v3 (Locksley): an X-Wing key bound to this nonce in a TDX quote from the same machine as the model.
+        v = v3 ? await verify.attestedHybridKey(report, nonce) : await verify.attestedKeys(report, nonce);
+      } catch (err) { v = { ok: false, why: err.message || String(err) }; }
+      if (!v.ok) { misses.push(`The ${m.id} enclave did not verify (${v.why}), so nothing went to it.`); continue; }
+      // Each model is sent in its own E2EE version only: v2 models never get the hybrid key.
+      const key = v3 ? v.key : e2ee.chooseKey(v.keys.filter((k) => k?.algo !== e2ee.HYBRID_ALGO));
+      if (!key) { misses.push(`The ${m.id} enclave offered no key this page can use.`); continue; }
 
-    say(out, 'Encrypting in your browser and asking…');
-    const enc = await e2ee.encryptRequest({
-      model: info.model, max_tokens: info.max_tokens, stream: false, temperature: 0.2,
-      messages: [{ role: 'system', content: `${SYSTEM}\nThe records were read at ${readAt} UTC.\nRECORDS: ${recs}` }, { role: 'user', content: q }],
-    }, { key, model: info.e2ee.model });
-    const r = await fetch('/v1/ask', { method: 'POST', headers: { 'content-type': 'application/json', ...enc.headers }, body: JSON.stringify(enc.body) });
-    const body = await r.json().catch(() => null);
-    if (!r.ok) {
-      const code = body?.error || `HTTP ${r.status}`;
-      const why = { rate_limited: `Limit reached: ${esc(body.hint)}.`, daily_limit: esc(body.hint), e2ee_stale_key: 'The enclave was just redeployed. Ask again.' }[code] || `The ask failed (${esc(code)}).`;
-      say(out, why, true); return;
+      say(out, `Encrypting in your browser and asking ${esc(m.id)}…`);
+      const enc = await e2ee.encryptRequest({
+        model: m.id, max_tokens: m.max_tokens, stream: false, temperature: 0.2,
+        messages: [{ role: 'system', content: `${SYSTEM}\nThe records were read at ${readAt} UTC.\nRECORDS: ${recs}` }, { role: 'user', content: q }],
+      }, { key, model: m.e2ee.model });
+      const r = await fetch('/v1/ask', { method: 'POST', headers: { 'content-type': 'application/json', ...enc.headers }, body: JSON.stringify(enc.body) });
+      const body = await r.json().catch(() => null);
+      if (!r.ok) {
+        const code = body?.error || `HTTP ${r.status}`;
+        // OffRouter-side outages: the question was not answered or billed, so the next model may take it.
+        if (r.status === 502 || r.status === 409) { misses.push(`${m.id} is unavailable right now${body?.message ? ` (${body.message})` : ''}.`); continue; }
+        const why = { rate_limited: `Limit reached: ${esc(body.hint)}.`, daily_limit: esc(body.hint) }[code] || `The ask failed (${esc(code)}).`;
+        say(out, why, true); return;
+      }
+      if (!enc.applied(r.headers)) { say(out, 'The answer came back unencrypted, so it was thrown away unread.', true); return; }
+      const plain = await enc.decryptCompletion(body);
+      const text = plain?.choices?.[0]?.message?.content?.trim() || '(empty answer)';
+      const id = r.headers.get('x-offrouter-receipt') || body.id;
+      out.classList.remove('err');
+      const where = v3 ? "in OffRouter's own Intel TDX enclave, X-Wing key exchange (ML-KEM-768 + X25519)" : 'in an Intel TDX enclave';
+      out.innerHTML = `<p class="p-answer"></p><p>Encrypted end to end · ${esc(m.id)} ${where}${v.commit ? ` · gateway code <a href="https://github.com/Dstack-TEE/private-ai-gateway/commit/${esc(v.commit)}" target="_blank" rel="noopener">${esc(v.commit.slice(0, 8))}</a>` : ''}</p>${id ? `<p>Receipt <a href="${OR}/v1/private/receipts/${encodeURIComponent(id)}" target="_blank" rel="noopener"><b>${esc(id.slice(0, 22))}…</b></a>, signed in the enclave.</p>` : ''}`;
+      linkify(out.querySelector('.p-answer'), text);
+      return;
     }
-    if (!enc.applied(r.headers)) { say(out, 'The answer came back unencrypted, so it was thrown away unread.', true); return; }
-    const plain = await enc.decryptCompletion(body);
-    const text = plain?.choices?.[0]?.message?.content?.trim() || '(empty answer)';
-    const id = r.headers.get('x-offrouter-receipt') || body.id;
-    out.classList.remove('err');
-    out.innerHTML = `<p class="p-answer"></p><p>Encrypted end to end · ${esc(info.model)} in an Intel TDX enclave${v.commit ? ` · gateway code <a href="https://github.com/Dstack-TEE/private-ai-gateway/commit/${esc(v.commit)}" target="_blank" rel="noopener">${esc(v.commit.slice(0, 8))}</a>` : ''}</p>${id ? `<p>Receipt <a href="${OR}/v1/private/receipts/${encodeURIComponent(id)}" target="_blank" rel="noopener"><b>${esc(id.slice(0, 22))}…</b></a>, signed in the enclave.</p>` : ''}`;
-    out.querySelector('.p-answer').textContent = text;
+    say(out, `No private model could take the question right now. ${esc(misses.join(' '))} Nothing was answered. Try again in a few minutes.`, true);
   } catch (err) {
     say(out, `Something failed: ${esc(err.message || err)}. If a step failed before "asking", nothing was sent.`, true);
   } finally {
