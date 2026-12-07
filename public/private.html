@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private ask and swap · Auspex</title>
+<meta name="description" content="Ask Auspex about a token with the question encrypted to a hardware enclave, and swap on Robinhood Chain with the order sealed until it fills. Built on OffRouter's private layer.">
+<link rel="canonical" href="https://auspexagent.com/private">
+<meta name="theme-color" content="#08080a">
+<meta property="og:title" content="Private ask and swap · Auspex">
+<meta property="og:description" content="Questions encrypted to an enclave. Swap orders sealed until they fill. Built on OffRouter on Robinhood Chain.">
+<meta property="og:image" content="/assets/film-poster.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/site.webmanifest?v=2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<link rel="stylesheet" href="/styles.css?v=32">
+<script src="/private.js?v=1" type="module"></script>
+</head>
+<body class="qpage">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="mark" href="/" aria-label="Auspex home"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="/#signs">Signs</a>
+    <a href="/#lookup">Lookup</a>
+    <a href="/#seal">Seal</a>
+    <a href="/quantum">Quantum</a>
+    <a href="/private" aria-current="true">Private</a>
+    <a href="/#api">API</a>
+  </nav>
+  <div class="top-r">
+    <a class="chain" href="/docs">Docs</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="top-x top-gh" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank" aria-label="Auspex source code on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <a class="btn btn-solid btn-sm" href="/#seal">Seal a sign</a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="p-hero" aria-labelledby="p-title">
+  <p class="kicker">Private · built on OffRouter</p>
+  <h1 id="p-title">Ask and swap, <em>unwatched</em>.</h1>
+  <p class="q-lead">Auspex reads public records. What you ask about them, and what you trade after, is your business. Questions go to a model sealed in a hardware enclave, encrypted in your browser. Swap orders stay a hash on chain until they fill.</p>
+  <p class="q-links"><a class="btn btn-solid" href="#ask">Ask privately</a><a class="btn btn-ghost" href="#swap">Swap privately</a></p>
+</section>
+
+<section class="q-sec" id="ask" aria-labelledby="p-ask">
+  <p class="kicker">01 / Private inference</p>
+  <h2 id="p-ask">Ask Auspex. <em>Nobody</em> reads it.</h2>
+  <div class="p-two">
+    <div>
+      <ol class="seal-steps">
+        <li><b>Check the enclave.</b> Your browser fetches OffRouter's hardware report with a random number it made up, checks the Intel TDX quote and takes the model's key only if it holds.</li>
+        <li><b>Encrypt here.</b> Your question and the Auspex records it needs are encrypted to that key before they leave this page.</li>
+        <li><b>Forward ciphertext.</b> Auspex adds its OffRouter key and passes the sealed request on. Auspex's server and OffRouter's gateway hold no key that opens it.</li>
+        <li><b>Read the answer.</b> It comes back encrypted to a key made for this one question, with a receipt signed inside the enclave.</li>
+      </ol>
+    </div>
+    <form class="seal-box seal-pane" id="ask-form" novalidate>
+      <label class="seal-l" for="ask-q">Your question</label>
+      <textarea class="seal-in" id="ask-q" maxlength="500" rows="3" required placeholder="Is CASHCAT in BitGo's registry, and does it have a Chainlink feed?"></textarea>
+      <label class="seal-l" for="ask-sym">Token symbol <span>(optional, pulls its records)</span></label>
+      <input class="seal-in" id="ask-sym" maxlength="24" autocomplete="off" spellcheck="false" placeholder="CASHCAT">
+      <button type="submit" class="btn btn-solid" id="ask-go">Ask privately</button>
+      <div class="seal-out" id="ask-out" aria-live="polite"></div>
+    </form>
+  </div>
+  <div class="q-table p-sees" role="table" aria-label="Who sees what when you ask">
+    <div role="row" class="q-th"><span role="columnheader">Party</span><span role="columnheader">Sees</span><span role="columnheader">Reads your question</span></div>
+    <div role="row"><span role="cell">Auspex server</span><span role="cell">That a question was asked, its size, your IP (hashed, for the rate limit)</span><span role="cell"><span class="st st-true">no</span></span></div>
+    <div role="row"><span role="cell">OffRouter gateway</span><span role="cell">Model name, max tokens, message sizes, token counts, that Auspex paid</span><span role="cell"><span class="st st-true">no</span></span></div>
+    <div role="row"><span role="cell">Enclave (gemma-4-31b)</span><span role="cell">The question and records, inside sealed hardware</span><span role="cell"><span class="st st-false">yes, sealed</span></span></div>
+  </div>
+</section>
+
+<section class="q-sec" id="swap" aria-labelledby="p-swap">
+  <p class="kicker">02 / Private swap</p>
+  <h2 id="p-swap">Swap without <em>showing</em> your hand.</h2>
+  <div class="p-two">
+    <div>
+      <p class="q-sub">Your order goes to OffRouter's swap enclave, not the mempool. On chain it is a hash until a batch fills it through a Uniswap v4 pool, so there is nothing to front-run. You sign in your own wallet; Auspex never holds funds or keys.</p>
+      <p class="seal-note">Before your wallet is asked anything, this page rebuilds the order hash from what you typed and refuses if OffRouter's quote differs by a single byte.</p>
+      <p class="seal-note">Beta on Robinhood Chain: ETH with USDG or OFFROUTER only, capped per order. The desk takes 0.1% from the swap. PrivateSwap v2 is not audited yet.</p>
+    </div>
+    <form class="seal-box seal-pane" id="swap-form" novalidate>
+      <div class="p-wallet"><span id="sw-who">No wallet connected</span><button type="button" class="btn btn-ghost btn-sm" id="sw-connect">Connect wallet</button></div>
+      <label class="seal-l" for="sw-pair">Pair</label>
+      <select class="seal-in" id="sw-pair" disabled><option>Loading the desk…</option></select>
+      <label class="seal-l" for="sw-amt">You pay <span id="sw-range"></span></label>
+      <input class="seal-in" id="sw-amt" inputmode="decimal" autocomplete="off" placeholder="0.01">
+      <label class="seal-l" for="sw-to">Send it to <span>(optional; a fresh address is harder to link to you)</span></label>
+      <input class="seal-in" id="sw-to" autocomplete="off" spellcheck="false" placeholder="your wallet">
+      <fieldset class="seal-kinds p-slip">
+        <legend>Slippage</legend>
+        <label><input type="radio" name="slip" value="50" checked><span>0.5%</span></label>
+        <label><input type="radio" name="slip" value="100"><span>1%</span></label>
+        <label><input type="radio" name="slip" value="200"><span>2%</span></label>
+      </fieldset>
+      <button type="submit" class="btn btn-solid" id="sw-go" disabled>Get a quote</button>
+      <div class="seal-out" id="sw-out" aria-live="polite"></div>
+    </form>
+  </div>
+  <div class="ledger">
+    <div class="ledger-head"><h3>Your orders</h3><p>kept in this browser only</p></div>
+    <ol class="ledger-list" id="sw-orders" aria-live="polite"><li class="state">No orders from this browser yet.</li></ol>
+  </div>
+</section>
+
+<section class="q-sec" aria-labelledby="p-limits">
+  <p class="kicker">03 / Limits</p>
+  <h2 id="p-limits">What stays <em>public</em>.</h2>
+  <ul class="q-list">
+    <li>Auspex's records are public on purpose. Privacy here covers what you ask and how you trade, not the signs.</li>
+    <li>Your payment into swap escrow (payer, token, amount), each batch swap and each payout are on chain. With few orders in a batch, amounts and timing can link a payment to a payout.</li>
+    <li>The enclave runs on hardware OffRouter does not operate, attested by Intel TDX and NVIDIA. That is a hardware guarantee, not a promise that hardware can never fail.</li>
+    <li>Answers come from records, not predictions. Never a buy or sell call, and not financial advice.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="foot">
+  <p>Private inference and swap by <a href="https://offrouter.org" rel="noopener" target="_blank">OffRouter</a>. Public records only. Not financial advice.</p>
+  <p><a href="/">Back to the signs</a> · <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">@AuspexAgent</a> · <a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">Source on GitHub</a></p>
+</footer>
+</body>
+</html>
