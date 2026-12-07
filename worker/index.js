@@ -6,6 +6,7 @@ import * as watch from './watch.js';
 import * as mcp from './mcp.js';
 import * as x402 from './x402.js';
 import * as pq from './pq.js';
+import * as askAi from './ask.js';
 
 const RPC = src.RPC;
 const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract'];
@@ -96,7 +97,7 @@ async function api(url, env) {
     return json({
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
-      endpoints: ['/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
+      endpoints: ['/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
@@ -262,7 +263,7 @@ export default {
     if (REDIRECT && url.hostname !== HOME && !dev) {
       return Response.redirect(`https://${HOME}${url.pathname}${url.search}`, req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
     }
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, x-auspex-secret, mcp-protocol-version, mcp-session-id, payment-signature, x-payment', 'access-control-expose-headers': 'payment-required, payment-response' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, x-auspex-secret, x-e2ee-version, x-client-pub-key, x-model-pub-key, x-e2ee-nonce, x-e2ee-timestamp, mcp-protocol-version, mcp-session-id, payment-signature, x-payment', 'access-control-expose-headers': 'payment-required, payment-response' } });
     if (url.pathname === '/mcp') {
       return mcp.serve(req, async (path) => {
         const r = await api(new URL(path, url), env).catch(() => json({ error: 'server_error' }, 500, 0));
@@ -284,6 +285,13 @@ export default {
         if (!wm[1] && req.method === 'POST') return await watch.create(req, env, json);
         if (wm[1] && req.method === 'GET') return await watch.get(req, env, wm[1], json);
         if (wm[1] && req.method === 'DELETE') return await watch.remove(req, env, wm[1], json);
+        return json({ error: 'method_not_allowed' }, 405, 0);
+      } catch { return json({ error: 'server_error' }, 500, 0); }
+    }
+    if (url.pathname === '/v1/ask') {
+      try {
+        if (req.method === 'POST') return await askAi.ask(req, env, json);
+        if (req.method === 'GET') return json({ ...askAi.info(env), served: await askAi.stats(env.DB) }, 200, 60);
         return json({ error: 'method_not_allowed' }, 405, 0);
       } catch { return json({ error: 'server_error' }, 500, 0); }
     }

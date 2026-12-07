@@ -607,3 +607,29 @@ main { position: relative; }
 /* More filters than fit on a phone: the row scrolls instead of wrapping. */
 .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg button { white-space: nowrap; flex: none; }
+
+/* /private: ask and swap on OffRouter */
+.p-hero { padding: clamp(3.5rem, 9vw, 7rem) 0 clamp(2.5rem, 6vw, 4.5rem); }
+.p-hero h1 { font-size: clamp(2.4rem, 6vw, 4.8rem); line-height: 1; max-width: 13ch; margin-bottom: 1.4rem; }
+.p-hero .q-lead { max-width: 40rem; color: var(--dim); }
+.p-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; margin-bottom: 2.6rem; }
+.p-two > div > .seal-note + .seal-note { margin-top: 1rem; }
+.p-two select.seal-in { appearance: none; cursor: pointer; }
+.p-two select.seal-in:disabled { cursor: progress; color: var(--dim); }
+.p-wallet { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding-bottom: .7rem; margin-bottom: .3rem; border-bottom: 1px solid var(--line); font: .78rem var(--f-mono); color: var(--dim); }
+.p-wallet .btn { border-color: var(--line); }
+.p-slip { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .4rem; }
+.p-slip span { text-align: center; font: .84rem var(--f-mono); }
+.btn:disabled { opacity: .55; cursor: progress; }
+.p-answer { white-space: pre-wrap; color: var(--bone); font: .95rem/1.6 var(--f-body); margin-bottom: .8rem; }
+.seal-out p + p { margin-top: .35rem; }
+.p-sees > div { grid-template-columns: 12rem minmax(0, 1fr) 9rem; }
+.ledger-list li.p-order { grid-template-columns: 9.5rem 11rem 6rem minmax(0, 1fr); }
+.p-order a { margin-right: .6rem; }
+@media (max-width: 860px) {
+  .p-two { grid-template-columns: 1fr; }
+  .p-sees > div { grid-template-columns: minmax(0, 1fr) 6rem; }
+  .p-sees > div > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .ledger-list li.p-order { grid-template-columns: 1fr auto; gap: .3rem 1rem; }
+  .ledger-list li.p-order .what { grid-column: 1 / -1; }
+}

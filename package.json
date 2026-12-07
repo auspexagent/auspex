@@ -9,7 +9,8 @@
     "db:local": "wrangler d1 migrations apply auspex --local",
     "db:remote": "wrangler d1 migrations apply auspex --remote",
     "deploy": "wrangler deploy",
-    "build:pq": "esbuild scripts/src/pq-entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=public/vendor/pq.js"
+    "build:pq": "esbuild scripts/src/pq-entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=public/vendor/pq.js",
+    "build:swap": "esbuild scripts/src/swap-entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=public/vendor/swap.js"
   },
   "devDependencies": {
     "wrangler": "^4.136.3"
