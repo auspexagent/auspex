@@ -13,7 +13,7 @@
     "build:swap": "esbuild scripts/src/swap-entry.js --bundle --format=esm --minify --legal-comments=inline --outfile=public/vendor/swap.js"
   },
   "devDependencies": {
-    "wrangler": "^4.136.3"
+    "wrangler": "^4.171.0"
   },
   "dependencies": {
     "@noble/hashes": "^2.4.0",
