@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seal a sign · Auspex</title>
+<meta name="description" content="Seal a public sign the day you find it: only the hash reaches Auspex, anchored hourly on Robinhood Chain and signed with ML-DSA-65 and SLH-DSA.">
+<link rel="canonical" href="https://auspexagent.com/seal">
+<meta name="theme-color" content="#08080a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.ico?v=4" sizes="32x32">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+<link rel="manifest" href="/site.webmanifest?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<link rel="stylesheet" href="/styles.css?v=41">
+<script src="/app.js?v=41" defer></script>
+<script type="module" src="/scene.js?v=31"></script>
+</head>
+<body class="inner">
+
+<div class="scene" id="scene" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-in wrap">
+  <a class="mark" href="/" aria-label="Auspex home"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+  <nav class="nav" aria-label="Main">
+    <a href="/#signs">Signs</a>
+    <a href="/#tokens">Tokens</a>
+    <a href="/#coverage">Coverage</a>
+    <a href="/quantum">Quantum</a>
+    <a href="/private">Private</a>
+  </nav>
+  <div class="top-r">
+    <a class="top-link" href="/docs">Docs</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="top-x" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank" aria-label="Auspex source code on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <a class="btn btn-solid btn-sm" href="/seal">Seal a sign</a>
+  </div>
+  </div>
+</header>
+
+<main id="main">
+
+<div class="page-pad"></div>
+<section class="seal wrap" id="seal" aria-labelledby="seal-title">
+  <div class="seal-copy">
+    <p class="label">Seal · post-quantum</p>
+    <h1 id="seal-title">Found it first? <em>Seal it.</em></h1>
+    <p>Post a sign the day you find it and everyone uses it. Keep quiet and you can never prove you saw it first. Seal it instead.</p>
+    <ol class="seal-steps">
+      <li><b>Seal.</b> Your browser hashes the sign with a random salt. Only the hash reaches Auspex, with the time it arrived.</li>
+      <li><b>Keep the receipt.</b> It holds the sign and the salt. Without it, nobody can open the seal, Auspex included.</li>
+      <li><b>Reveal when you choose.</b> The agent checks one thing: does the public record exist? The earliest true seal for a record is marked first.</li>
+    </ol>
+    <p class="seal-note"><b>Quantum-sealed.</b> Seal hashes and Merkle roots are SHA-256. Each verdict is signed with ML-DSA-65 (FIPS 204). Every hour the new seals and verdicts go into one root, signed with ML-DSA-65 and SLH-DSA (FIPS 205), and that root goes on Robinhood Chain. Two signature families, so one broken scheme is not enough to fake a record. Your finder key is ML-DSA-65 too, made in your browser, and only it can open a seal made with it. <a href="/quantum">How it works</a></p>
+    <p class="seal-note">The anchor transaction itself and $AUSPEX are still secured by Robinhood Chain's own keys, like every token there. Bounties in $AUSPEX start after launch; today a seal is a timestamped proof, nothing more. Every check runs in your browser: press verify.</p>
+  </div>
+
+  <div class="seal-box">
+    <div class="seal-tabs" role="tablist">
+      <button type="button" role="tab" id="tab-seal" aria-selected="true" aria-controls="pane-seal">Seal a sign</button>
+      <button type="button" role="tab" id="tab-reveal" aria-selected="false" aria-controls="pane-reveal">Reveal</button>
+    </div>
+
+    <form class="seal-pane" id="pane-seal" role="tabpanel" aria-labelledby="tab-seal">
+      <fieldset class="seal-kinds">
+        <legend>Kind of sign</legend>
+        <label><input type="radio" name="kind" value="registry" checked><span>Registry<small>BitGoJS commit or PR</small></span></label>
+        <label><input type="radio" name="kind" value="wallet"><span>Wallet<small>Robinhood Chain tx</small></span></label>
+        <label><input type="radio" name="kind" value="oracle"><span>Oracle<small>Chainlink proxy</small></span></label>
+        <label><input type="radio" name="kind" value="other"><span>Other<small>any public link</small></span></label>
+      </fieldset>
+      <label class="seal-l" for="seal-url">Proof</label>
+      <input class="seal-in" id="seal-url" name="url" required maxlength="400" autocomplete="off" spellcheck="false" placeholder="https://github.com/BitGo/BitGoJS/commit/…">
+      <label class="seal-l" for="seal-note">Note <span>(optional, sealed too)</span></label>
+      <textarea class="seal-in" id="seal-note" name="note" maxlength="280" rows="2" placeholder="What you think it shows"></textarea>
+      <div class="finder">
+        <label class="finder-sign"><input type="checkbox" id="seal-sign" checked><span>Sign with my post-quantum finder key</span></label>
+        <p><span id="finder-id">…</span> <button type="button" class="link-btn" id="finder-save" hidden>Save key file</button> <label class="link-btn finder-load">Load key file<input type="file" id="finder-file" accept="application/json,.json" hidden></label></p>
+      </div>
+      <button type="submit" class="btn btn-solid" id="seal-go">Seal it</button>
+      <div class="seal-out" id="seal-out" aria-live="polite"></div>
+    </form>
+
+    <form class="seal-pane" id="pane-reveal" role="tabpanel" aria-labelledby="tab-reveal" hidden>
+      <label class="seal-l" for="reveal-file">Receipt file</label>
+      <input class="seal-in seal-file" id="reveal-file" type="file" accept="application/json,.json">
+      <label class="seal-l" for="reveal-text">or paste the receipt</label>
+      <textarea class="seal-in" id="reveal-text" rows="4" spellcheck="false" placeholder='{"commit":"…","salt":"…","body":"…"}'></textarea>
+      <button type="submit" class="btn btn-solid">Reveal and check</button>
+      <div class="seal-out" id="reveal-out" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <div class="ledger">
+    <div class="ledger-head"><h3>Ledger</h3><p id="ledger-n">…</p></div>
+    <ol class="ledger-list" id="ledger" aria-live="polite"><li class="state">Loading seals.</li></ol>
+    <div class="anchors">
+      <div class="ledger-head"><h3>Anchors on Robinhood Chain</h3><p id="anchor-who">…</p></div>
+      <ol class="ledger-list anchor-list" id="anchors" aria-live="polite"><li class="state">Loading anchors.</li></ol>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in wrap">
+    <div class="foot-brand">
+      <a class="mark" href="/"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+      <p>Public signs on Robinhood Chain, each linked to its source. Public records only. Not financial advice.</p>
+      <p class="foot-status"><a href="/v1/status" id="foot-status">Source status</a></p>
+    </div>
+    <nav class="foot-col" aria-label="Product">
+      <p>Product</p>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a>
+    </nav>
+    <nav class="foot-col" aria-label="Trust">
+      <p>Trust</p>
+      <a href="/quantum">Quantum-sealed</a><a href="/private">Private ask and swap</a><a href="/docs">Docs</a><a href="/v1/pq">Post-quantum keys</a>
+    </nav>
+    <nav class="foot-col" aria-label="Elsewhere">
+      <p>Elsewhere</p>
+      <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">X @AuspexAgent</a><a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">GitHub</a><a href="/feed.xml">Atom feed</a>
+    </nav>
+  </div>
+  <div class="foot-base wrap">
+    <span>Sources: <a href="https://github.com/BitGo/BitGoJS/commits/master/modules/statics/src/coins/hoodethTokens.ts" rel="noopener" target="_blank">BitGo registry history</a>, <a href="https://data.chain.link/" rel="noopener" target="_blank">Chainlink feeds</a>, Robinhood Chain.</span>
+    <span class="built">Built on <a href="https://offrouter.org/agents/0x73a644ad32da9ad02c2b6e7fbda381c3" rel="noopener" target="_blank">OffRouter</a></span>
+  </div>
+</footer>
+</body>
+</html>

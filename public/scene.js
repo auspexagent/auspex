@@ -1,6 +1,5 @@
-// One fixed WebGL layer behind the page: a 3D starfield that streaks into warp lines with
-// scroll speed. The hero film (video) sits above it with screen blending, so its black
-// background lets the stars through.
+// One fixed WebGL layer behind the page: a 3D starfield drifting slowly toward the viewer.
+// The hero film (video) sits above it with screen blending, so its black background lets the stars through.
 import * as THREE from './vendor/three.module.min.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -71,17 +70,13 @@ if (renderer) {
     const dt = last ? Math.min(t - last, 50) : 16;
     last = t;
 
-    const v = Math.abs(vel) / Math.max(dt, 1);
+    // Calm field: a slow drift, no warp on scroll.
     vel = 0;
-    warp += ((reduced ? 0 : Math.min(v * 0.9, 6)) - warp) * 0.08;
-    bus.warp = warp;
-    camera.fov = 35 + warp * 3.2;
-    camera.updateProjectionMatrix();
 
     mouse.x += (mouse.tx - mouse.x) * 0.06;
     mouse.y += (mouse.ty - mouse.y) * 0.06;
-    camera.position.x = mouse.x * 0.35;
-    camera.position.y = -mouse.y * 0.22;
+    camera.position.x = mouse.x * 0.12;
+    camera.position.y = -mouse.y * 0.08;
     camera.lookAt(0, 0, 0);
 
     const speed = (reduced ? 0 : 0.004) + warp * 0.05;
@@ -96,7 +91,7 @@ if (renderer) {
     }
     sg.attributes.position.needsUpdate = true;
     pg.attributes.position.needsUpdate = true;
-    stars.material.opacity = Math.min(0.9, 0.15 + warp * 0.3);
+    stars.material.opacity = 0.12;
 
     renderer.render(scene, camera);
   }

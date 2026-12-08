@@ -22,245 +22,11 @@ async function get(path) {
   return body;
 }
 
-const statsP = get('/v1/stats');
-const skyP = get('/v1/sky');
-const headP = get('/v1/head').catch(() => null);
-
-/* ---------- Boot: prints the real first load ---------- */
-async function boot() {
-  const el = $('#boot');
-  if (reduced || sessionStorage.getItem('auspex-boot')) return;
-  sessionStorage.setItem('auspex-boot', '1');
-  el.hidden = false;
-  const list = $('#boot-lines');
-  let done = false;
-  const close = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => (el.hidden = true), 480); };
-  $('#boot-skip').addEventListener('click', close);
-  el.addEventListener('click', (e) => { if (e.target === el) close(); });
-  const line = (text, ok) => {
-    if (done) return;
-    const li = document.createElement('li');
-    if (ok === false) li.className = 'bad';
-    li.innerHTML = `${esc(text)}${ok === undefined ? '' : `<b>${ok ? 'ok' : 'unavailable'}</b>`}`;
-    list.append(li);
-  };
-  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-  line('auspex boot --chain 4663 --net mainnet', true); await pause(240);
-  try {
-    const s = await statsP;
-    line(`custody registry: bitgo · ${sum(s.registry)} tokens`, true); await pause(240);
-    line(`oracle: chainlink · ${sum(s.feeds)} feeds`, true); await pause(240);
-  } catch { line('signal api', false); }
-  const h = await headP;
-  if (h?.block) { line(`head: block ${num(h.block)}`, true); $('#boot-hand').textContent = `handshake · robinhood chain 4663 · block ${num(h.block)}`; }
-  else line('head: robinhood chain rpc', false);
-  await pause(240);
-  line('signs stay public. links stay attached.');
-  await pause(700);
-  close();
-}
-
-/* ---------- Interaction: ping, decode, reveal, magnets, tilt ---------- */
-const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-const HOT = 'a, button, input, label, .card';
-
-function interact() {
-  const bus = (window.auspex = window.auspex || {});
-  const hudXY = $('#hud-xy'), hudWarp = $('#hud-warp');
-  const m = { x: innerWidth / 2, y: innerHeight / 2 };
-  const fmt = (v) => v.toFixed(3);
-
-  addEventListener('pointermove', (e) => {
-    m.x = e.clientX; m.y = e.clientY;
-    const nx = e.clientX / innerWidth, ny = e.clientY / innerHeight;
-    hudXY.textContent = `x ${fmt(nx)}, y ${fmt(ny)}`;
-  }, { passive: true });
-
-  const loop = () => {
-    hudWarp.textContent = `Warp ${(bus.warp || 0).toFixed(2)}`;
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
-
-  // Click to ping on empty space.
-  const layer = $('#pings');
-  bus.ping = (x, y) => {
-    for (const c of ['', ' b']) {
-      const d = document.createElement('div');
-      d.className = 'ping' + c; d.style.left = `${x}px`; d.style.top = `${y}px`;
-      layer.append(d); setTimeout(() => d.remove(), 1500);
-    }
-    const l = document.createElement('div');
-    l.className = 'ping-l'; l.style.left = `${x + 14}px`; l.style.top = `${y + 10}px`;
-    l.textContent = `PING ${fmt(x / innerWidth)} · ${fmt(y / innerHeight)}`;
-    layer.append(l); setTimeout(() => l.remove(), 1300);
-    bus.onPing?.();
-  };
-  document.addEventListener('click', (e) => {
-    if (reduced || e.target.closest(HOT) || e.target.closest('pre, code, table, .feed, .lookup-out, .chips')) return;
-    bus.ping(e.clientX, e.clientY);
-  });
-
-  // Headings: split into words that rise in.
-  document.querySelectorAll('[data-split]').forEach((h) => {
-    let i = 0;
-    const wrap = (node) => {
-      [...node.childNodes].forEach((n) => {
-        if (n.nodeType === 3) {
-          const frag = document.createDocumentFragment();
-          n.textContent.split(/(\s+)/).forEach((part) => {
-            if (!part) return;
-            if (/^\s+$/.test(part)) { frag.append(part); return; }
-            const w = document.createElement('span'); w.className = 'w';
-            const inner = document.createElement('span'); inner.textContent = part; inner.style.setProperty('--i', i++);
-            w.append(inner); frag.append(w);
-          });
-          n.replaceWith(frag);
-        } else if (n.nodeType === 1 && !n.classList.contains('w')) wrap(n);
-      });
-    };
-    wrap(h);
-  });
-
-  // Kickers decode from random glyphs when they enter.
-  const GL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·<>#';
-  const scramble = (el) => {
-    const target = el.dataset.text || (el.dataset.text = el.textContent);
-    if (reduced) { el.textContent = target; return; }
-    let f = 0;
-    const total = 22;
-    const step = () => {
-      f++;
-      el.textContent = [...target].map((c, k) => (c === ' ' || k < (f / total) * target.length ? c : GL[(Math.random() * GL.length) | 0])).join('');
-      if (f < total) requestAnimationFrame(step); else el.textContent = target;
-    };
-    step();
-  };
-
-  document.querySelectorAll('.lede, .hero-act, .hint, .orbit-copy .legend, .feed, .lookup, .gaps-split, .cat, .agent-body, .api-live, .intro').forEach((el) => el.classList.add('reveal'));
-  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('in');
-    if (e.target.matches('[data-scramble]')) scramble(e.target);
-    io.unobserve(e.target);
-  }), { threshold: 0.15 });
-  document.querySelectorAll('[data-split], [data-scramble], .reveal').forEach((el) => io.observe(el));
-
-  if (!fine || reduced) return;
-
-  // Magnetic buttons
-  document.querySelectorAll('.btn, .top-x').forEach((b) => {
-    b.addEventListener('pointermove', (e) => {
-      const r = b.getBoundingClientRect();
-      b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.22}px, ${(e.clientY - r.top - r.height / 2) * 0.3}px)`;
-    });
-    b.addEventListener('pointerleave', () => { b.style.transform = ''; });
-  });
-
-  // Orbit tilts toward the cursor
-  const sec = $('#orbit'), orb = $('#orbit-stage');
-  sec.addEventListener('pointermove', (e) => {
-    const r = orb.getBoundingClientRect();
-    const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
-    const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
-    orb.style.transform = `rotateX(${(-dy * 16).toFixed(2)}deg) rotateY(${(dx * 16).toFixed(2)}deg)`;
-  });
-  sec.addEventListener('pointerleave', () => { orb.style.transform = ''; });
-}
-
-/* ---------- Films: hero video follows cursor + scroll; Path reuses it as a backdrop ---------- */
-function films() {
-  const film = $('#film'), inner = $('#film-in'), v = $('#film-v'), copy = $('#hero-copy'), hero = $('#top');
-  const orbV = $('#orb-v');
-  if (reduced) { v.removeAttribute('autoplay'); v.pause(); }
-  const m = { x: 0, y: 0, tx: 0, ty: 0 };
-  if (fine && !reduced) {
-    hero.addEventListener('pointermove', (e) => {
-      const r = hero.getBoundingClientRect();
-      m.tx = (e.clientX - r.left) / r.width - 0.5;
-      m.ty = (e.clientY - r.top) / r.height - 0.5;
-      film.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
-      film.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
-      film.classList.add('lit');
-    });
-    hero.addEventListener('pointerleave', () => { m.tx = 0; m.ty = 0; film.classList.remove('lit'); });
-  }
-  // the Path backdrop only plays while it is on screen
-  new IntersectionObserver(([e]) => {
-    if (reduced) return;
-    if (e.isIntersecting) orbV.play().catch(() => {}); else orbV.pause();
-  }).observe(orbV);
-  new IntersectionObserver(([e]) => {
-    if (reduced) return;
-    if (e.isIntersecting) v.play().catch(() => {}); else v.pause();
-  }).observe(hero);
-
-  const loop = () => {
-    requestAnimationFrame(loop);
-    if (reduced) return;
-    m.x += (m.tx - m.x) * 0.06; m.y += (m.ty - m.y) * 0.06;
-    const r = hero.getBoundingClientRect();
-    const p = Math.min(Math.max(-r.top / Math.max(r.height, 1), 0), 1);
-    if (r.bottom > 0) {
-      inner.style.transform = `translate3d(${(-m.x * 28).toFixed(1)}px, ${(-m.y * 18 + p * 90).toFixed(1)}px, 0) scale(${(1.02 + p * 0.22).toFixed(3)})`;
-      inner.style.opacity = (1 - p * 0.85).toFixed(3);
-      copy.style.transform = `translate3d(0, ${(-p * 80).toFixed(1)}px, 0)`;
-      copy.style.opacity = (1 - p * 1.3).toFixed(3);
-    }
-    const warp = window.auspex?.warp || 0;
-    const rate = Math.min(1 + warp * 0.5, 3);
-    if (!v.paused) v.playbackRate = rate;
-    if (!orbV.paused) {
-      orbV.playbackRate = rate;
-      const pp = window.auspex?.pathP || 0;
-      orbV.style.transform = `rotate(${(-8 + pp * 16).toFixed(2)}deg) scale(${(0.92 + pp * 0.16).toFixed(3)})`;
-    }
-  };
-  requestAnimationFrame(loop);
-}
-
-/* ---------- Path: Cash Cat's signs, driven by scroll ---------- */
-function pathSection() {
-  const sec = $('#path'), fill = $('#track-fill'), dot = $('#track-dot'), days = $('#track-days');
-  const stops = [...document.querySelectorAll('#stops li')];
-  // Dates: registry + listing from the API; market maker list as reported by The Block (5 Aug, 06:31 ET).
-  const t = { reg: null, mm: Date.parse('2026-08-05T10:31:00Z'), list: null };
-  get('/v1/tokens/CASHCAT').then(({ signs }) => {
-    const reg = signs.find((s) => s.kind === 'registry');
-    const lst = signs.find((s) => s.kind === 'listing');
-    if (reg) { t.reg = Date.parse(reg.at); $('[data-from="registry"]').textContent = when(reg.at); $('#stop-reg').href = reg.source_url; $('#stop-reg').textContent = `commit ${reg.ref}`; }
-    if (lst) { t.list = Date.parse(lst.at); $('[data-from="listing"]').textContent = when(lst.at); }
-    update();
-  }).catch(() => { $('[data-from="registry"]').textContent = 'could not load'; });
-
-  const pin = $('.path-pin'), dateEl = $('#track-date');
-  const short = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
-  let ticking = false;
-  function update() {
-    ticking = false;
-    const r = sec.getBoundingClientRect();
-    const pinned = getComputedStyle(pin).position === 'sticky';
-    // Pinned (desktop): progress over the extra scroll. Stacked (phone): progress while the section passes.
-    const raw = pinned ? -r.top / Math.max(r.height - innerHeight, 1) : (innerHeight * 0.8 - r.top) / Math.max(r.height, 1);
-    const p = reduced ? 1 : Math.min(Math.max(raw * 1.06, 0), 1);
-    (window.auspex = window.auspex || {}).pathP = p;
-    fill.style.width = `${p * 100}%`;
-    dot.style.left = `${p * 100}%`;
-    dateEl.style.left = `${p * 100}%`;
-    dateEl.style.transform = `translateX(-${p * 100}%)`;
-    let now = -1;
-    stops.forEach((li, i) => { const on = p >= Number(li.dataset.at) - 0.04; li.classList.toggle('on', on); if (on) now = i; });
-    stops.forEach((li, i) => li.classList.toggle('now', i === now));
-    if (t.reg && t.list) {
-      const at = p <= 0.5 ? t.reg + (t.mm - t.reg) * (p / 0.5) : t.mm + (t.list - t.mm) * ((p - 0.5) / 0.5);
-      days.textContent = ((at - t.reg) / 86400000).toFixed(1);
-      dateEl.textContent = short.format(at) + ' UTC';
-    }
-  }
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-  addEventListener('resize', update);
-  update();
-}
+/* Old homepage anchors still work: sections that moved send the visitor to their page. */
+(() => {
+  const moved = { '#seal': '/seal', '#alerts': '/alerts', '#api': '/alerts#api', '#lookup': '/#tokens', '#lead': '/#tokens', '#path': '/#tokens', '#orbit': '/#coverage', '#gaps': '/#coverage', '#catalogue': '/#coverage', '#agent': '/private' };
+  if (location.pathname === '/' && moved[location.hash]) location.replace(moved[location.hash]);
+})();
 
 /* ---------- Sealed signs: hash in the browser, reveal later ---------- */
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -521,7 +287,6 @@ async function anchors() {
   }
 }
 
-/* ---------- Strip + HUD ---------- */
 /* Newest confirmed anchor, under the hero film: real block and key fingerprint, links to /quantum. */
 async function sealLine() {
   const el = $('#seal-line');
@@ -536,48 +301,12 @@ async function sealLine() {
     el.hidden = false;
   } catch {}
 }
-async function strip() {
-  try {
-    const s = await statsP;
-    $('#strip [data-s="tokens"]').textContent = sum(s.registry);
-    $('#strip [data-s="feeds"]').textContent = sum(s.feeds);
-  } catch {
-    $('#strip [data-s="tokens"]').textContent = 'n/a';
-    $('#strip [data-s="feeds"]').textContent = 'n/a';
-  }
-}
-
-function hud() {
-  const secs = [...document.querySelectorAll('main section[data-sec]')];
-  const total = String(secs.length).padStart(2, '0');
-  const navLinks = [...document.querySelectorAll('.nav a')];
-  const secEl = $('#hud-sec'), scrollEl = $('#hud-scroll'), blockEl = $('#hud-block');
-  // The HUD is fixed to the bottom edge; step aside when the footer comes in so its links stay readable.
-  const hudEl = $('.hud'), footEl = $('.foot');
-  if (hudEl && footEl) new IntersectionObserver(([e]) => hudEl.classList.toggle('off', e.isIntersecting)).observe(footEl);
-  let ticking = false;
-  const update = () => {
-    ticking = false;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    scrollEl.textContent = `Scroll ${max > 0 ? Math.round((scrollY / max) * 100) : 0}%`;
-    let cur = 0;
-    secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.45) cur = i; });
-    secEl.textContent = `${String(cur + 1).padStart(2, '0')}/${total}, ${secs[cur].dataset.sec.charAt(0).toUpperCase()}${secs[cur].dataset.sec.slice(1)}`;
-    navLinks.forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === `#${secs[cur].id}`)));
-  };
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-  update();
-
-  const setBlock = (h) => { blockEl.textContent = h?.block ? `Block ${num(h.block)}` : 'Block n/a'; };
-  headP.then(setBlock);
-  setInterval(() => { if (!document.hidden) get('/v1/head').then(setBlock).catch(() => setBlock(null)); }, 12000);
-}
 
 /* ---------- Orbit ---------- */
 async function orbit() {
   const stage = $('#orbit-stage');
   let points;
-  try { ({ points } = await skyP); }
+  try { ({ points } = await get('/v1/sky')); }
   catch { stage.insertAdjacentHTML('beforeend', '<p class="state orbit-core">The orbit could not load.</p>'); return; }
 
   const byNew = (a, b) => (b.registry_at || '').localeCompare(a.registry_at || '');
@@ -850,19 +579,39 @@ async function apiSample() {
   catch { $('#api-out').textContent = 'The API did not answer. Try again in a moment.'; }
 }
 
-boot();
-interact();
-films();
-pathSection();
-strip();
-sealLine();
-hud();
-orbit();
-feed();
-lookupUI();
-leadUI();
-gaps();
-sourceStatus();
-watchUI();
-sealUI();
-apiSample();
+/* ---------- Live numbers under the hero ---------- */
+async function stats() {
+  const el = $('#stats');
+  const set = (k, v) => { const d = el.querySelector(`[data-k="${k}"]`); if (d) d.textContent = v; };
+  get('/v1/stats').then((s) => { set('tokens', num(sum(s.registry))); set('feeds', num(sum(s.feeds))); }).catch(() => { set('tokens', 'n/a'); set('feeds', 'n/a'); });
+  get('/v1/proposals?state=open').then(({ proposals }) => set('prs', num(proposals.length))).catch(() => set('prs', 'n/a'));
+  get('/v1/seals?limit=1').then(({ counts }) => set('seals', num(counts?.total || 0))).catch(() => set('seals', 'n/a'));
+}
+
+/* ---------- Hero search jumps to the token section ---------- */
+function heroFind() {
+  $('#hero-find').addEventListener('submit', (e) => { e.preventDefault(); lookup($('#hero-in').value, true); });
+}
+
+/* ---------- Hero film plays only while it is on screen ---------- */
+function film() {
+  const v = $('#film-v');
+  if (reduced) { v.removeAttribute('autoplay'); v.pause(); return; }
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }).observe(v);
+}
+
+/* Each part runs only on the pages that have it. */
+const has = (s) => !!document.querySelector(s);
+if (has('#stats')) stats();
+if (has('#seal-line')) sealLine();
+if (has('#film-v')) film();
+if (has('#hero-find')) heroFind();
+if (has('#orbit-stage')) orbit();
+if (has('#feed')) feed();
+if (has('#lookup-form')) { lookupUI(); lookup('CASHCAT', false); }
+if (has('#lead-pairs')) leadUI();
+if (has('#gap-a')) gaps();
+if (has('#foot-status')) sourceStatus();
+if (has('#watch-form')) watchUI();
+if (has('#pane-seal')) sealUI();
+if (has('#api-out')) apiSample();
