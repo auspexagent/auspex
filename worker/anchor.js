@@ -1,12 +1,14 @@
-// Sealed Signs anchoring. Once an hour the new seal commits and the new signed verdicts are folded
-// into a sha256 Merkle root. The root's statement is signed with ML-DSA-65 and SLH-DSA, and the
-// root, the hash of both signatures and the key fingerprint go on Robinhood Chain as the data of a
-// 0-value transaction from the anchor wallet to itself. Anyone can rebuild the root from
+// Anchoring. Once an hour the new seal commits, the new signed verdicts and the new signs are folded into a
+// sha256 Merkle root. A sign's leaf is sha256 of its canonical text (signText). The root's statement is signed
+// with ML-DSA-65 and SLH-DSA, and the root, the hash of both signatures and the key fingerprint go on Robinhood
+// Chain: through the AuspexAnchors contract (contracts/AuspexAnchors.sol) once it is deployed, before that as
+// the data of a 0-value transaction from the anchor wallet to itself. Anyone can rebuild the root from
 // /v1/anchors/{id}, check both signatures against /v1/pq, and compare with the transaction input.
-import { createPublicClient, createWalletClient, defineChain, http } from 'viem';
+import { createPublicClient, createWalletClient, defineChain, encodeFunctionData, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import * as pq from './pq.js';
 import { proofFor } from './merkle.js';
+import { BYTECODE } from '../contracts/bytecode.js';
 
 const RPC = 'https://robinhood.drpc.org';
 const TAG = '41555350455832'; // "AUSPEX2": root (32) + sigs_hash (32) + key_fp (32)
@@ -15,7 +17,39 @@ const HOUR = 3600e3;
 
 export const signer = (env) => (env.ANCHOR_KEY ? privateKeyToAccount(env.ANCHOR_KEY).address : null);
 const pub = () => createPublicClient({ chain, transport: http(RPC) });
-const dataOf = (a) => (a.sigs_hash ? `0x${TAG}${a.root}${a.sigs_hash}${a.key_fp}` : null);
+const ABI = [{ type: 'function', name: 'anchor', stateMutability: 'nonpayable', inputs: [{ name: 'id', type: 'uint256' }, { name: 'root', type: 'bytes32' }, { name: 'sigsHash', type: 'bytes32' }, { name: 'keyFp', type: 'bytes32' }], outputs: [] }];
+export const dataOf = (a) => {
+  if (!a.sigs_hash) return null;
+  if (a.contract) return encodeFunctionData({ abi: ABI, functionName: 'anchor', args: [BigInt(a.id), `0x${a.root}`, `0x${a.sigs_hash}`, `0x${a.key_fp}`] });
+  return `0x${TAG}${a.root}${a.sigs_hash}${a.key_fp}`;
+};
+
+/** The exact text whose sha256 is a sign's leaf. Fields never change after a sign is written. */
+export const signText = (r) => ['AUSPEX-SIGN1', `id=${r.id}`, `kind=${r.kind}`, `at=${r.at}`, `token_key=${r.token_key ?? ''}`, `ticker=${r.ticker ?? ''}`, `ref=${r.ref ?? ''}`, `source_url=${r.source_url}`, `note=${r.note ?? ''}`].join('\n');
+const sha256 = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+/** The AuspexAnchors address: ANCHOR_CONTRACT if set, else the one this Worker deployed. */
+async function contractOf(env) {
+  if (/^0x[0-9a-fA-F]{40}$/.test(env.ANCHOR_CONTRACT ?? '')) return env.ANCHOR_CONTRACT.toLowerCase();
+  return (await env.DB.prepare("SELECT v FROM meta WHERE k = 'anchor_contract'").first())?.v ?? null;
+}
+
+// One-time deploy, only while ANCHOR_DEPLOY = "1": send the creation code from the anchor wallet, then record
+// the address from the receipt on a later run.
+async function deploy(env) {
+  if (env.ANCHOR_DEPLOY !== '1' || !env.ANCHOR_KEY || (await contractOf(env))) return;
+  const db = env.DB;
+  const sent = (await db.prepare("SELECT v FROM meta WHERE k = 'anchor_contract_tx'").first())?.v;
+  if (sent) {
+    const r = await pub().getTransactionReceipt({ hash: sent }).catch(() => null);
+    if (r?.status === 'success' && r.contractAddress) await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('anchor_contract', ?)").bind(r.contractAddress.toLowerCase()).run();
+    else if (r) await db.prepare("DELETE FROM meta WHERE k = 'anchor_contract_tx'").run();
+    return;
+  }
+  const account = privateKeyToAccount(env.ANCHOR_KEY);
+  const tx = await createWalletClient({ account, chain, transport: http(RPC) }).deployContract({ abi: ABI, bytecode: BYTECODE });
+  await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('anchor_contract_tx', ?)").bind(tx).run();
+}
 
 async function note(env, id, text) { await env.DB.prepare('UPDATE anchors SET note = ? WHERE id = ?').bind(text, id).run(); }
 
@@ -36,7 +70,7 @@ async function send(env, a) {
   const account = privateKeyToAccount(env.ANCHOR_KEY);
   try {
     const wallet = createWalletClient({ account, chain, transport: http(RPC) });
-    const tx = await wallet.sendTransaction({ to: account.address, value: 0n, data: dataOf(a) });
+    const tx = await wallet.sendTransaction({ to: a.contract ?? account.address, value: 0n, data: dataOf(a) });
     await env.DB.prepare("UPDATE anchors SET status = 'sent', tx_hash = ?, note = NULL WHERE id = ?").bind(tx, a.id).run();
   } catch (e) {
     const msg = String(e.shortMessage || e.message || e).slice(0, 200);
@@ -61,35 +95,45 @@ export async function run(env) {
   // 2. retry anchors that could not be sent (no key or no gas yet)
   for (const a of (await db.prepare("SELECT * FROM anchors WHERE status = 'unsent' ORDER BY id").all()).results) await send(env, a);
 
-  // 3. new batch, at most once an hour
+  // 3. the contract, once
+  try { await deploy(env); } catch { /* retried next run */ }
+
+  // 4. new batch, at most once an hour; while the contract is being deployed, wait so the batch goes through it
+  if (env.ANCHOR_DEPLOY === '1' && !(await contractOf(env))) return;
   const last = await db.prepare('SELECT created_at FROM anchors ORDER BY id DESC LIMIT 1').first();
   if (last && now - new Date(last.created_at) < HOUR - 5 * 60e3) return;
   const cutoff = new Date(now - 60e3).toISOString();
   const seals = (await db.prepare('SELECT commit_hash, sealed_at FROM seals WHERE anchor_id IS NULL AND sealed_at < ? ORDER BY sealed_at, commit_hash LIMIT 2048').bind(cutoff).all()).results;
   const verdicts = (await db.prepare('SELECT id, hash, created_at FROM verdicts WHERE anchor_id IS NULL AND created_at < ? ORDER BY id LIMIT 2048').bind(cutoff).all()).results;
-  if (!seals.length && !verdicts.length) return;
-  const leaves = [...seals.map((r) => r.commit_hash), ...verdicts.map((v) => v.hash)];
+  const signs = (await db.prepare('SELECT id, kind, at, token_key, ticker, ref, source_url, note FROM signs WHERE anchor_id IS NULL AND baseline = 0 ORDER BY id LIMIT ?').bind(Math.max(0, 2048 - seals.length - verdicts.length)).all().catch(() => ({ results: [] }))).results;
+  if (!seals.length && !verdicts.length && !signs.length) return;
+  const signHashes = await Promise.all(signs.map((r) => sha256(signText(r))));
+  const leaves = [...seals.map((r) => r.commit_hash), ...verdicts.map((v) => v.hash), ...signHashes];
   const { root } = await proofFor(leaves, 0);
-  const times = [...seals.map((r) => r.sealed_at), ...verdicts.map((v) => v.created_at)].sort();
-  const a = { root, count: leaves.length, seals_n: seals.length, verdicts_n: verdicts.length, first_at: times[0], last_at: times.at(-1), created_at: now.toISOString() };
-  const ins = await db.prepare('INSERT INTO anchors (root, count, seals_n, verdicts_n, first_at, last_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(a.root, a.count, a.seals_n, a.verdicts_n, a.first_at, a.last_at, a.created_at).run();
+  const times = [...seals.map((r) => r.sealed_at), ...verdicts.map((v) => v.created_at), ...signs.map((r) => r.at)].sort();
+  const a = { root, count: leaves.length, seals_n: seals.length, verdicts_n: verdicts.length, signs_n: signs.length, first_at: times[0], last_at: times.at(-1), created_at: now.toISOString(), contract: await contractOf(env) };
+  const ins = await db.prepare('INSERT INTO anchors (root, count, seals_n, verdicts_n, signs_n, first_at, last_at, created_at, contract) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(a.root, a.count, a.seals_n, a.verdicts_n, a.signs_n, a.first_at, a.last_at, a.created_at, a.contract).run();
   a.id = ins.meta.last_row_id;
+  const off = seals.length + verdicts.length;
   await db.batch([
     ...seals.map((r, i) => db.prepare('UPDATE seals SET anchor_id = ?, leaf_index = ? WHERE commit_hash = ?').bind(a.id, i, r.commit_hash)),
     ...verdicts.map((v, j) => db.prepare('UPDATE verdicts SET anchor_id = ?, leaf_index = ? WHERE id = ?').bind(a.id, seals.length + j, v.id)),
+    ...signs.map((r, k) => db.prepare('UPDATE signs SET anchor_id = ?, leaf_index = ? WHERE id = ?').bind(a.id, off + k, r.id)),
   ]);
   await send(env, a);
 }
 
-// Leaves of one anchor in order: seal commits first, then verdict hashes.
+// Leaves of one anchor in order: seal commits, then verdict hashes, then signs (with the text that hashes to them).
 async function leavesOf(env, id) {
   const s = (await env.DB.prepare('SELECT commit_hash h, leaf_index i FROM seals WHERE anchor_id = ?').bind(id).all()).results.map((r) => ({ type: 'seal', hash: r.h, i: r.i }));
   const v = (await env.DB.prepare('SELECT hash h, leaf_index i, id FROM verdicts WHERE anchor_id = ?').bind(id).all()).results.map((r) => ({ type: 'verdict', hash: r.h, i: r.i, verdict_id: r.id }));
-  return [...s, ...v].sort((x, y) => x.i - y.i);
+  const g = (await env.DB.prepare('SELECT id, kind, at, token_key, ticker, ref, source_url, note, leaf_index i FROM signs WHERE anchor_id = ?').bind(id).all()).results;
+  const gl = await Promise.all(g.map(async (r) => { const text = signText(r); return { type: 'sign', hash: await sha256(text), i: r.i, sign_id: r.id, text }; }));
+  return [...s, ...v, ...gl].sort((x, y) => x.i - y.i);
 }
 
-const PUBLIC_A = 'id, root, count, seals_n, verdicts_n, first_at, last_at, created_at, status, tx_hash, block, anchored_at, note, sigs_hash, key_fp';
+const PUBLIC_A = 'id, root, count, seals_n, verdicts_n, signs_n, first_at, last_at, created_at, status, tx_hash, block, anchored_at, note, sigs_hash, key_fp, contract';
 
 // Inclusion proof for one leaf (a seal commit or a verdict hash) in its anchor.
 export async function proofOf(env, anchorId, index) {
@@ -106,7 +150,8 @@ export async function list(env, json) {
   return json({
     signer: signer(env), chain: 4663, pq: pq.ready(env),
     data_format: `0x${TAG} ("AUSPEX2") + root + sha256(sig_ml || sig_slh) + sha256(pk_ml || pk_slh), 32 bytes each`,
-    tree: 'sha256, sorted pairs, odd node moves up; leaves = seal commits, then sha256(verdict statement)',
+    tree: 'sha256, sorted pairs, odd node moves up; leaves = seal commits, then sha256(verdict statement), then sha256(sign text, AUSPEX-SIGN1)',
+    contract: await contractOf(env),
     keys: '/v1/pq',
     anchors: rows.map((a) => ({ ...a, data: dataOf(a) })),
   }, 200, 0);

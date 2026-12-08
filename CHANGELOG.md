@@ -2,6 +2,15 @@
 
 Dates are UTC.
 
+## 0.6.0 (2026-12-08)
+
+- Every public sign is now anchored. Each hour with new signs, seals or verdicts, they go into one sha256 Merkle root; a sign's leaf is sha256 of its `AUSPEX-SIGN1` text, served with the anchor at `/v1/anchors/{id}`. The root is signed with ML-DSA-65 and SLH-DSA-SHA2-128s as before, and the statement gains a `signs=` line (older anchors keep their statement).
+- `contracts/AuspexAnchors.sol`: an on-chain log with one `Anchored(by, id, root, sigsHash, keyFp)` event per anchor. No owner, no storage, no funds. Anchors from 2 on call it; anchor 1 stays a self-transaction. Standard JSON input and ABI are in `contracts/` for explorer verification. `verify-pq.mjs` and the browser checker check sign leaves and the contract address.
+- `/.well-known/auspex.json` lists the addresses Auspex controls (anchor signer, anchor log contract, x402 payee) and says it owns no token contract.
+- Visitors read every summary without an account: signs from the last 30 days (25 a request, no delay), any token, open pull requests, lead-time summaries, coverage. Visitor requests are limited to 60 a minute per IP. An account adds full history, API keys, watchlist, webhooks, private questions and seals tied to the wallet.
+- `GET /v1/seal` and `GET /v1/reveal` answer 405 with a hint instead of 404.
+- `/quantum`, `/private`, `/docs` and the README link each claim to its source file on `main`. Migration `0012_sign_anchors.sql`.
+
 ## 0.5.3 (2026-12-08)
 
 - `/v1/gaps?view=summary` also gives `listed` (each token with an app-listing sign, its date and whether BitGo's custody registry has it) and `listed_without_registry`, so "listed but not in the registry" takes one call. MCP `coverage_gaps` returns the same.

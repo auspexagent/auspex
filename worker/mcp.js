@@ -37,7 +37,7 @@ async function handle(msg, call) {
       protocolVersion: SUPPORTED.includes(asked) ? asked : VERSION,
       capabilities: { tools: { listChanged: false } },
       serverInfo: { name: 'auspex', title: 'Auspex', version: '0.5.0' },
-      instructions: 'Public signs on Robinhood Chain. Cite the source link of every record you use; a sign is a public record, not a prediction. Times are UTC. Without a key you get the newest signs an hour late, the CASHCAT example and coverage; send Authorization: Bearer <key> (free at https://auspexagent.com/account) for every record.',
+      instructions: 'Public signs on Robinhood Chain. Cite the source link of every record you use; a sign is a public record, not a prediction. Times are UTC. Without a key you read the last 30 days, any token, open pull requests, lead-time medians and coverage, 60 requests a minute; send Authorization: Bearer <key> (free at https://auspexagent.com/account) for full history and higher limits.',
     } };
   }
   if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };

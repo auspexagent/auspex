@@ -3,7 +3,7 @@
 // and the Worker checks the signature. A session is a random cookie; only its sha256 is stored. API keys work
 // the same way: shown once, stored as a hash.
 //
-// Tiers: anonymous visitors get a delayed, short window of signs; a free account gets the full records, a watchlist,
+// Tiers: visitors read summaries and the last 30 days without a key; a free account gets full history, a watchlist,
 // API keys and a small private-ask quota. Holder tiers read the $AUSPEX balance of the signed-in wallet. They stay
 // off until AUSPEX_TOKEN (the token contract) is set; the thresholds come from TIER_HOLDER_MIN and TIER_PRO_MIN
 // (whole tokens).
@@ -17,7 +17,7 @@ const NONCE_MINUTES = 10;
 const MAX_KEYS = 3;
 
 export const LIMITS = {
-  anon: { label: 'Visitor', signs_delay_minutes: 60, signs_max: 5, ask_per_day: 0, api_per_day: 0, watches: 0, example_token: 'CASHCAT' },
+  anon: { label: 'Visitor', signs_delay_minutes: 0, signs_max: 25, history_days: 30, per_minute: 60, ask_per_day: 0, api_per_day: 0, watches: 0 },
   free: { label: 'Free account', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 5, api_per_day: 2000, watches: 3 },
   holder: { label: 'Holder', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 25, api_per_day: 20000, watches: 10 },
   pro: { label: 'Large holder', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 100, api_per_day: 100000, watches: 25 },

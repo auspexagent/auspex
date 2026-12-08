@@ -79,6 +79,7 @@ export const anchorText = (a) => [
   `root=${a.root}`,
   `seals=${a.seals_n}`,
   `verdicts=${a.verdicts_n}`,
+  ...(a.signs_n != null ? [`signs=${a.signs_n}`] : []),
   `first_at=${a.first_at}`,
   `last_at=${a.last_at}`,
   `created_at=${a.created_at}`,

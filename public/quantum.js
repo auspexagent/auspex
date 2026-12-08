@@ -42,6 +42,7 @@ async function verifyAnchor(id) {
   const pkMl = u8(k.ml_dsa_65.public_key), pkSlh = u8(k.slh_dsa_sha2_128s.public_key);
   const out = [
     [`Merkle root rebuilt from ${leaves.length} leaves`, (await rootOf(leaves.map((l) => l.hash))) === a.root],
+    ...(leaves.some((l) => l.type === 'sign') ? [[`${leaves.filter((l) => l.type === 'sign').length} signs: each leaf is sha256 of its text`, (await Promise.all(leaves.filter((l) => l.type === 'sign').map(async (l) => (await sha(l.text)) === l.hash))).every(Boolean)]] : []),
     ['Signed statement names this root', !!a.statement?.includes(`\nroot=${a.root}\n`)],
     ['ML-DSA-65 signature (lattice)', !!a.sig_ml && ml_dsa65.verify(u8(a.sig_ml), utf8(a.statement), pkMl)],
     ['SLH-DSA-SHA2-128s signature (hash-based)', !!a.sig_slh && slh_dsa_sha2_128s.verify(u8(a.sig_slh), utf8(a.statement), pkSlh)],
@@ -51,6 +52,7 @@ async function verifyAnchor(id) {
   if (a.tx_hash) {
     const r = await fetch('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionByHash', params: [a.tx_hash] }) }).then((x) => x.json()).catch(() => null);
     out.push(['Same data in the Robinhood Chain transaction', r ? r.result?.input?.toLowerCase() === a.data : null]);
+    if (a.contract) out.push(['Sent to the AuspexAnchors contract', r ? r.result?.to?.toLowerCase() === a.contract : null]);
   } else out.push(['Not on Robinhood Chain yet', null]);
   return out;
 }

@@ -16,7 +16,7 @@ const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Without the sign-in flag, account-only endpoints would answer 401 anyway; skip the request and show the lock.
-const ACCOUNT_ONLY = /^\/v1\/(proposals|leads)\b|^\/v1\/tokens\/(?!CASHCAT$)/;
+const ACCOUNT_ONLY = /^\/v1\/proposals\?state=(?!open)|^\/v1\/leads$/;
 const maybeIn = () => /(?:^|; )auspex_in=1/.test(document.cookie);
 async function get(path) {
   if (!maybeIn() && ACCOUNT_ONLY.test(path)) throw Object.assign(new Error('account_required'), { status: 401 });
@@ -416,8 +416,10 @@ async function loadFeed(reset) {
     const { signs } = res;
     const gate = $('#feed-gate');
     if (gate) {
-      gate.hidden = !res.limited;
-      if (res.limited) gate.innerHTML = `<p>You see the newest ${signs.length} signs, ${res.delayed_minutes} minutes late. A free account shows every sign as it lands, older pages and each token's history.</p><button type="button" class="btn btn-solid btn-sm" data-sign-in>Sign in free</button>`;
+      // Visitors read the last 30 days; the note shows once they page past it.
+      const edge = res.limited && feedState.before && !signs.length;
+      gate.hidden = !edge;
+      if (edge) gate.innerHTML = `<p>Signs older than ${res.window_days} days are in your free account, with API keys and alerts.</p><button type="button" class="btn btn-solid btn-sm" data-sign-in>Sign in free</button>`;
     }
     for (const s of signs) {
       const li = document.createElement('li');
@@ -428,8 +430,8 @@ async function loadFeed(reset) {
       list.append(li);
     }
     if (signs.length) feedState.before = signs.at(-1).at;
-    more.hidden = res.limited || signs.length < 25;
-    if (!list.children.length && res.limited) state.textContent = 'No sign of this kind in the delayed window. Sign in to see every sign.';
+    more.hidden = signs.length < 25;
+    if (!list.children.length && res.limited) state.textContent = `No sign of this kind in the last ${res.window_days} days. A free account reads the full history.`;
     else if (!list.children.length) state.textContent = feedState.kind === 'oracle'
       ? 'No new oracle feed since Auspex started watching. The feeds already live are in the coverage gaps below.'
       : feedState.kind === 'contract' || feedState.kind === 'trading_contract'

@@ -78,7 +78,7 @@
 <section class="d-hero" aria-labelledby="d-title">
   <p class="kicker">Docs</p>
   <h1 id="d-title">Read Auspex from <em>code.</em></h1>
-  <p class="q-lead">Every sign on the site is a public record with its link: BitGo's custody registry, Chainlink feeds and app listings on Robinhood Chain. The API returns the same records as JSON, with CORS on. Visitors get a short, delayed window; a free account, made with one wallet signature, opens every record and API keys.</p>
+  <p class="q-lead">Every sign on the site is a public record with its link: BitGo's custody registry, Chainlink feeds and app listings on Robinhood Chain. The API returns the same records as JSON, with CORS on. Visitors read without a key, 60 requests a minute; a free account, made with one wallet signature, adds full history, API keys and alerts.</p>
   <dl class="q-live d-facts">
     <div><dt>Base URL</dt><dd><code id="d-base">https://auspexagent.com</code></dd></div>
     <div><dt>Format</dt><dd>JSON, UTF-8</dd></div>
@@ -105,8 +105,8 @@
   <p class="q-sub">The website, the API, the Atom feed and MCP follow the same rules. An account is a wallet address: sign in at <a href="/account">/account</a> with one signature (EIP-4361, chain 4663). No gas, no email, no funds moved.</p>
   <div class="q-table d-kinds" role="table" aria-label="Access by level">
     <div role="row" class="q-th"><span role="columnheader">Level</span><span role="columnheader">What it reads</span><span role="columnheader">Daily limits</span></div>
-    <div role="row"><span role="cell">Visitor</span><span role="cell">The newest 5 signs, 60 minutes late, no paging; <code>/v1/tokens/CASHCAT</code>; coverage (<code>/v1/gaps</code>, <code>/v1/sky</code>); stats, status, seals, anchors, finders and keys</span><span role="cell">No private questions, no watches</span></div>
-    <div role="row"><span role="cell">Free account</span><span role="cell">Every endpoint, no delay: signs with paging, any token, <code>/v1/proposals</code>, <code>/v1/leads</code></span><span role="cell">5 private questions, 2,000 API requests, 3 watches</span></div>
+    <div role="row"><span role="cell">Visitor</span><span role="cell">Signs from the last 30 days (25 a request), any token, open pull requests, lead-time medians, coverage, stats, status, seals, anchors, finders and keys</span><span role="cell">60 requests a minute per IP; no private questions, no watches</span></div>
+    <div role="row"><span role="cell">Free account</span><span role="cell">Everything above plus full sign history, <code>/v1/proposals?state=all</code>, the per-token list in <code>/v1/leads</code></span><span role="cell">5 private questions, 2,000 API requests, 3 watches</span></div>
     <div role="row"><span role="cell">Holder</span><span role="cell">The same, once $AUSPEX is live; the balance is read from Robinhood Chain</span><span role="cell">25 questions, 20,000 requests, 10 watches (large holders: 100, 100,000, 25)</span></div>
   </div>
 
@@ -131,7 +131,7 @@
 <section class="d-sec" id="signs" aria-labelledby="h-signs">
   <p class="kicker">03 / Signs</p>
   <h2 id="h-signs">The public <em>record.</em></h2>
-  <p class="q-sub">A sign is one public change Auspex saw, with the link that proves it. Every source except listings is read every 15 minutes; listings are added from public reports. A sign is a record, not a prediction.</p>
+  <p class="q-sub">A sign is one public change Auspex saw, with the link that proves it. Every source except listings is read every 15 minutes; listings are added from public reports. A sign is a record, not a prediction. Readers: <a href="https://github.com/auspexagent/auspex/blob/main/worker/sources.js" rel="noopener" target="_blank">worker/sources.js</a> and <a href="https://github.com/auspexagent/auspex/blob/main/worker/parse.js" rel="noopener" target="_blank">worker/parse.js</a>. Example proof: CASHCAT's registry sign links BitGo commit <a href="https://github.com/BitGo/BitGoJS/commit/c53a53a" rel="noopener" target="_blank">c53a53a</a>; see <a href="/v1/tokens/CASHCAT">/v1/tokens/CASHCAT</a>.</p>
 
   <div class="q-table d-kinds" role="table" aria-label="Kinds of sign">
     <div role="row" class="q-th"><span role="columnheader">kind</span><span role="columnheader">What changed</span><span role="columnheader">Proof link</span></div>
@@ -340,7 +340,8 @@ commit=&lt;commit&gt;</code></pre>
 <section class="d-sec" id="pq" aria-labelledby="h-pq">
   <p class="kicker">08 / Post-quantum</p>
   <h2 id="h-pq">Check every <em>signature.</em></h2>
-  <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Within the hour, new seal commits and verdict hashes go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and written to Robinhood Chain. An hour with nothing new adds no anchor. <a href="/quantum">How it works</a></p>
+  <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Within the hour, new seal commits, verdict hashes and signs go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and logged on Robinhood Chain. An hour with nothing new adds no anchor. <a href="/quantum">How it works</a></p>
+  <p class="q-sub">Source: <a href="https://github.com/auspexagent/auspex/blob/main/worker/pq.js" rel="noopener" target="_blank">worker/pq.js</a> · <a href="https://github.com/auspexagent/auspex/blob/main/worker/anchor.js" rel="noopener" target="_blank">worker/anchor.js</a> · <a href="https://github.com/auspexagent/auspex/blob/main/contracts/AuspexAnchors.sol" rel="noopener" target="_blank">contracts/AuspexAnchors.sol</a> · <a href="https://github.com/auspexagent/auspex/blob/main/scripts/verify-pq.mjs" rel="noopener" target="_blank">scripts/verify-pq.mjs</a>. Addresses Auspex controls: <a href="/.well-known/auspex.json">/.well-known/auspex.json</a>.</p>
 
   <article class="d-end" id="get-pq">
     <h3><span class="d-m">GET</span> <code>/v1/pq</code> · <code>/.well-known/auspex-pq.json</code></h3>
@@ -350,9 +351,8 @@ commit=&lt;commit&gt;</code></pre>
 
   <article class="d-end" id="get-anchors">
     <h3><span class="d-m">GET</span> <code>/v1/anchors</code> · <code>/v1/anchors/{id}</code></h3>
-    <p>The list gives each anchor's <code>root</code>, <code>status</code>, <code>tx_hash</code> and <code>block</code>, plus the anchor wallet as <code>signer</code>. One anchor returns its leaves, the signed statement and both signatures, enough to rebuild the root and check it against the transaction. The transaction's data is 103 bytes:</p>
-    <pre class="q-pre"><code><span class="q-k">0x41555350455832</span>  "AUSPEX2"
-<span class="q-k">root</span>             32 bytes
+    <p>The list gives each anchor's <code>root</code>, <code>status</code>, <code>tx_hash</code> and <code>block</code>, plus the anchor wallet as <code>signer</code> and the log <code>contract</code>. One anchor returns its leaves (a sign leaf carries its <code>AUSPEX-SIGN1</code> text), the signed statement and both signatures, enough to rebuild the root and check it against the transaction. Anchors from 2 onward call <code>anchor(id, root, sigs_hash, key_fp)</code> on the contract; anchor 1 was a self-transaction with the prefix <code>0x41555350455832</code>.</p>
+    <pre class="q-pre"><code><span class="q-k">root</span>             32 bytes, sha256 Merkle root
 <span class="q-k">sigs_hash</span>        sha256( ML-DSA-65 signature || SLH-DSA signature )
 <span class="q-k">key_fp</span>           sha256( ML-DSA-65 public key || SLH-DSA public key )</code></pre>
     <p>In code, with <code>npm i @noble/post-quantum</code>:</p>

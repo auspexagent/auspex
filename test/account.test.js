@@ -57,9 +57,11 @@ test('holder tiers stay off until the token is set; everyone signed in is free',
   assert.equal(holderTiersOn({ AUSPEX_TOKEN: '0x' + 'a'.repeat(40) }), true);
 });
 
-test('anonymous visitors get a delayed, short window and no private asks', () => {
-  assert.equal(LIMITS.anon.signs_delay_minutes, 60);
-  assert.equal(LIMITS.anon.signs_max, 5);
+test('visitors read the last 30 days with a per-IP limit and no private asks', () => {
+  assert.equal(LIMITS.anon.signs_delay_minutes, 0);
+  assert.equal(LIMITS.anon.history_days, 30);
+  assert.equal(LIMITS.anon.signs_max, 25);
+  assert.equal(LIMITS.anon.per_minute, 60);
   assert.equal(LIMITS.anon.ask_per_day, 0);
   assert.ok(LIMITS.free.ask_per_day > 0 && LIMITS.holder.ask_per_day > LIMITS.free.ask_per_day);
 });

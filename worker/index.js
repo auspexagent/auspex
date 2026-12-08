@@ -106,10 +106,32 @@ async function feed(url, env, w) {
   return new Response(xml, { headers: { 'content-type': 'application/atom+xml; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': w ? 'private, max-age=60' : 'public, max-age=120' } });
 }
 
-// Who sees what. Anonymous callers get a short, delayed window of signs and the CASHCAT example; an account
-// (signed-in session or API key) gets every record. Trust endpoints (seals, anchors, keys, status) stay open.
+// Who sees what. Visitors read every summary: signs from the last 30 days (25 a request), any token, open pull
+// requests, lead-time medians, coverage, and the trust endpoints; 60 requests a minute per IP. An account (session
+// cookie or API key) adds full history, every proposal state, high daily limits, watches, private asks and seals.
 const SIGN_IN = 'Free with a wallet signature at https://auspexagent.com/account. Scripts and agents: create an API key there and send Authorization: Bearer <key>.';
 const needAccount = () => json({ error: 'account_required', hint: SIGN_IN }, 401, 0);
+
+// What Auspex itself controls on Robinhood Chain, so a reader can tell our addresses from the contracts we only read.
+async function ownAddresses(env) {
+  const contract = (/^0x[0-9a-fA-F]{40}$/.test(env.ANCHOR_CONTRACT ?? '') ? env.ANCHOR_CONTRACT : (await env.DB.prepare("SELECT v FROM meta WHERE k = 'anchor_contract'").first())?.v) ?? null;
+  const EX = 'https://robinhoodchain.blockscout.com/address/';
+  return {
+    name: 'Auspex',
+    site: 'https://auspexagent.com',
+    source: 'https://github.com/auspexagent/auspex',
+    x: 'https://x.com/AuspexAgent',
+    chain: { name: 'Robinhood Chain', id: 4663 },
+    controls: [
+      { role: 'anchor signer', kind: 'EOA', address: anchor.signer(env), note: 'Sends every anchor transaction. Holds gas only.', explorer: anchor.signer(env) ? EX + anchor.signer(env) : null },
+      { role: 'anchor log contract', kind: 'contract', address: contract, note: 'AuspexAnchors: emits one Anchored event per anchor. No owner, no upgrade, no funds. Source: contracts/AuspexAnchors.sol', explorer: contract ? EX + contract : null },
+      { role: 'x402 payee', kind: 'EOA', address: x402.PAY_TO, note: 'Receives USDG for /x402 paid calls.', explorer: EX + x402.PAY_TO },
+    ].filter((c) => c.address),
+    does_not_control: 'Auspex owns no token contract. The tokens, Chainlink proxies and trading contracts in its records belong to their issuers; Auspex only reads them.',
+    post_quantum_keys: 'https://auspexagent.com/v1/pq',
+    anchors: 'https://auspexagent.com/v1/anchors',
+  };
+}
 
 async function api(url, env, w = null) {
   const db = env.DB;
@@ -120,7 +142,7 @@ async function api(url, env, w = null) {
     return json({
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
-      access: { anonymous: 'Newest signs delayed 60 minutes, 5 at a time; the CASHCAT example; coverage (gaps, sky); stats, status, seals, anchors and keys.', account: 'Every record, no delay. ' + SIGN_IN },
+      access: { anonymous: 'No key needed to read: signs from the last 30 days (25 a request), any token, open pull requests, lead-time medians, coverage, stats, status, seals, anchors and keys. 60 requests a minute per IP.', account: 'Full history, every proposal state, 2,000+ requests a day, webhooks, private asks and seals. ' + SIGN_IN },
       endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
@@ -128,16 +150,17 @@ async function api(url, env, w = null) {
   if (p === '/v1/status') return json(await status(db), 200, 30);
 
   if (p === '/v1/proposals') {
-    if (!member) return needAccount();
     const st = url.searchParams.get('state') ?? 'open';
+    if (!member && st !== 'open') return needAccount();
     const rows = await db.prepare(`SELECT pr, title, url, state, created_at, merged_at, closed_at, keys, checked_at FROM proposals
       WHERE keys != '[]' ${st === 'all' ? '' : 'AND state = ?'} ORDER BY created_at DESC LIMIT 100`).bind(...(st === 'all' ? [] : [st])).all();
     return json({ state: st, proposals: rows.results.map((r) => ({ ...r, symbols: JSON.parse(r.keys).map((k) => k.slice(8).toUpperCase()), keys: undefined })) }, 200, 60);
   }
 
   if (p === '/v1/leads') {
-    if (!member) return needAccount();
     const sym = url.searchParams.get('symbol')?.toUpperCase();
+    // Visitors get the medians or one token; the per-token list for every token needs an account.
+    if (!member && !sym && url.searchParams.get('view') !== 'summary') return needAccount();
     if (sym && !/^[A-Z0-9.]{1,24}$/.test(sym)) return json({ error: 'bad_symbol' }, 400);
     const out = leads.compute(await leads.load(db, sym));
     if (url.searchParams.get('view') === 'summary') delete out.tokens;
@@ -163,25 +186,23 @@ async function api(url, env, w = null) {
     const sym = url.searchParams.get('symbol')?.toUpperCase();
     const where = ['s.baseline = 0'];
     const args = [];
-    // Anonymous: the newest five, an hour late, no paging.
-    const delay = member ? 0 : account.LIMITS.anon.signs_delay_minutes;
-    if (delay) { where.push('s.at <= ?'); args.push(new Date(Date.now() - delay * 60e3).toISOString()); }
+    // Visitors: the last 30 days, 25 a request, paging allowed inside that window.
+    if (!member) { where.push('s.at >= ?'); args.push(new Date(Date.now() - account.LIMITS.anon.history_days * 86400e3).toISOString()); }
     // kind takes one kind or a comma-separated list.
     const kinds = (kind ?? '').split(',').map((k) => k.trim()).filter((k) => /^[a-z_]{2,20}$/.test(k)).slice(0, 10);
     if (kinds.length) { where.push(`s.kind IN (${kinds.map(() => '?').join(', ')})`); args.push(...kinds); }
-    if (before && member) { where.push('s.at < ?'); args.push(before); }
-    if (sinceId && member) { where.push('s.id > ?'); args.push(sinceId); }
+    if (before) { where.push('s.at < ?'); args.push(before); }
+    if (sinceId) { where.push('s.id > ?'); args.push(sinceId); }
     if (sym) { where.push("(t.symbol = ? OR s.ticker = ? OR s.token_key = ?)"); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
     const rows = await db.prepare(`${SIGN_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.at DESC, s.id DESC LIMIT ?`)
       .bind(...args, member ? limit : Math.min(limit, account.LIMITS.anon.signs_max)).all();
-    if (!member) return json({ signs: rows.results, delayed_minutes: delay, limited: true, hint: SIGN_IN }, 200, 60);
+    if (!member) return json({ signs: rows.results, limited: true, window_days: account.LIMITS.anon.history_days, max_per_request: account.LIMITS.anon.signs_max, hint: SIGN_IN }, 200, 60);
     return json({ signs: rows.results });
   }
 
   const tm = /^\/v1\/tokens\/([A-Za-z0-9.]{1,24})$/.exec(p);
   if (tm) {
     const sym = tm[1].toUpperCase();
-    if (!member && sym !== account.LIMITS.anon.example_token) return needAccount();
     const token = await db.prepare('SELECT * FROM tokens WHERE symbol = ?').bind(sym).first();
     const feed = await db.prepare('SELECT * FROM feeds WHERE ticker = ?').bind(sym).first();
     const key = token?.key ?? `hoodeth:${sym.toLowerCase()}`;
@@ -215,6 +236,7 @@ async function api(url, env, w = null) {
   if (sm) return seals.get(sm[1], env, json, anchor);
   if (p === '/v1/anchors') return anchor.list(env, json);
   if (p === '/v1/pq' || p === '/.well-known/auspex-pq.json') return seals.keys(env, json);
+  if (p === '/.well-known/auspex.json') return json(await ownAddresses(env), 200, 300);
   const fm = /^\/v1\/finders\/([0-9a-fA-F]{64})$/.exec(p);
   if (fm) return seals.finder(fm[1], env, json);
   const am = /^\/v1\/anchors\/(\d{1,9})$/.exec(p);
@@ -310,6 +332,12 @@ export default {
     const gated = url.pathname === '/mcp' || url.pathname === '/feed.xml' || url.pathname.startsWith('/v1');
     const w = gated ? await account.who(req, env, url).catch(() => null) : null;
     if (w?.invalid) return json({ error: 'invalid_api_key' }, 401, 0);
+    // Visitors without a key: a per-IP limit on reads (Workers rate limiting, no storage).
+    if (gated && !w && env.VISITOR_RL) {
+      const ip = req.headers.get('cf-connecting-ip') || 'unknown';
+      const { success } = await env.VISITOR_RL.limit({ key: ip }).catch(() => ({ success: true }));
+      if (!success) return json({ error: 'rate_limited', hint: `${account.LIMITS.anon.per_minute} requests a minute without a key. ${SIGN_IN}` }, 429, 0);
+    }
     if (w && !(await account.meter(env, w))) return json({ error: 'daily_limit', hint: `${account.LIMITS[w.tier].api_per_day} requests a day for this tier` }, 429, 0);
     if (url.pathname === '/mcp') {
       return mcp.serve(req, async (path) => {
@@ -342,8 +370,9 @@ export default {
         return json({ error: 'method_not_allowed' }, 405, 0);
       } catch { return json({ error: 'server_error' }, 500, 0); }
     }
-    if (url.pathname.startsWith('/v1') || url.pathname === '/.well-known/auspex-pq.json') {
+    if (url.pathname.startsWith('/v1') || url.pathname === '/.well-known/auspex-pq.json' || url.pathname === '/.well-known/auspex.json') {
       if (req.method === 'POST' && url.pathname === '/v1/seal') { try { return await seals.seal(req, env, json, w); } catch { return json({ error: 'server_error' }, 500, 0); } }
+      if (req.method !== 'POST' && (url.pathname === '/v1/seal' || url.pathname === '/v1/reveal')) return json({ error: 'method_not_allowed', hint: 'POST only. How sealing works: https://auspexagent.com/docs#seals' }, 405, 0);
       if (req.method === 'POST' && url.pathname === '/v1/reveal') { try { return await seals.reveal(req, env, json); } catch { return json({ error: 'server_error' }, 500, 0); } }
       if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);
       try {

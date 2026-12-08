@@ -28,6 +28,8 @@ async function anchor(n, expectRoot) {
   const { anchor: a, leaves } = await get(`/v1/anchors/${n}`);
   const r = root(leaves.map((l) => l.hash));
   ok(`anchor ${n}: root rebuilt from ${leaves.length} leaves`, r === a.root);
+  const signLeaves = leaves.filter((l) => l.type === 'sign');
+  if (signLeaves.length) ok(`anchor ${n}: ${signLeaves.length} sign leaves = sha256 of their AUSPEX-SIGN1 text`, signLeaves.every((l) => l.text.startsWith('AUSPEX-SIGN1\n') && sha(l.text) === l.hash));
   if (expectRoot) ok(`anchor ${n}: proof folds to this root`, expectRoot === a.root);
   ok(`anchor ${n}: statement names the root`, a.statement?.includes(`\nroot=${a.root}\n`));
   ok(`anchor ${n}: ML-DSA-65 signature`, ml_dsa65.verify(b(a.sig_ml), Buffer.from(a.statement), pkMl));
@@ -37,6 +39,7 @@ async function anchor(n, expectRoot) {
   if (a.tx_hash) {
     const r2 = await fetch('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionByHash', params: [a.tx_hash] }) }).then((x) => x.json());
     ok(`anchor ${n}: transaction input on Robinhood Chain equals the data`, r2.result?.input?.toLowerCase() === a.data);
+    if (a.contract) ok(`anchor ${n}: sent to the AuspexAnchors contract ${a.contract}`, r2.result?.to?.toLowerCase() === a.contract);
   } else console.log(`---- anchor ${n}: not on chain yet (${a.status}${a.note ? `, ${a.note}` : ''})`);
 }
 

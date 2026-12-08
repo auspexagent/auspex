@@ -79,6 +79,7 @@
   <h2 id="q-what">Every part, and the math <em>behind</em> it.</h2>
   <div class="q-table" role="table" aria-label="What each record is signed with">
     <div role="row" class="q-th"><span role="columnheader">Record</span><span role="columnheader">Signed or hashed with</span><span role="columnheader">Family</span></div>
+    <div role="row"><span role="cell">Every public sign</span><span role="cell">SHA-256 leaf, in the hourly anchor root</span><span role="cell"><span class="st st-true">hash</span></span></div>
     <div role="row"><span role="cell">Seal commit</span><span role="cell">SHA-256 of your find and a random salt</span><span role="cell"><span class="st st-true">hash</span></span></div>
     <div role="row"><span role="cell">Verdict at reveal</span><span role="cell">ML-DSA-65, FIPS 204</span><span role="cell"><span class="st st-true">lattice</span></span></div>
     <div role="row"><span role="cell">Anchor root</span><span role="cell">ML-DSA-65 + SLH-DSA-SHA2-128s, FIPS 204 + 205</span><span role="cell"><span class="st st-true">lattice + hash</span></span></div>
@@ -114,16 +115,28 @@
 <section class="q-sec" aria-labelledby="q-format">
   <p class="kicker">04 / Format</p>
   <h2 id="q-format">What goes <em>on chain</em>.</h2>
-  <p class="q-sub">Each anchor is a 0-value transaction from the anchor wallet to itself. Its data is 103 bytes:</p>
-  <pre class="q-pre"><span class="q-k">0x41555350455832</span>  "AUSPEX2"
-<span class="q-k">root</span>             sha256 Merkle root: seal commits, then sha256 of each signed verdict
+  <p class="q-sub">Each hour with new signs, seals or verdicts, the anchor wallet calls <code>anchor(id, root, sigs_hash, key_fp)</code> on the <a href="https://github.com/auspexagent/auspex/blob/main/contracts/AuspexAnchors.sol" rel="noopener" target="_blank">AuspexAnchors</a> contract, which emits one <code>Anchored</code> event. Anchor 1 predates the contract: a 0-value transaction to itself with the prefix <code>0x41555350455832</code> ("AUSPEX2").</p>
+  <pre class="q-pre"><span class="q-k">root</span>             sha256 Merkle root: seal commits, then signed verdicts, then signs
+                 (sign leaf = sha256 of its AUSPEX-SIGN1 text)
 <span class="q-k">sigs_hash</span>        sha256( ML-DSA-65 signature || SLH-DSA signature )
 <span class="q-k">key_fp</span>           sha256( ML-DSA-65 public key || SLH-DSA public key )</pre>
   <p class="q-sub">The full signatures and signed statements are public at <code>/v1/anchors/{id}</code> and <code>/v1/seals/{commit}</code>; the keys at <code>/.well-known/auspex-pq.json</code>. Statements are plain UTF-8 lines starting <code>AUSPEX-PQ1</code>, signed as-is.</p>
 </section>
 
+<section class="q-sec" aria-labelledby="q-src">
+  <p class="kicker">05 / Source</p>
+  <h2 id="q-src">Read the <em>code</em>.</h2>
+  <ul class="q-list q-src">
+    <li>Signing and statements: <a href="https://github.com/auspexagent/auspex/blob/main/worker/pq.js" rel="noopener" target="_blank">worker/pq.js</a></li>
+    <li>Merkle tree, leaves and the hourly transaction: <a href="https://github.com/auspexagent/auspex/blob/main/worker/anchor.js" rel="noopener" target="_blank">worker/anchor.js</a></li>
+    <li>On-chain log: <a href="https://github.com/auspexagent/auspex/blob/main/contracts/AuspexAnchors.sol" rel="noopener" target="_blank">contracts/AuspexAnchors.sol</a>, no owner, no funds</li>
+    <li>Offline checker: <a href="https://github.com/auspexagent/auspex/blob/main/scripts/verify-pq.mjs" rel="noopener" target="_blank">scripts/verify-pq.mjs</a>. Run <code>node scripts/verify-pq.mjs anchor 1</code></li>
+    <li>Addresses Auspex controls, with roles: <a href="/.well-known/auspex.json">/.well-known/auspex.json</a></li>
+  </ul>
+</section>
+
 <section class="q-sec" aria-labelledby="q-limits">
-  <p class="kicker">05 / Limits</p>
+  <p class="kicker">06 / Limits</p>
   <h2 id="q-limits">What this does <em>not</em> cover.</h2>
   <ul class="q-list">
     <li>Robinhood Chain wallets, the anchor transaction and every token on the chain still use ECDSA. That upgrade belongs to the chain.</li>

@@ -32,7 +32,19 @@ Every source except listings is read every 15 minutes. `/v1/leads` measures the 
 
 **Sealed signs.** Anyone can seal a find: the browser hashes it with a random salt and only the hash reaches Auspex. On reveal the agent checks one thing, whether the public record exists, and the earliest true seal for a record is marked first.
 
-**Post-quantum records.** Each verdict is signed with ML-DSA-65 (FIPS 204). Once an hour the new seals and verdicts go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205), and written to Robinhood Chain. Every signature can be checked without trusting this server.
+**Post-quantum records.** Each verdict is signed with ML-DSA-65 (FIPS 204). Each hour with new signs, seals or verdicts, they go into one Merkle root (every sign is a leaf: sha256 of its `AUSPEX-SIGN1` text), signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205), and logged on Robinhood Chain through the [`AuspexAnchors`](contracts/AuspexAnchors.sol) contract. Every signature can be checked without trusting this server.
+
+## Addresses Auspex controls
+
+All on Robinhood Chain (4663). The same list, live, is at [`/.well-known/auspex.json`](https://auspexagent.com/.well-known/auspex.json).
+
+| Role | Kind | Address |
+| --- | --- | --- |
+| Anchor signer | EOA, gas only | [`0x5CC4ad3b1DDF411313Ee59d9fDd87F570a6F531C`](https://robinhoodchain.blockscout.com/address/0x5CC4ad3b1DDF411313Ee59d9fDd87F570a6F531C) |
+| Anchor log | contract, no owner, no funds ([source](contracts/AuspexAnchors.sol)) | listed in `/.well-known/auspex.json` once deployed |
+| x402 payee | EOA, receives USDG for paid calls | [`0x9242641911A5a9c79BE5427d78258eDbfd4c9658`](https://robinhoodchain.blockscout.com/address/0x9242641911A5a9c79BE5427d78258eDbfd4c9658) |
+
+Auspex owns no token contract. The tokens, Chainlink proxies and trading contracts in its records belong to their issuers; Auspex only reads them.
 
 ## Where the post-quantum code is
 
@@ -40,7 +52,8 @@ Every source except listings is read every 15 minutes. `/v1/leads` measures the 
 | --- | --- |
 | [`worker/pq.js`](worker/pq.js) | Derives the ML-DSA-65 and SLH-DSA-SHA2-128s key pairs from `PQ_SEED`; `signMl` for verdicts, `signBoth` for anchors, `verifyFinder`; the `AUSPEX-PQ1` statement formats |
 | [`worker/seals.js`](worker/seals.js) | `signVerdict`: signs each reveal's verdict and stores the statement next to the signature |
-| [`worker/anchor.js`](worker/anchor.js) | Signs each hourly root with both schemes and writes root, `sigs_hash` and `key_fp` to Robinhood Chain |
+| [`worker/anchor.js`](worker/anchor.js) | Builds each hourly root from signs, seals and verdicts, signs it with both schemes and calls `anchor(id, root, sigs_hash, key_fp)` on Robinhood Chain |
+| [`contracts/AuspexAnchors.sol`](contracts/AuspexAnchors.sol) | The on-chain log: one `Anchored` event per anchor; no owner, no storage, no funds |
 | [`scripts/verify-pq.mjs`](scripts/verify-pq.mjs) | Checks all of it from the public API and the chain, sharing no code with the Worker |
 | [`test/pq.test.js`](test/pq.test.js) | Signs and verifies with a test seed, including tampered statements and wrong keys |
 
@@ -63,8 +76,8 @@ JSON at `https://auspexagent.com/v1`, free. Two extras are paid per call over x4
 
 | Level | Reads | Per day |
 | --- | --- | --- |
-| Visitor | The newest 5 signs, 60 minutes late; `/v1/tokens/CASHCAT`; coverage (`/v1/gaps`, `/v1/sky`); stats, status, seals, anchors, keys | no private questions, no watches |
-| Free account | Every endpoint, no delay | 5 private questions, 2,000 API requests, 3 watches |
+| Visitor (no key) | Signs from the last 30 days, any token, open pull requests, lead-time medians, coverage, stats, status, seals, anchors, keys | 60 requests a minute per IP; no private questions, no watches |
+| Free account | Full history, every proposal state, per-token lead times | 5 private questions, 2,000 API requests, 3 watches |
 | Holder (after $AUSPEX launches) | The same; balance read from Robinhood Chain | 25 / 20,000 / 10 (large holders 100 / 100,000 / 25) |
 
 An account is a wallet address. Sign in at [auspexagent.com/account](https://auspexagent.com/account) with one EIP-4361 signature (chain 4663; EIP-1271 wallets too): no gas, no email. The session is an HttpOnly cookie; API keys (`ak_…`, up to 3) are made there and sent as `Authorization: Bearer <key>` or `X-API-Key` (or `?key=` on GET, for clients that can only fetch a URL). Sessions and keys are stored as SHA-256 hashes only. Code: [`worker/account.js`](worker/account.js), tests in [`test/account.test.js`](test/account.test.js).
@@ -127,6 +140,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `worker/pq.js` | ML-DSA-65 and SLH-DSA keys from one seed, statement formats |
 | `worker/merkle.js` | The sha256 Merkle tree behind each anchor: roots, inclusion proofs, folding |
 | `public/` | The site: home, `/quantum`, `/private`, `/docs`; `vendor/pq.js` is the in-browser verifier, `vendor/swap.js` checks swap quotes, `vendor/offrouter/` is OffRouter's client |
+| `contracts/` | `AuspexAnchors.sol`, its standard JSON input and ABI for explorer verification |
 | `migrations/` | D1 schema and the seed built from public history |
 | `scripts/` | `verify-pq.mjs`, `verify-brief.mjs`, `x402-pay.mjs`, the two seed builders, and the two key scripts |
 | `test/` | `node --test` suites: the tree against a second implementation, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP, x402 payments with real EIP-3009 signatures |
@@ -149,7 +163,7 @@ Secrets, set with `wrangler secret put` (the scripts generate them in memory and
 
 ## Limits
 
-- Wallets, the anchor transaction and every token on Robinhood Chain use ECDSA, set by the chain. The post-quantum signatures cover Auspex's own records: seal commits, verdicts and anchor roots.
+- Wallets, the anchor transaction and every token on Robinhood Chain use ECDSA, set by the chain. The post-quantum signatures cover Auspex's own records: signs (as anchor leaves), seal commits, verdicts and anchor roots.
 - No quantum computer can break ECDSA today. This is preparation, not a response to an attack.
 - Contract and trading-contract signs come from chain state compared poll to poll (the free RPC serves no log ranges), so they give the block where a change was first seen, not the transaction.
 - Signs are public records only. Nothing here is financial advice.

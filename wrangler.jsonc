@@ -15,6 +15,8 @@
     { "binding": "DB", "database_name": "auspex", "database_id": "3927a74c-8f05-4918-821f-6d1d973c6eff", "migrations_dir": "migrations" }
   ],
   // Poll BitGo's registry and Chainlink's feed list every 15 minutes.
+  // Visitors without a key: 60 reads a minute per IP.
+  "ratelimits": [{ "name": "VISITOR_RL", "namespace_id": "4663", "simple": { "limit": 60, "period": 60 } }],
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true }
 }

@@ -1,0 +1,95 @@
+{
+ "compiler": "0.8.28+commit.7893614a.Emscripten.clang",
+ "input": {
+  "language": "Solidity",
+  "sources": {
+   "contracts/AuspexAnchors.sol": {
+    "content": "// SPDX-License-Identifier: AGPL-3.0-only\npragma solidity 0.8.28;\n\n/// @title AuspexAnchors\n/// @notice A public log of Auspex anchor roots. Each call emits one event; nothing is stored and nothing can be\n/// changed or removed later. There is no owner, no upgrade path and no funds: anyone may call it, and readers\n/// trust only the events whose `by` is the anchor signer published at https://auspexagent.com/v1/anchors.\n/// @dev `root` is a sha256 Merkle root over the anchored leaves (signs, seal commits, verdict hashes);\n/// `sigsHash` is sha256(ML-DSA-65 signature || SLH-DSA signature) over the root statement; `keyFp` is\n/// sha256(ML-DSA-65 public key || SLH-DSA public key). The leaves, statement and signatures are served at\n/// /v1/anchors/{id}, so anyone can rebuild the root and check both signatures against /v1/pq.\ncontract AuspexAnchors {\n    event Anchored(address indexed by, uint256 indexed id, bytes32 root, bytes32 sigsHash, bytes32 keyFp);\n\n    function anchor(uint256 id, bytes32 root, bytes32 sigsHash, bytes32 keyFp) external {\n        emit Anchored(msg.sender, id, root, sigsHash, keyFp);\n    }\n}\n"
+   }
+  },
+  "settings": {
+   "optimizer": {
+    "enabled": true,
+    "runs": 200
+   },
+   "evmVersion": "paris",
+   "outputSelection": {
+    "*": {
+     "*": [
+      "abi",
+      "evm.bytecode.object",
+      "evm.deployedBytecode.object"
+     ]
+    }
+   }
+  }
+ },
+ "abi": [
+  {
+   "anonymous": false,
+   "inputs": [
+    {
+     "indexed": true,
+     "internalType": "address",
+     "name": "by",
+     "type": "address"
+    },
+    {
+     "indexed": true,
+     "internalType": "uint256",
+     "name": "id",
+     "type": "uint256"
+    },
+    {
+     "indexed": false,
+     "internalType": "bytes32",
+     "name": "root",
+     "type": "bytes32"
+    },
+    {
+     "indexed": false,
+     "internalType": "bytes32",
+     "name": "sigsHash",
+     "type": "bytes32"
+    },
+    {
+     "indexed": false,
+     "internalType": "bytes32",
+     "name": "keyFp",
+     "type": "bytes32"
+    }
+   ],
+   "name": "Anchored",
+   "type": "event"
+  },
+  {
+   "inputs": [
+    {
+     "internalType": "uint256",
+     "name": "id",
+     "type": "uint256"
+    },
+    {
+     "internalType": "bytes32",
+     "name": "root",
+     "type": "bytes32"
+    },
+    {
+     "internalType": "bytes32",
+     "name": "sigsHash",
+     "type": "bytes32"
+    },
+    {
+     "internalType": "bytes32",
+     "name": "keyFp",
+     "type": "bytes32"
+    }
+   ],
+   "name": "anchor",
+   "outputs": [],
+   "stateMutability": "nonpayable",
+   "type": "function"
+  }
+ ],
+ "bytecode": "0x6080604052348015600f57600080fd5b5060f08061001e6000396000f3fe6080604052348015600f57600080fd5b506004361060285760003560e01c8063fa2c238014602d575b600080fd5b603c60383660046089565b603e565b005b6040805184815260208101849052908101829052849033907fa0763903468d0bbe5f7e1e1e9f4ff63c3482c5698e1a66e1867bb2547a411f2f9060600160405180910390a350505050565b60008060008060808587031215609e57600080fd5b505082359460208401359450604084013593606001359250905056fea2646970667358221220b0c6c1914bb3e504ea59ff4543b61d19db92a8b158c5daf8822e68ab0b5f15ff64736f6c634300081c0033"
+}
