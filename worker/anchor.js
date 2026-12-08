@@ -146,8 +146,14 @@ export async function proofOf(env, anchorId, index) {
 export const anchorOf = (env, seal) => proofOf(env, seal?.anchor_id, seal?.leaf_index);
 
 export async function list(env, json) {
-  const rows = (await env.DB.prepare(`SELECT ${PUBLIC_A} FROM anchors ORDER BY id DESC LIMIT 24`).all()).results;
+  const [rows, t, s] = await Promise.all([
+    env.DB.prepare(`SELECT ${PUBLIC_A} FROM anchors ORDER BY id DESC LIMIT 24`).all().then((r) => r.results),
+    env.DB.prepare("SELECT COUNT(*) AS anchors, COALESCE(SUM(seals_n), 0) AS seals, COALESCE(SUM(verdicts_n), 0) AS verdicts, COALESCE(SUM(signs_n), 0) AS signs FROM anchors WHERE status = 'confirmed'").first(),
+    env.DB.prepare("SELECT COUNT(*) AS revealed, SUM(status = 'true') AS true_n, SUM(first = 1) AS first_n, MIN(anchor_id) AS first_anchor FROM seals WHERE verdict_id IS NOT NULL").first(),
+  ]);
   return json({
+    // Totals over every confirmed anchor, so the latest anchor (which may hold signs only) is not read as the whole record.
+    totals: { anchors: t.anchors, seals: t.seals, verdicts: t.verdicts, signs: t.signs, revealed_seals: s.revealed, true_seals: s.true_n ?? 0, first_seals: s.first_n ?? 0, first_seal_anchor: s.first_anchor, seals_list: '/v1/seals' },
     signer: signer(env), chain: 4663, pq: pq.ready(env),
     data_format: `0x${TAG} ("AUSPEX2") + root + sha256(sig_ml || sig_slh) + sha256(pk_ml || pk_slh), 32 bytes each`,
     tree: 'sha256, sorted pairs, odd node moves up; leaves = seal commits, then sha256(verdict statement), then sha256(sign text, AUSPEX-SIGN1)',

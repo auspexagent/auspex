@@ -82,9 +82,13 @@ async function status() {
     $('#q-fp').innerHTML = `<code title="${esc(k.fingerprint)}">${esc(k.fingerprint.slice(0, 16))}…</code>`;
   } catch { $('#q-fp').textContent = 'keys not published yet'; }
   try {
-    const { signer, anchors } = await get('/v1/anchors');
+    const { signer, anchors, totals } = await get('/v1/anchors');
     const on = anchors.filter((a) => a.status === 'confirmed');
     $('#q-n').textContent = num(on.length);
+    if (totals) {
+      const fa = totals.first_seal_anchor ? anchors.find((a) => a.id === totals.first_seal_anchor) : null;
+      $('#q-sealed').innerHTML = `${num(totals.seals)} seal${totals.seals === 1 ? '' : 's'}, ${num(totals.verdicts)} signed verdict${totals.verdicts === 1 ? '' : 's'}${fa?.tx_hash ? ` · first in <a href="${TX}${esc(fa.tx_hash)}" rel="noopener" target="_blank">anchor ${num(fa.id)}</a>` : ''}`;
+    }
     $('#q-last').innerHTML = on[0] ? `block <a href="${TX}${esc(on[0].tx_hash)}" rel="noopener" target="_blank">${num(on[0].block)}</a> · ${esc(when(on[0].anchored_at))}` : 'none yet';
     $('#q-who').innerHTML = signer ? `from <a href="${ADDR}${esc(signer)}" rel="noopener" target="_blank">${esc(signer.slice(0, 8))}…${esc(signer.slice(-4))}</a>` : 'anchor wallet not set yet';
     const el = $('#q-anchors');

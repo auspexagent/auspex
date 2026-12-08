@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## 0.6.4 (2026-12-09)
+
+- `/v1/anchors` adds `totals` over every confirmed anchor (anchors, seals, verdicts, signs, revealed and first seals, and the anchor holding the first seal), so the latest anchor, which may hold signs only, is not read as the whole record. `/quantum` shows the seal count with a link to that anchor's transaction.
+
 ## 0.6.3 (2026-12-09)
 
 - Holder tiers are on. The signed-in wallet's $AUSPEX balance (`0x5f1637c4ad068f4ac79c20935f882f63bab9f85a`, read from Robinhood Chain, cached 10 minutes) sets the tier: 1,000,000 for Holder (25 private questions, 20,000 API requests a day, 10 webhook alerts), 10,000,000 for Large holder (100, 100,000, 25). Nothing is locked or moved. Set in `wrangler.jsonc` vars.
