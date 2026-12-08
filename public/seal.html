@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seal a sign · Auspex</title>
-<meta name="description" content="Seal a public sign the day you find it: only the hash reaches Auspex, anchored hourly on Robinhood Chain and signed with ML-DSA-65 and SLH-DSA.">
+<meta name="description" content="Seal a public sign the day you find it: only the hash reaches Auspex, anchored on Robinhood Chain within the hour and signed with ML-DSA-65 and SLH-DSA.">
 <link rel="canonical" href="https://auspexagent.com/seal">
 <meta property="og:title" content="Seal a sign · Auspex">
-<meta property="og:description" content="Seal a public sign the day you find it: only the hash reaches Auspex, anchored hourly on Robinhood Chain and signed with ML-DSA-65 and SLH-DSA.">
+<meta property="og:description" content="Seal a public sign the day you find it: only the hash reaches Auspex, anchored on Robinhood Chain within the hour and signed with ML-DSA-65 and SLH-DSA.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://auspexagent.com/seal">
 <meta property="og:image" content="https://auspexagent.com/assets/og-v3.jpg">
@@ -24,7 +24,7 @@
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
 <link rel="stylesheet" href="/styles.css?v=51">
-<script src="/app.js?v=46" defer></script>
+<script src="/app.js?v=47" defer></script>
 <script type="module" src="/scene.js?v=31"></script>
 <script type="module" src="/auth.js?v=3"></script>
 </head>
@@ -66,7 +66,7 @@
       <li><b>Keep the receipt.</b> It holds the sign and the salt. Without it, nobody can open the seal, Auspex included.</li>
       <li><b>Reveal when you choose.</b> The agent checks one thing: does the public record exist? The earliest true seal for a record is marked first.</li>
     </ol>
-    <p class="seal-note"><b>Quantum-sealed.</b> Seal hashes and Merkle roots are SHA-256. Each verdict is signed with ML-DSA-65 (FIPS 204). Every hour the new seals and verdicts go into one root, signed with ML-DSA-65 and SLH-DSA (FIPS 205), and that root goes on Robinhood Chain. Two signature families, so one broken scheme is not enough to fake a record. Your finder key is ML-DSA-65 too, made in your browser, and only it can open a seal made with it. <a href="/quantum">How it works</a></p>
+    <p class="seal-note"><b>Quantum-sealed.</b> Seal hashes and Merkle roots are SHA-256. Each verdict is signed with ML-DSA-65 (FIPS 204). Within the hour, new seals and verdicts go into one root, signed with ML-DSA-65 and SLH-DSA (FIPS 205), and that root goes on Robinhood Chain. Two signature families, so one broken scheme is not enough to fake a record. Your finder key is ML-DSA-65 too, made in your browser, and only it can open a seal made with it. <a href="/quantum">How it works</a></p>
     <p class="seal-note">The anchor transaction itself and $AUSPEX are still secured by Robinhood Chain's own keys, like every token there. Bounties in $AUSPEX start after launch; today a seal is a timestamped proof, nothing more. Every check runs in your browser: press verify.</p>
   </div>
 
