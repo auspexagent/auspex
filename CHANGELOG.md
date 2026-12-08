@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## 0.6.3 (2026-12-09)
+
+- Holder tiers are on. The signed-in wallet's $AUSPEX balance (`0x5f1637c4ad068f4ac79c20935f882f63bab9f85a`, read from Robinhood Chain, cached 10 minutes) sets the tier: 1,000,000 for Holder (25 private questions, 20,000 API requests a day, 10 webhook alerts), 10,000,000 for Large holder (100, 100,000, 25). Nothing is locked or moved. Set in `wrangler.jsonc` vars.
+
 ## 0.6.2 (2026-12-08)
 
 - Upstream reads (GitHub, the Chainlink feed list, Robinhood Chain RPC) go through `worker/net.js`: a timeout per try, and retries with exponential backoff and jitter on network errors, timeouts, 429 and 5xx, honouring Retry-After. Webhook posts and transactions are not retried. Tests in `test/net.test.js`.
