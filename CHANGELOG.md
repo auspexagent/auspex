@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## 0.6.1 (2026-12-08)
+
+- Sign in opens a wallet picker: wallets installed in the browser are found through EIP-6963 and marked Installed; MetaMask, Rabby, OKX and Rainbow are always listed, with a download link when missing, and on a phone MetaMask and OKX open this page in their own app browser. On phones the picker is a bottom sheet. Wallet icons in `public/assets/wallets/` come from RainbowKit (MIT).
+
 ## 0.6.0 (2026-12-08)
 
 - Every public sign is now anchored. Each hour with new signs, seals or verdicts, they go into one sha256 Merkle root; a sign's leaf is sha256 of its `AUSPEX-SIGN1` text, served with the anchor at `/v1/anchors/{id}`. The root is signed with ML-DSA-65 and SLH-DSA-SHA2-128s as before, and the statement gains a `signs=` line (older anchors keep their statement).
