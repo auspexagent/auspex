@@ -7,8 +7,25 @@ const when = (iso) => (iso ? `${dtf.format(new Date(iso))} UTC` : 'never');
 const num = (n) => Number(n).toLocaleString('en-US');
 const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract' };
 
+// Reads retry on a timeout, a network error or a 408/425/429/5xx, with backoff and jitter; writes never retry.
+const RETRY_ON = new Set([408, 425, 429, 500, 502, 503, 504]);
+async function fetchRetry(url, init = {}, { tries = 3, timeout = 10000, read = !init.method || init.method === 'GET' } = {}) {
+  for (let i = 0; ; i++) {
+    const last = !read || i >= tries - 1;
+    try {
+      const r = await fetch(url, read ? { ...init, signal: AbortSignal.timeout(timeout) } : init);
+      if (last || !RETRY_ON.has(r.status)) return r;
+      const wait = Number(r.headers.get('retry-after'));
+      await new Promise((ok) => setTimeout(ok, wait > 0 ? Math.min(wait * 1000, 5000) : Math.min(250 * 2 ** i, 4000) + Math.random() * 200));
+    } catch (err) {
+      if (last) throw err;
+      await new Promise((ok) => setTimeout(ok, Math.min(250 * 2 ** i, 4000) + Math.random() * 200));
+    }
+  }
+}
+
 async function call(path, init = {}) {
-  const r = await fetch(path, { cache: 'no-store', ...init, headers: { 'content-type': 'application/json', ...(init.headers || {}) } });
+  const r = await fetchRetry(path, { cache: 'no-store', ...init, headers: { 'content-type': 'application/json', ...(init.headers || {}) } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.hint || j.error || `HTTP ${r.status}`), { status: r.status });
   return j;

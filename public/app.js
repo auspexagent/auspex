@@ -18,9 +18,26 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 // Without the sign-in flag, account-only endpoints would answer 401 anyway; skip the request and show the lock.
 const ACCOUNT_ONLY = /^\/v1\/proposals\?state=(?!open)|^\/v1\/leads$/;
 const maybeIn = () => /(?:^|; )auspex_in=1/.test(document.cookie);
+// Reads retry on a timeout, a network error or a 408/425/429/5xx, with backoff and jitter; writes never retry.
+const RETRY_ON = new Set([408, 425, 429, 500, 502, 503, 504]);
+async function fetchRetry(url, init = {}, { tries = 3, timeout = 10000, read = !init.method || init.method === 'GET' } = {}) {
+  for (let i = 0; ; i++) {
+    const last = !read || i >= tries - 1;
+    try {
+      const r = await fetch(url, read ? { ...init, signal: AbortSignal.timeout(timeout) } : init);
+      if (last || !RETRY_ON.has(r.status)) return r;
+      const wait = Number(r.headers.get('retry-after'));
+      await new Promise((ok) => setTimeout(ok, wait > 0 ? Math.min(wait * 1000, 5000) : Math.min(250 * 2 ** i, 4000) + Math.random() * 200));
+    } catch (err) {
+      if (last) throw err;
+      await new Promise((ok) => setTimeout(ok, Math.min(250 * 2 ** i, 4000) + Math.random() * 200));
+    }
+  }
+}
+
 async function get(path) {
   if (!maybeIn() && ACCOUNT_ONLY.test(path)) throw Object.assign(new Error('account_required'), { status: 401 });
-  const r = await fetch(path, { headers: { accept: 'application/json' } });
+  const r = await fetchRetry(path, { headers: { accept: 'application/json' } });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(body.error || `HTTP ${r.status}`); e.status = r.status; throw e; }
   return body;
@@ -264,7 +281,7 @@ async function verifyAnchor(id) {
     ['Key fingerprint matches /v1/pq', a.key_fp === k.fingerprint && (await shaB(cat2(pkMl, pkSlh))) === k.fingerprint],
   ];
   if (a.tx_hash) {
-    const r = await fetch('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionByHash', params: [a.tx_hash] }) }).then((x) => x.json()).catch(() => null);
+    const r = await fetchRetry('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionByHash', params: [a.tx_hash] }) }, { read: true }).then((x) => x.json()).catch(() => null);
     out.push(['Same data in the Robinhood Chain transaction', r ? r.result?.input?.toLowerCase() === a.data : null]);
   } else out.push(['Not on Robinhood Chain yet', null]);
   return out;

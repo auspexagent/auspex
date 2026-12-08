@@ -2,6 +2,11 @@
 
 Dates are UTC.
 
+## 0.6.9 (2026-12-09)
+
+- Browser reads retry: `app.js`, `quantum.js`, `private.js` and `account.js` retry GET requests and Robinhood Chain RPC reads on a timeout, a network error or 408/425/429/5xx, with exponential backoff, jitter and `Retry-After`, the same rule as `worker/net.js`. Writes (seal, reveal, swap orders, sign-in) never retry and keep no timeout.
+- README lists every test file; CONTRIBUTING says how changes land.
+
 ## 0.6.8 (2026-12-09)
 
 - Seal reward on: 1,000,000 $AUSPEX (the Holder tier) for the first true seal of a record from a signed-in account, from a pool of 10,000,000 (ten rewards), at most 5 a UTC week. A merge call must be sealed at least an hour before the merge (`lead_s`, migration `0014_seal_lead.sql`); a registry seal must name a commit Auspex had not recorded yet. `/v1/seals/leaders` shows `pool` and `pool_left`.

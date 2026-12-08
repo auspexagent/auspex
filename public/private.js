@@ -12,7 +12,24 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const say = (el, html, err = false) => { el.classList.toggle('err', err); el.innerHTML = html; };
-const getJSON = async (u, init) => { const r = await fetch(u, init); const b = await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error(b?.error?.message || b?.error || `HTTP ${r.status}`), { status: r.status, body: b }); return b; };
+// Reads retry on a timeout, a network error or a 408/425/429/5xx, with backoff and jitter; writes never retry.
+const RETRY_ON = new Set([408, 425, 429, 500, 502, 503, 504]);
+async function fetchRetry(url, init = {}, { tries = 3, timeout = 10000, read = !init.method || init.method === 'GET' } = {}) {
+  for (let i = 0; ; i++) {
+    const last = !read || i >= tries - 1;
+    try {
+      const r = await fetch(url, read ? { ...init, signal: AbortSignal.timeout(timeout) } : init);
+      if (last || !RETRY_ON.has(r.status)) return r;
+      const wait = Number(r.headers.get('retry-after'));
+      await new Promise((ok) => setTimeout(ok, wait > 0 ? Math.min(wait * 1000, 5000) : Math.min(250 * 2 ** i, 4000) + Math.random() * 200));
+    } catch (err) {
+      if (last) throw err;
+      await new Promise((ok) => setTimeout(ok, Math.min(250 * 2 ** i, 4000) + Math.random() * 200));
+    }
+  }
+}
+
+const getJSON = async (u, init) => { const r = await fetchRetry(u, init); const b = await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error(b?.error?.message || b?.error || `HTTP ${r.status}`), { status: r.status, body: b }); return b; };
 
 // ---------- Ask ----------
 

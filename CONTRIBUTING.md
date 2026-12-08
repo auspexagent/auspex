@@ -20,6 +20,10 @@ Signing locally needs `PQ_SEED` in `.dev.vars` (any 64-character hex test value;
 - The Merkle rules (sorted pairs, odd node moves up) stay the same in `worker/merkle.js`, `scripts/verify-pq.mjs` and `public/quantum.js`.
 - No secrets, keys or wallet files in commits.
 
+## How changes land
+
+The maintainers work in a private workspace and push through the `auspex-bot` GitHub App, so the history shows one author. A change is pushed only after `npm test` passes; CI runs the same tests again on every push. Each release is listed in [CHANGELOG.md](CHANGELOG.md). Pull requests from anyone go through the same checks.
+
 ## Reporting a wrong sign
 
 Open an issue with the "Wrong or missing sign" template and the public link that shows the record. Security problems go through [SECURITY.md](SECURITY.md), not issues.
