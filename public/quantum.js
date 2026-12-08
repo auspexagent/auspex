@@ -91,7 +91,8 @@ async function status() {
     el.innerHTML = anchors.length ? anchors.map((a) => {
       const st = a.status === 'confirmed' ? `<a class="st st-true" href="${TX}${esc(a.tx_hash)}" rel="noopener" target="_blank">on chain</a>` : `<span class="st">${esc(a.status === 'sent' ? 'sent' : 'not sent')}</span>`;
       const why = a.status === 'confirmed' ? `block ${num(a.block)}` : esc(a.note || 'waiting for the next run');
-      const n = `${num(a.seals_n ?? a.count)} seal${(a.seals_n ?? a.count) === 1 ? '' : 's'}, ${num(a.verdicts_n ?? 0)} verdict${a.verdicts_n === 1 ? '' : 's'}`;
+      const pl = (k, w) => `${num(k)} ${w}${k === 1 ? '' : 's'}`;
+      const n = [a.signs_n ? pl(a.signs_n, 'sign') : '', (a.seals_n ?? a.count) ? pl(a.seals_n ?? a.count, 'seal') : '', a.verdicts_n ? pl(a.verdicts_n, 'verdict') : ''].filter(Boolean).join(', ') || pl(a.count, 'leaf');
       const vb = a.sigs_hash ? ` <span class="st st-q">ML-DSA + SLH-DSA</span> <button type="button" class="link-btn" data-verify="anchor" data-id="${esc(a.id)}">verify</button>` : '';
       return `<li><span>${esc(when(a.created_at))}</span><code title="${esc(a.root)}">${esc(a.root.slice(0, 12))}…</code><span>${st}</span><span class="what">${n} · ${why}${vb}</span></li>`;
     }).join('') : '<li class="state">No anchor yet.</li>';
