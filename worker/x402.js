@@ -137,7 +137,7 @@ export async function paid(req, env, url, name, build, fetcher = fetch) {
 export function index(env) {
   return {
     x402Version: 2,
-    note: 'The free API at /v1 stays free. Paid resources add one-call briefs signed with ML-DSA-65 and bulk export.',
+    note: 'The /v1 API is free: visitors get a delayed window, a free account (wallet sign-in at https://auspexagent.com/account) gets every record. These paid resources need no account: one-call briefs signed with ML-DSA-65 and bulk export, paid per call.',
     facilitator: FACILITATOR,
     resources: [
       { path: '/x402/brief/{symbol}', method: 'GET', price_usd: PRICES.brief.usd, description: PRICES.brief.description, accepts: [requirements('brief', env)] },

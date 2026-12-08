@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /v1/me
+Disallow: /v1/auth/
+
+Sitemap: https://auspexagent.com/sitemap.xml

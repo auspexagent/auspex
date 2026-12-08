@@ -297,16 +297,16 @@ async function anchors() {
 }
 
 /* Newest confirmed anchor, under the hero film: real block and key fingerprint, links to /quantum. */
+// The small line above the hero title: how many sources were read in the last poll, and when.
 async function sealLine() {
   const el = $('#seal-line');
   if (!el) return;
   try {
-    const r = await fetch('/v1/anchors');
-    const d = await r.json();
-    const list = (Array.isArray(d) ? d : d.anchors ?? []).filter((x) => x.status === 'confirmed');
-    if (!list.length) return;
-    const a = list.reduce((m, x) => (x.id > m.id ? x : m));
-    el.textContent = `anchor ${a.id} · block ${Number(a.block).toLocaleString('en-US')} · ML-DSA-65 + SLH-DSA · key ${a.key_fp.slice(0, 8)}…`;
+    const st = await get('/v1/status');
+    const ok = st.sources.filter((x) => x.ok);
+    const last = ok.map((x) => x.ok_at).sort().at(-1);
+    el.textContent = `${ok.length} of ${st.sources.length} sources live${last ? ` · read ${ago(last)}` : ''}`;
+    el.title = 'Each public source Auspex reads, and when it was last read. Opens the raw status.';
     el.hidden = false;
   } catch {}
 }

@@ -2,6 +2,16 @@
 
 Dates are UTC.
 
+## 0.5.2 (2026-12-08)
+
+- API keys also work as `?key=` on GET (`/v1/*`, `/feed.xml`) for clients that can only fetch a URL. Use a separate key for each such client, since the URL can end up in its logs.
+- Hero: the line above the title shows how many sources are live and when they were last read; the subtitle names quantum-sealed seals and private questions.
+- Phones: a menu button opens the full navigation as a panel; Sign in shows at every width.
+- No text under 12px; feed proof links and token buttons are at least 24px tall on phones.
+- The star background is a plain 2D canvas with the same camera; three.js is gone from the site.
+- `sitemap.xml`, `robots.txt`, `llms.txt` and `/.well-known/security.txt`.
+- `/x402` describes the account rules for `/v1`.
+
 ## 0.5.1 (2026-12-08)
 
 - Coverage (`/v1/gaps`, `/v1/sky`, MCP `coverage_gaps`) is open to visitors again.

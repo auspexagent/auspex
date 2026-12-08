@@ -1,50 +1,37 @@
-// One fixed WebGL layer behind the page: a 3D starfield drifting slowly toward the viewer.
-// The hero film (video) sits above it with screen blending, so its black background lets the stars through.
-import * as THREE from './vendor/three.module.min.js';
-
+// One fixed canvas behind the page: a starfield drifting slowly toward the viewer. Plain 2D canvas with the
+// same camera as before (35° field of view, eye at z = 8), so it needs no WebGL library.
+// The hero film sits above it with screen blending, so its black background lets the stars through.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const holder = document.getElementById('scene');
-const bus = (window.auspex = window.auspex || {});
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d', { alpha: true });
 
-let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
-} catch {
-  document.documentElement.classList.add('no-gl');
-}
-
-if (renderer) {
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
-  holder.append(renderer.domElement);
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 200);
-  camera.position.set(0, 0, 8);
-
+if (holder && ctx) {
+  holder.append(canvas);
   const N = 1400;
-  const pos = new Float32Array(N * 6);
-  const star = new Float32Array(N * 3);
-  const col = new Float32Array(N * 6);
+  const EYE = 8, NEAR = 0.1, FAR = -90;
+  const TAN = Math.tan((35 / 2) * Math.PI / 180);
+  const xs = new Float32Array(N), ys = new Float32Array(N), zs = new Float32Array(N);
+  const tint = new Array(N);
+  const place = (i, z) => { xs[i] = (Math.random() - 0.5) * 70; ys[i] = (Math.random() - 0.5) * 44; zs[i] = z; };
   for (let i = 0; i < N; i++) {
-    star[i * 3] = (Math.random() - 0.5) * 70;
-    star[i * 3 + 1] = (Math.random() - 0.5) * 44;
-    star[i * 3 + 2] = -90 + Math.random() * 96;
-    const ice = Math.random() < 0.12;
+    place(i, FAR + Math.random() * 96);
     const b = 0.35 + Math.random() * 0.65;
-    for (let k = 0; k < 2; k++) {
-      col[i * 6 + k * 3] = ice ? 0.56 * b : 0.93 * b;
-      col[i * 6 + k * 3 + 1] = ice ? 0.9 * b : 0.9 * b;
-      col[i * 6 + k * 3 + 2] = ice ? 1.0 * b : 0.86 * b;
-    }
+    // Most stars are bone white, about one in eight is ice blue, as in the old field.
+    tint[i] = Math.random() < 0.12 ? `rgba(142,230,255,${(0.6 * b).toFixed(2)})` : `rgba(236,231,220,${(0.6 * b).toFixed(2)})`;
   }
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  sg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const stars = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }));
-  scene.add(stars);
-  const pg = new THREE.BufferGeometry();
-  pg.setAttribute('position', new THREE.BufferAttribute(star, 3));
-  scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xece7dc, size: 0.05, transparent: true, opacity: 0.6 })));
+
+  let w = 0, h = 0, dpr = 1, f = 0;
+  function size() {
+    dpr = Math.min(devicePixelRatio || 1, 1.75);
+    w = innerWidth; h = innerHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    canvas.style.width = '100%'; canvas.style.height = '100%';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    f = (h / 2) / TAN;
+  }
+  size();
+  addEventListener('resize', size);
 
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   addEventListener('pointermove', (e) => {
@@ -52,48 +39,32 @@ if (renderer) {
     mouse.ty = (e.clientY / innerHeight) * 2 - 1;
   }, { passive: true });
 
-  let lastY = scrollY, vel = 0, warp = 0;
-  addEventListener('scroll', () => { const y = scrollY; vel += y - lastY; lastY = y; }, { passive: true });
-
-  function size() {
-    renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-  }
-  size();
-  addEventListener('resize', size);
-
   let last = 0;
   function tick(t) {
     requestAnimationFrame(tick);
     if (document.hidden) { last = t; return; }
     const dt = last ? Math.min(t - last, 50) : 16;
     last = t;
-
-    // Calm field: a slow drift, no warp on scroll.
-    vel = 0;
-
     mouse.x += (mouse.tx - mouse.x) * 0.06;
     mouse.y += (mouse.ty - mouse.y) * 0.06;
-    camera.position.x = mouse.x * 0.12;
-    camera.position.y = -mouse.y * 0.08;
-    camera.lookAt(0, 0, 0);
+    const cx = mouse.x * 0.12, cy = -mouse.y * 0.08;
+    const speed = reduced ? 0 : 0.004;
 
-    const speed = (reduced ? 0 : 0.004) + warp * 0.05;
-    const len = 0.02 + warp * 2.4;
+    ctx.clearRect(0, 0, w, h);
     for (let i = 0; i < N; i++) {
-      let z = star[i * 3 + 2] + speed * dt;
-      if (z > 7.5) { z = -90; star[i * 3] = (Math.random() - 0.5) * 70; star[i * 3 + 1] = (Math.random() - 0.5) * 44; }
-      star[i * 3 + 2] = z;
-      const x = star[i * 3], y = star[i * 3 + 1];
-      pos[i * 6] = x; pos[i * 6 + 1] = y; pos[i * 6 + 2] = z;
-      pos[i * 6 + 3] = x; pos[i * 6 + 4] = y; pos[i * 6 + 5] = z - len;
+      let z = zs[i] + speed * dt;
+      if (z > 7.5) { place(i, FAR); z = FAR; }
+      zs[i] = z;
+      const d = EYE - z;
+      if (d < NEAR) continue;
+      const sx = w / 2 + (xs[i] - cx) * f / d;
+      const sy = h / 2 - (ys[i] - cy) * f / d;
+      if (sx < -4 || sy < -4 || sx > w + 4 || sy > h + 4) continue;
+      // Same size rule as a 0.05-unit point with perspective: 0.05 × (h / 2) / depth, in CSS pixels.
+      const s = Math.max(0.6, 0.05 * (h / 2) / d);
+      ctx.fillStyle = tint[i];
+      ctx.fillRect(sx - s / 2, sy - s / 2, s, s);
     }
-    sg.attributes.position.needsUpdate = true;
-    pg.attributes.position.needsUpdate = true;
-    stars.material.opacity = 0.12;
-
-    renderer.render(scene, camera);
   }
   requestAnimationFrame(tick);
   requestAnimationFrame(() => document.documentElement.classList.add('gl-ready'));

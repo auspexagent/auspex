@@ -1,0 +1,5 @@
+Contact: https://github.com/auspexagent/auspex/security/advisories/new
+Policy: https://github.com/auspexagent/auspex/blob/main/SECURITY.md
+Canonical: https://auspexagent.com/.well-known/security.txt
+Preferred-Languages: en
+Expires: 2027-12-08T00:00:00.000Z

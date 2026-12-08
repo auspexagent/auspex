@@ -77,10 +77,12 @@ export async function tierOf(env, acct) {
  * Who is calling: a session cookie (same-origin only for writes) or an API key
  * (Authorization: Bearer ak_..., X-API-Key, or ?key= for feed readers). Returns null for anonymous.
  */
+// Keys go in a header. ?key= is accepted on GET for clients that can only fetch a URL (feed readers, agents
+// whose fetch tool sends no headers); it ends up in their logs, so give such a client its own key.
 export async function who(req, env, url) {
   const db = env.DB;
   const auth = req.headers.get('authorization') ?? '';
-  const key = (/^Bearer\s+(ak_[0-9a-f]{40})$/.exec(auth)?.[1]) ?? req.headers.get('x-api-key') ?? (url.pathname === '/feed.xml' ? url.searchParams.get('key') : null);
+  const key = (/^Bearer\s+(ak_[0-9a-f]{40})$/.exec(auth)?.[1]) ?? req.headers.get('x-api-key') ?? (req.method === 'GET' && (url.pathname === '/feed.xml' || url.pathname.startsWith('/v1/')) ? url.searchParams.get('key') : null);
   if (key && /^ak_[0-9a-f]{40}$/.test(key)) {
     const row = await db.prepare('SELECT k.id key_id, a.* FROM api_keys k JOIN accounts a ON a.id = k.account_id WHERE k.hash = ? AND k.revoked = 0').bind(await sha(key)).first();
     if (!row) return { invalid: true };

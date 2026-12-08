@@ -736,19 +736,22 @@ code, pre { font-family: var(--f-mono); }
 .foot-ico { display: inline-flex; align-items: center; gap: .5rem; }
 .foot-ico svg { flex: none; opacity: .85; }
 
-.nav-docs { display: none; }
+/* Phones and small tablets: a menu button opens the main navigation as a full panel under the header. */
+.nav-m, .menu-btn { display: none; }
 @media (max-width: 980px) {
-  .top-in { flex-wrap: wrap; row-gap: 0; }
-  .nav { display: flex; order: 3; width: calc(100% + 2 * var(--pad)); margin: 0 calc(-1 * var(--pad)); padding: .1rem var(--pad) .45rem; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line-2); }
-  .nav::-webkit-scrollbar { display: none; }
-  .nav a { white-space: nowrap; flex: none; }
-  .nav-docs { display: inline-block; }
-  .qpage .nav { display: flex; }
+  .menu-btn { display: inline-flex; flex-direction: column; justify-content: center; gap: 5px; width: 2.4rem; height: 2.4rem; padding: 0 .6rem; background: none; border: 1px solid var(--line); border-radius: 8px; color: var(--bone); cursor: pointer; }
+  .menu-btn span { display: block; height: 1.5px; background: currentColor; transition: transform .2s ease; }
+  .menu-btn[aria-expanded="true"] span:first-child { transform: translateY(3.25px) rotate(45deg); }
+  .menu-btn[aria-expanded="true"] span:last-child { transform: translateY(-3.25px) rotate(-45deg); }
+  .top .nav, .qpage .top .nav { display: none; }
+  .top.menu-open .nav { display: flex; flex-direction: column; gap: 0; position: fixed; left: 0; right: 0; top: var(--top-h, 3.7rem); bottom: 0; z-index: 40; padding: 1rem var(--pad) 2rem; background: rgb(8, 8, 10); overflow-y: auto; font-size: 1.15rem; }
+  .top.menu-open .nav a { padding: .9rem 0; border-radius: 0; border-bottom: 1px solid var(--line-2); color: var(--bone); background: none; }
+  .top.menu-open .nav-m { display: block; }
   .top-r .top-link { display: none; }
+  body.menu-lock { overflow: hidden; }
 }
-@media (max-width: 380px) { .top-r .btn-sm { display: inline-flex; } .top-r a.top-x[href*="github"] { display: none; } }
-html { scroll-padding-top: 6.5rem; }
-@media (min-width: 981px) { html { scroll-padding-top: 4.5rem; } }
+@media (max-width: 420px) { .top-r a.top-x[href*="github"] { display: none; } }
+.top-r .btn-sm { display: inline-flex; }
 
 .q-pre, .d-out { overflow-x: auto; max-width: 100%; }
 .d-body, .d-sec, .d-end, .d-try { min-width: 0; }
@@ -762,3 +765,13 @@ html { scroll-padding-top: 6.5rem; }
    film blend with the stars and the page colour instead of with an empty layer. */
 .scene { z-index: -1; }
 main { z-index: auto; }
+.top.menu-open { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(8, 8, 10); }
+
+/* Nothing under 12px. */
+.label, .stats dt, .seal-line, .kicker, .tier-p, .d-toc-h, .acct-use dt { font-size: max(.75rem, 12px); }
+/* Feed proof links and token buttons: at least a 24px tall target on phones. */
+@media (max-width: 640px) { .f-proof, .f-sym { display: inline-flex; align-items: center; min-height: 24px; padding-block: 0; } }
+/* Accessibility floor: no text under 12px, whatever an older, more specific rule says. */
+.feed-th span, .card .on, .card .sub, .cat th, .cat td, .foot-col > p, .d-facts dt, .q-live dt, .d-m, .d-params code, .q-table [role="cell"] code, .q-th span, .q-pre code, .st, .d-toc-h, .d-end code { font-size: max(.75rem, 12px) !important; }
+main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; } .d-price, .what .link-btn { font-size: max(.75rem, 12px) !important; }
+.seal-l, .seal-l span, .seal-l small, .seal-kinds small, .seal-kinds legend, .seal-tabs button, .ledger-head p, .ledger-list, .acct-dim { font-size: max(.75rem, 12px) !important; }

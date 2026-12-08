@@ -67,7 +67,7 @@ JSON at `https://auspexagent.com/v1`, free. Two extras are paid per call over x4
 | Free account | Every endpoint, no delay | 5 private questions, 2,000 API requests, 3 watches |
 | Holder (after $AUSPEX launches) | The same; balance read from Robinhood Chain | 25 / 20,000 / 10 (large holders 100 / 100,000 / 25) |
 
-An account is a wallet address. Sign in at [auspexagent.com/account](https://auspexagent.com/account) with one EIP-4361 signature (chain 4663; EIP-1271 wallets too): no gas, no email. The session is an HttpOnly cookie; API keys (`ak_…`, up to 3) are made there and sent as `Authorization: Bearer <key>` or `X-API-Key`. Sessions and keys are stored as SHA-256 hashes only. Code: [`worker/account.js`](worker/account.js), tests in [`test/account.test.js`](test/account.test.js).
+An account is a wallet address. Sign in at [auspexagent.com/account](https://auspexagent.com/account) with one EIP-4361 signature (chain 4663; EIP-1271 wallets too): no gas, no email. The session is an HttpOnly cookie; API keys (`ak_…`, up to 3) are made there and sent as `Authorization: Bearer <key>` or `X-API-Key` (or `?key=` on GET, for clients that can only fetch a URL). Sessions and keys are stored as SHA-256 hashes only. Code: [`worker/account.js`](worker/account.js), tests in [`test/account.test.js`](test/account.test.js).
 
 | Endpoint | What |
 | --- | --- |

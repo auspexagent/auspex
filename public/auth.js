@@ -76,3 +76,20 @@ function alertless(text) {
 }
 
 load();
+
+// Phone menu: the button opens the main navigation as a panel under the header.
+const menuBtn = document.getElementById('menu-btn');
+if (menuBtn) {
+  const top = menuBtn.closest('.top');
+  const set = (open) => {
+    top.classList.toggle('menu-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+    document.body.classList.toggle('menu-lock', open);
+    if (open) top.style.setProperty('--top-h', `${top.getBoundingClientRect().bottom}px`);
+  };
+  menuBtn.addEventListener('click', () => set(!top.classList.contains('menu-open')));
+  document.getElementById('main-nav')?.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && top.classList.contains('menu-open')) { set(false); menuBtn.focus(); } });
+  matchMedia('(min-width: 981px)').addEventListener('change', (m) => { if (m.matches) set(false); });
+}

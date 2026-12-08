@@ -63,3 +63,15 @@ test('anonymous visitors get a delayed, short window and no private asks', () =>
   assert.equal(LIMITS.anon.ask_per_day, 0);
   assert.ok(LIMITS.free.ask_per_day > 0 && LIMITS.holder.ask_per_day > LIMITS.free.ask_per_day);
 });
+
+test('an API key in ?key= works on GET only', async () => {
+  const { who } = await import('../worker/account.js');
+  const seen = [];
+  const env = { DB: { prepare: () => ({ bind: (h) => ({ first: async () => { seen.push(h); return null; } }) }) } };
+  const k = 'ak_' + 'a'.repeat(40);
+  const get = new Request(`https://auspexagent.com/v1/signs?key=${k}`);
+  assert.deepEqual(await who(get, env, new URL(get.url)), { invalid: true });
+  const post = new Request(`https://auspexagent.com/v1/watch?key=${k}`, { method: 'POST' });
+  assert.equal(await who(post, env, new URL(post.url)), null);
+  assert.equal(seen.length, 1);
+});
