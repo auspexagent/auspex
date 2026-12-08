@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=60">
+<link rel="stylesheet" href="/styles.css?v=61">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=6"></script>
 </head>
@@ -295,7 +295,7 @@
   <p class="q-sub">A seal proves you had a find at a given time without showing it. Only a hash reaches Auspex. When you reveal, the agent checks one thing: does the public record exist? The earliest true seal for a record is marked <code>first</code>.</p>
 
   <ol class="d-steps">
-    <li><b>Write the body.</b> A JSON string: <code>{"v":1,"kind":"registry","url":"…","note":"…"}</code>. <code>kind</code> is <code>registry</code>, <code>wallet</code>, <code>oracle</code> or <code>other</code>. The body is at most 2,000 characters.</li>
+    <li><b>Write the body.</b> A JSON string: <code>{"v":1,"kind":"registry","url":"…","note":"…"}</code>. <code>kind</code> is <code>registry</code>, <code>merge</code>, <code>wallet</code>, <code>oracle</code> or <code>other</code>. A <code>merge</code> call takes an open BitGoJS pull request link and says it will merge: it is <code>true</code> only if the pull request changes the Robinhood Chain token list and merges after the seal, <code>false</code> if it closes unmerged or merged before the seal, and <code>review</code> while it is open. The body is at most 2,000 characters.</li>
     <li><b>Pick a salt.</b> 32 random bytes as 64 hex characters. Keep it: without it nobody can open the seal, Auspex included.</li>
     <li><b>Hash.</b> <code>commit = sha256(body + ":" + salt)</code>, as hex.</li>
   </ol>
@@ -319,7 +319,7 @@ const commit = [...new Uint8Array(buf)].map((b) =&gt; b.toString(16).padStart(2,
       <div role="row"><span role="cell"><code>oracle</code></span><span role="cell">a Chainlink feed proxy address</span><span role="cell">it is in Chainlink's Robinhood Chain feed list</span></div>
       <div role="row"><span role="cell"><code>other</code></span><span role="cell">any http(s) link</span><span role="cell">a person checks it; stays <code>review</code> until then</span></div>
     </div>
-    <p><code>status</code> is <code>sealed</code> before reveal, then <code>true</code>, <code>false</code> or <code>review</code>. <code>review</code> means a source did not answer; the agent checks again every 15 minutes. <code>new_to_auspex</code> is 1 when Auspex had not recorded that link yet.</p>
+    <p><code>status</code> is <code>sealed</code> before reveal, then <code>true</code>, <code>false</code> or <code>review</code>. <code>review</code> means a source did not answer, or a merge call is still open; the agent checks again every 15 minutes. <code>new_to_auspex</code> is 1 when Auspex had not recorded that link yet.</p>
   </article>
 
   <article class="d-end" id="finder">

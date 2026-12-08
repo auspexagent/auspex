@@ -5,7 +5,7 @@ import { fetchRetry } from './net.js';
 
 const REPO = 'BitGo/BitGoJS';
 const PATH = 'modules/statics/src/coins/hoodethTokens.ts';
-const KINDS = ['registry', 'wallet', 'oracle', 'other'];
+const KINDS = ['registry', 'merge', 'wallet', 'oracle', 'other'];
 const HEX64 = /^[0-9a-f]{64}$/;
 
 const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
@@ -50,6 +50,11 @@ export function proofOf(kind, url) {
     if (!m) return { err: 'A registry sign needs a github.com/BitGo/BitGoJS commit or pull request link.' };
     return { type: m[1].toLowerCase(), id: m[2].toLowerCase() };
   }
+  if (kind === 'merge') {
+    const m = /github\.com\/BitGo\/BitGoJS\/pull\/(\d+)/i.exec(url);
+    if (!m) return { err: 'A merge call needs a github.com/BitGo/BitGoJS pull request link.' };
+    return { type: 'pull', id: m[1] };
+  }
   if (kind === 'wallet') {
     const m = /0x[0-9a-fA-F]{64}/.exec(url);
     if (!m) return { err: 'A wallet sign needs a Robinhood Chain transaction hash (0x + 64 hex).' };
@@ -64,8 +69,30 @@ export function proofOf(kind, url) {
   catch { return { err: 'Not a valid http(s) link.' }; }
 }
 
-async function check(kind, proof, env) {
+// A merge call says: this open pull request will be merged into the registry. It is true only if the pull request
+// changes the Robinhood Chain token list and was merged after the seal. While it is open the seal stays in review,
+// and the cron checks it again every 15 minutes.
+export function judgeMerge(pr, files, sealedAt) {
+  const ref = `merge:${pr.number}`;
+  if (!files.some((f) => f.filename === PATH)) return { status: 'false', ref, detail: 'This pull request does not change the Robinhood Chain token list.' };
+  if (pr.merged_at) {
+    if (Date.parse(pr.merged_at) <= Date.parse(sealedAt)) return { status: 'false', ref, detail: `Sealed after the merge (${pr.merged_at.slice(0, 16).replace('T', ' ')} UTC).` };
+    const h = (Date.parse(pr.merged_at) - Date.parse(sealedAt)) / 3600e3;
+    return { status: 'true', ref, detail: `Merged ${pr.merged_at.slice(0, 16).replace('T', ' ')} UTC, ${h < 48 ? `${Math.round(h * 10) / 10} h` : `${Math.round(h / 24)} days`} after the seal.` };
+  }
+  if (pr.state === 'closed') return { status: 'false', ref, detail: 'Closed without merging.' };
+  return { status: 'review', ref, detail: 'Still open. Checked again every 15 minutes until it is merged or closed.' };
+}
+
+async function check(kind, proof, env, sealedAt) {
   const gh = { 'User-Agent': 'auspex-verifier', Accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}) };
+  if (kind === 'merge') {
+    const base = `https://api.github.com/repos/${REPO}/pulls/${proof.id}`;
+    const [p, f] = await Promise.all([fetchRetry(base, { headers: gh }), fetchRetry(`${base}/files?per_page=100`, { headers: gh })].map((x) => x.catch(() => ({ ok: false, status: 0 }))));
+    if (p.status === 404) return { status: 'false', ref: `merge:${proof.id}`, detail: 'No such pull request in BitGo/BitGoJS.' };
+    if (!p.ok || !f.ok) return { status: 'review', ref: `merge:${proof.id}`, detail: `GitHub answered ${p.ok ? f.status : p.status}; will be checked again.` };
+    return judgeMerge(await p.json(), await f.json(), sealedAt);
+  }
   if (kind === 'registry') {
     const api = proof.type === 'commit'
       ? `https://api.github.com/repos/${REPO}/commits/${proof.id}`
@@ -133,7 +160,7 @@ export async function reveal(req, env, json) {
   const url = String(p.url || '').slice(0, 400);
   const proof = proofOf(kind, url);
   const now = new Date().toISOString();
-  let v = proof.err ? { status: 'false', ref: null, detail: proof.err } : await check(kind, proof, env).catch(() => ({ status: 'review', detail: 'Check failed; will be retried.' }));
+  let v = proof.err ? { status: 'false', ref: null, detail: proof.err } : await check(kind, proof, env, row.sealed_at).catch(() => ({ status: 'review', detail: 'Check failed; will be retried.' }));
   const ref = v.ref ?? null;
 
   let first = 0, fresh = 0;
@@ -203,7 +230,7 @@ export async function recheck(env) {
     const p = JSON.parse(row.body);
     const proof = proofOf(row.kind, String(p.url || ''));
     if (proof.err) continue;
-    const v = await check(row.kind, proof, env).catch(() => null);
+    const v = await check(row.kind, proof, env, row.sealed_at).catch(() => null);
     if (!v || v.status === 'review') continue;
     let first = 0;
     if (v.status === 'true') {

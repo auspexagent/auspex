@@ -819,3 +819,10 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 .p-live-sub { margin: .4rem 0 .6rem; color: var(--dim); font-size: .86rem; }
 .p-live .ledger-list li { grid-template-columns: minmax(7rem, auto) auto 1fr; }
 @media (max-width: 640px) { .p-live .ledger-list li { grid-template-columns: 1fr; } }
+.seal-kinds label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.calls { margin: 0 0 1rem; padding: .85rem 1.1rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel, rgba(14,14,18,.78)); font-size: .95rem; }
+.calls p { margin: 0; }
+.calls ul { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.calls li { display: grid; grid-template-columns: auto 1fr auto auto; gap: .9rem; align-items: center; font: .86rem var(--f-mono); }
+.calls .dim { color: var(--dim); }
+@media (max-width: 640px) { .calls li { grid-template-columns: auto 1fr; } .calls li .btn { grid-column: 1 / -1; justify-self: start; } }

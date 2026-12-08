@@ -2,6 +2,12 @@
 
 Dates are UTC.
 
+## 0.6.6 (2026-12-09)
+
+- New seal kind `merge`: a call that an open BitGoJS pull request will merge. True only if the pull request changes the Robinhood Chain token list and merges after the seal; false if it closes unmerged or merged first; `review` while open, re-checked every 15 minutes by the cron.
+- The home page lists open BitGo pull requests with a "Seal your call" link that opens `/seal` filled in.
+- True seals get a card: a 1200 × 675 PNG drawn in the browser from `/v1/seals/{commit}` (verdict, first, sealed time, anchor). Nothing is uploaded.
+
 ## 0.6.5 (2026-12-09)
 
 - `/private` runs step 1 of the private ask for every visitor, signed in or not: on page load it fetches each model's attestation from OffRouter with a fresh random nonce and checks the Intel TDX quote and key binding in the browser (gemma-4-31b, locksley-27b, gpt-oss-120b), with a "Check again" button and the served counter from `/v1/ask`. Nothing is sent to a model.

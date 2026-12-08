@@ -92,8 +92,17 @@ function sealUI() {
   tabs.seal.addEventListener('click', () => show('seal'));
   tabs.reveal.addEventListener('click', () => { show('reveal'); kept(); });
 
-  const holders = { registry: 'https://github.com/BitGo/BitGoJS/commit/…', wallet: '0x… transaction hash on Robinhood Chain', oracle: '0x… Chainlink feed proxy address', other: 'https://…' };
+  const holders = { merge: 'https://github.com/BitGo/BitGoJS/pull/…', registry: 'https://github.com/BitGo/BitGoJS/commit/…', wallet: '0x… transaction hash on Robinhood Chain', oracle: '0x… Chainlink feed proxy address', other: 'https://…' };
   panes.seal.addEventListener('change', (e) => { if (e.target.name === 'kind') $('#seal-url').placeholder = holders[e.target.value]; });
+  // Links from the home page arrive as /seal?kind=merge&url=…&note=…
+  const qs = new URLSearchParams(location.search);
+  if (holders[qs.get('kind')]) {
+    const radio = panes.seal.querySelector(`input[name="kind"][value="${qs.get('kind')}"]`);
+    radio.checked = true;
+    $('#seal-url').placeholder = holders[qs.get('kind')];
+    if (/^https:\/\/github\.com\/BitGo\/BitGoJS\//.test(qs.get('url') || '')) $('#seal-url').value = qs.get('url');
+    if (qs.get('note')) $('#seal-note').value = qs.get('note').slice(0, 280);
+  }
 
   finderLine();
   $('#finder-save').addEventListener('click', () => { const k = finderKeys()[0]; if (k) saveFile(k, `auspex-finder-key-${k.fp.slice(0, 8)}.json`); });
@@ -173,11 +182,21 @@ function sealUI() {
       const j = await r.json().catch(() => ({}));
       const sl = j.seal;
       if (!sl) throw new Error(j.hint || j.error || `HTTP ${r.status}`);
-      rout.innerHTML = `Verdict <span class="st st-${esc(sl.status)}">${esc(SL[sl.status] || sl.status)}</span>${sl.first ? '<span class="st st-first">first</span>' : ''}${sl.verdict_id ? '<span class="st st-q">ML-DSA signed</span>' : ''}<br>${esc(sl.detail || '')}<br>Sealed ${esc(when(sl.sealed_at))}, revealed ${esc(when(sl.revealed_at))}.${j.error === 'already_revealed' ? '<br>This seal was already open.' : ''}`;
+      if (sl.status === 'true') cards.set(sl.commit_hash, sl);
+      rout.innerHTML = `Verdict <span class="st st-${esc(sl.status)}">${esc(SL[sl.status] || sl.status)}</span>${sl.first ? '<span class="st st-first">first</span>' : ''}${sl.verdict_id ? '<span class="st st-q">ML-DSA signed</span>' : ''}<br>${esc(sl.detail || '')}<br>Sealed ${esc(when(sl.sealed_at))}, revealed ${esc(when(sl.revealed_at))}.${j.error === 'already_revealed' ? '<br>This seal was already open.' : ''}${sl.status === 'true' ? `<br><button type="button" class="link-btn" data-card="${esc(sl.commit_hash)}">Download your card</button>` : ''}`;
       ledger();
     } catch (err) {
       rout.innerHTML = `<span class="err">Not revealed: ${esc(err.message)}</span>`;
     }
+  });
+
+  // Card buttons on true seals: a PNG drawn in this browser.
+  $('#seal').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-card]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    try { await sealCard(b.dataset.card); } catch (err) { b.textContent = `Card failed: ${err.message}`; }
+    b.disabled = false;
   });
 
   // Verify buttons in the ledger and the anchor list: every check runs in this browser.
@@ -268,12 +287,58 @@ async function ledger() {
         what = `<span>${esc(b.kind || sl.kind)} · ${link}${b.note ? ` · ${esc(b.note)}` : ''}</span>`;
       }
       const fin = sl.finder ? `<span class="st st-q" title="${esc(sl.finder)}">${esc(qid(sl.finder))}</span>` : '';
-      const vb = sl.verdict_id || sl.anchor_id ? ` <button type="button" class="link-btn" data-verify="seal" data-id="${esc(sl.commit_hash)}">verify</button>` : '';
+      const vb = (sl.verdict_id || sl.anchor_id ? ` <button type="button" class="link-btn" data-verify="seal" data-id="${esc(sl.commit_hash)}">verify</button>` : '')
+        + (sl.status === 'true' ? ` <button type="button" class="link-btn" data-card="${esc(sl.commit_hash)}">card</button>` : '');
+      if (sl.status === 'true') cards.set(sl.commit_hash, sl);
       return `<li><span>${esc(when(sl.sealed_at))}</span><code title="${esc(sl.commit_hash)}">${esc(sl.commit_hash.slice(0, 12))}…</code><span><span class="st st-${esc(sl.status)}">${esc(SL[sl.status] || sl.status)}</span>${sl.first ? '<span class="st st-first">first</span>' : ''}${fin}</span><span class="what">${what} ${anchorChip(sl.anchor_status, sl.anchor_tx)}${vb}</span></li>`;
     }).join('');
   } catch {
     el.innerHTML = '<li class="state">The ledger did not load. Try again in a moment.</li>';
   }
+}
+
+/* ---------- Seal card ---------- */
+// A 1200 × 675 PNG for a true seal, drawn on a canvas from the public record. Nothing is uploaded.
+const cards = new Map();
+const KLABEL = { registry: 'Registry sign', merge: 'Merge call', wallet: 'Wallet sign', oracle: 'Oracle sign', other: 'Public sign' };
+const cardDay = (iso) => { const d = new Date(iso); return `${d.getUTCDate()} ${d.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; };
+
+async function sealCard(c) {
+  const j = await get(`/v1/seals/${c}`);
+  const sl = j.seal;
+  if (sl.status !== 'true') throw new Error('only true seals get a card');
+  let b = {}; try { b = JSON.parse(sl.body); } catch {}
+  await Promise.all(['600 64px Newsreader', 'italic 500 64px Newsreader', '500 22px "IBM Plex Mono"', '400 26px Geist'].map((f) => document.fonts.load(f).catch(() => {})));
+  const W = 1200, H = 675, cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const x = cv.getContext('2d');
+  x.fillStyle = '#08080a'; x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(1000, 80, 0, 1000, 80, 700); g.addColorStop(0, 'rgba(142,230,255,.16)'); g.addColorStop(1, 'rgba(142,230,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#26262c'; x.lineWidth = 2; x.strokeRect(28, 28, W - 56, H - 56);
+  const mono = (s, px, col, X, Y) => { x.font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`; x.fillStyle = col; x.fillText(s, X, Y); };
+  mono('AUSPEX', 22, '#ece7dc', 72, 92);
+  mono(`${KLABEL[sl.kind] || 'Sign'} · seal ${c.slice(0, 10)}…`, 20, '#a09a8f', 72, 128);
+  // Verdict chips
+  let cx = 72;
+  for (const [t, col] of [['TRUE', '#8ee6ff'], ...(sl.first ? [['FIRST', '#ece7dc']] : []), ...(j.verdict ? [['ML-DSA-65 SIGNED', '#a09a8f']] : [])]) {
+    x.font = '500 20px "IBM Plex Mono", monospace';
+    const w = x.measureText(t).width + 36;
+    x.strokeStyle = col; x.lineWidth = 1.5; x.beginPath(); x.roundRect(cx, 168, w, 40, 20); x.stroke();
+    x.fillStyle = col; x.fillText(t, cx + 18, 195); cx += w + 14;
+  }
+  // Headline
+  const lead = sl.kind === 'merge' ? /, (.+?) after the seal/.exec(sl.detail || '')?.[1] : null;
+  const head = sl.kind === 'merge' ? (lead ? `Called it ${lead} early.` : 'Called the merge.') : sl.first ? 'Sealed it first.' : 'Sealed and proven.';
+  x.fillStyle = '#ece7dc'; x.font = '600 76px Newsreader, Georgia, serif'; x.fillText(head, 72, 320);
+  const what = sl.kind === 'merge' || sl.kind === 'registry' ? `BitGoJS ${String(sl.ref || '').replace(/^merge:/, 'pull request #').replace(/^pull:/, 'pull request #').replace(/^commit:(.{8}).*/, 'commit $1')}` : String(sl.ref || '').slice(0, 60);
+  x.font = '400 30px Geist, system-ui, sans-serif'; x.fillStyle = '#ece7dc'; x.fillText(what, 72, 380);
+  if (b.note) { x.fillStyle = '#a09a8f'; x.font = 'italic 500 28px Newsreader, Georgia, serif'; x.fillText(`“${b.note.slice(0, 70)}${b.note.length > 70 ? '…' : ''}”`, 72, 426); }
+  // Facts
+  const rows = [["Sealed", cardDay(sl.sealed_at)], ['Verdict', (sl.detail || '').slice(0, 64)], ['Anchor', j.verdict?.anchor ? `#${j.verdict.anchor.id} on Robinhood Chain` : j.anchor ? `#${j.anchor.id} on Robinhood Chain` : 'next anchor, within the hour']];
+  rows.forEach(([k, v], i) => { mono(k.toUpperCase(), 18, '#a09a8f', 72, 500 + i * 40); x.font = '400 24px Geist, system-ui, sans-serif'; x.fillStyle = '#ece7dc'; x.fillText(v, 220, 500 + i * 40); });
+  mono('Verify it yourself: auspexagent.com/seal', 18, '#a09a8f', 72, 632);
+  const a = Object.assign(document.createElement('a'), { href: cv.toDataURL('image/png'), download: `auspex-seal-${c.slice(0, 10)}.png` });
+  a.click();
 }
 
 async function anchors() {
@@ -457,6 +522,23 @@ function feed() {
   $('#feed-more').addEventListener('click', () => loadFeed(false));
   $('#feed').addEventListener('click', (e) => { const b = e.target.closest('[data-sym]'); if (b) lookup(b.dataset.sym, true); });
   loadFeed(true);
+}
+
+/* ---------- Open pull requests: call the merge ---------- */
+async function calls() {
+  const el = $('#calls');
+  try {
+    const { proposals } = await get('/v1/proposals?state=open');
+    el.hidden = false;
+    if (!proposals.length) {
+      el.innerHTML = '<p><b>Call the next merge.</b> No BitGo pull request for a Robinhood Chain token is open right now. When one opens it shows here within 15 minutes, and you can seal that it will merge before it does. <a href="/seal?kind=merge">How a merge call works</a></p>';
+      return;
+    }
+    el.innerHTML = `<p><b>Open now: call the merge.</b> Seal that a pull request will merge before it does. True only if it merges after your seal.</p><ul>${proposals.slice(0, 6).map((p) => {
+      const href = `/seal?${new URLSearchParams({ kind: 'merge', url: p.url, note: `${p.symbols.join(', ')} merges into BitGo's Robinhood Chain list` })}`;
+      return `<li><a href="${esc(p.url)}" rel="noopener" target="_blank">#${esc(p.pr)}</a><span>${esc(p.symbols.join(', '))}</span><span class="dim">opened ${esc(when(p.created_at))}</span><a class="btn btn-line btn-sm" href="${esc(href)}">Seal your call</a></li>`;
+    }).join('')}</ul>`;
+  } catch { el.hidden = true; }
 }
 
 /* ---------- Lookup ---------- */
@@ -647,6 +729,7 @@ if (has('#film-v')) film();
 if (has('#hero-find')) heroFind();
 if (has('#orbit-stage')) orbit();
 if (has('#feed')) feed();
+if (has('#calls')) calls();
 if (has('#lookup-form')) { lookupUI(); lookup('CASHCAT', false); }
 if (has('#lead-pairs')) leadUI();
 if (has('#gap-a')) gaps();
