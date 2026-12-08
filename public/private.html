@@ -23,8 +23,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=59">
-<script src="/private.js?v=9" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=60">
+<script src="/private.js?v=10" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=6"></script>
 </head>
@@ -78,6 +78,12 @@
         <li><b>Forward ciphertext.</b> Auspex adds its OffRouter key and passes the sealed request on. Auspex's server and OffRouter's gateway hold no key that opens it.</li>
         <li><b>Read the answer.</b> It comes back encrypted to a key made for this one question, with a receipt signed inside the enclave. If gemma-4-31b is down, the page tries Locksley, in OffRouter's own enclave, then gpt-oss-120b, checking each enclave the same way before sending anything to it.</li>
       </ol>
+      <div class="p-live" id="enclave-live" aria-live="polite">
+        <div class="ledger-head"><h3>Enclave check, live</h3><button type="button" class="link-btn" id="enclave-again">Check again</button></div>
+        <p class="p-live-sub">Step 1 runs here now, no sign-in: this page fetches each model's hardware report with a fresh random nonce and checks it in your browser.</p>
+        <ol class="ledger-list" id="enclave-list"><li class="state">Checking the enclaves…</li></ol>
+        <p class="p-live-sub" id="enclave-served"></p>
+      </div>
     </div>
     <form class="seal-box seal-pane" id="ask-form" novalidate>
       <label class="seal-l" for="ask-q">Your question</label>

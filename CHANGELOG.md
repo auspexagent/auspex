@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## 0.6.5 (2026-12-09)
+
+- `/private` runs step 1 of the private ask for every visitor, signed in or not: on page load it fetches each model's attestation from OffRouter with a fresh random nonce and checks the Intel TDX quote and key binding in the browser (gemma-4-31b, locksley-27b, gpt-oss-120b), with a "Check again" button and the served counter from `/v1/ask`. Nothing is sent to a model.
+
 ## 0.6.4 (2026-12-09)
 
 - `/v1/anchors` adds `totals` over every confirmed anchor (anchors, seals, verdicts, signs, revealed and first seals, and the anchor holding the first seal), so the latest anchor, which may hold signs only, is not read as the whole record. `/quantum` shows the seal count with a link to that anchor's transaction.

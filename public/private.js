@@ -124,6 +124,41 @@ async function ask(e) {
   }
 }
 
+// Step 1 for everyone, signed in or not: fetch each model's attestation with a fresh nonce and verify it here.
+async function enclaveCheck() {
+  const list = $('#enclave-list');
+  const again = $('#enclave-again');
+  if (!list) return;
+  again.disabled = true;
+  list.innerHTML = '<li class="state">Checking the enclaves…</li>';
+  try {
+    const [info, verify] = await Promise.all([getJSON('/v1/ask', { cache: 'no-store' }), import('/vendor/offrouter/verify.js?v=5eb9a164')]);
+    const models = info.models?.length ? info.models : [{ id: info.model, e2ee: info.e2ee }];
+    const rows = await Promise.all(models.map(async (m) => {
+      const nonce = verify.freshNonce();
+      const v3 = m.e2ee.version === '3';
+      try {
+        const report = await getJSON(`${OR}/v1/private/attestation?model=${encodeURIComponent(m.id)}&nonce=${nonce}`);
+        const v = v3 ? await verify.attestedHybridKey(report, nonce) : await verify.attestedKeys(report, nonce);
+        return { m, v3, nonce, v };
+      } catch (err) { return { m, v3, nonce, v: { ok: false, why: err.message || String(err) } }; }
+    }));
+    list.innerHTML = rows.map(({ m, v3, nonce, v }) => {
+      const st = v.ok ? '<span class="st st-true">verified</span>' : '<span class="st st-false">not verified</span>';
+      const what = v.ok
+        ? `Intel TDX quote checked, ${v3 ? 'X-Wing key (ML-KEM-768 + X25519)' : 'model key'} bound to nonce <code>${esc(nonce.slice(0, 10))}…</code>${v.commit ? ` · gateway code <a href="https://github.com/Dstack-TEE/private-ai-gateway/commit/${esc(v.commit)}" target="_blank" rel="noopener">${esc(v.commit.slice(0, 8))}</a>` : ''}`
+        : `${esc(v.why)}. Nothing would be sent to it; the page moves to the next model.`;
+      return `<li><span>${esc(m.id)}</span><span>${st}</span><span class="what">${what}</span></li>`;
+    }).join('');
+    const s = info.served;
+    $('#enclave-served').innerHTML = s ? `Served so far: ${s.answered} questions answered, ${s.encrypted} of them encrypted end to end${s.last_at ? `, last at ${esc(s.last_at.slice(0, 16).replace('T', ' '))} UTC` : ''}. Counts only; Auspex never holds the text. <a href="/v1/ask">/v1/ask</a>` : '';
+  } catch (err) {
+    list.innerHTML = `<li class="state err">The check could not run: ${esc(err.message || err)}.</li>`;
+  } finally { again.disabled = false; }
+}
+$('#enclave-again')?.addEventListener('click', enclaveCheck);
+enclaveCheck();
+
 // ---------- Wallet ----------
 
 let account = null;

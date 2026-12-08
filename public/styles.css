@@ -813,3 +813,9 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 .ca-chip svg { flex: none; }
 .ca-chip .ca-ok:empty { display: none; }
 .ca-chip .ca-ok { color: var(--ice); }
+.p-live { margin-top: 1.4rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--r); background: rgba(14,14,17,.6); }
+.p-live .ledger-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.p-live h3 { font-size: 1rem; }
+.p-live-sub { margin: .4rem 0 .6rem; color: var(--dim); font-size: .86rem; }
+.p-live .ledger-list li { grid-template-columns: minmax(7rem, auto) auto 1fr; }
+@media (max-width: 640px) { .p-live .ledger-list li { grid-template-columns: 1fr; } }
