@@ -15,7 +15,7 @@
 <meta name="twitter:image" content="https://auspexagent.com/assets/og-v3.jpg">
 <meta name="theme-color" content="#08080a">
 <meta property="og:title" content="Quantum-sealed signs · Auspex">
-<meta property="og:description" content="Seals, verdicts and hourly anchors signed with ML-DSA-65 + SLH-DSA, rooted on Robinhood Chain. Check every signature in your browser.">
+<meta property="og:description" content="Seals, verdicts and anchor roots signed with ML-DSA-65 + SLH-DSA, rooted on Robinhood Chain. Check every signature in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="icon" href="/favicon.ico?v=4" sizes="32x32">
@@ -24,7 +24,7 @@
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
 <link rel="stylesheet" href="/styles.css?v=51">
-<script src="/quantum.js?v=30" type="module"></script>
+<script src="/quantum.js?v=31" type="module"></script>
 <script type="module" src="/scene.js?v=31"></script>
 <script type="module" src="/auth.js?v=3"></script>
 </head>
@@ -77,7 +77,7 @@
     <div role="row" class="q-th"><span role="columnheader">Record</span><span role="columnheader">Signed or hashed with</span><span role="columnheader">Family</span></div>
     <div role="row"><span role="cell">Seal commit</span><span role="cell">SHA-256 of your find and a random salt</span><span role="cell"><span class="st st-true">hash</span></span></div>
     <div role="row"><span role="cell">Verdict at reveal</span><span role="cell">ML-DSA-65, FIPS 204</span><span role="cell"><span class="st st-true">lattice</span></span></div>
-    <div role="row"><span role="cell">Hourly anchor root</span><span role="cell">ML-DSA-65 + SLH-DSA-SHA2-128s, FIPS 204 + 205</span><span role="cell"><span class="st st-true">lattice + hash</span></span></div>
+    <div role="row"><span role="cell">Anchor root</span><span role="cell">ML-DSA-65 + SLH-DSA-SHA2-128s, FIPS 204 + 205</span><span role="cell"><span class="st st-true">lattice + hash</span></span></div>
     <div role="row"><span role="cell">Finder key (optional)</span><span role="cell">ML-DSA-65, made in your browser</span><span role="cell"><span class="st st-true">lattice</span></span></div>
     <div role="row" class="q-no"><span role="cell">Anchor transaction, wallets, tokens</span><span role="cell">ECDSA secp256k1, set by Robinhood Chain</span><span role="cell"><span class="st st-false">not post-quantum</span></span></div>
   </div>
@@ -90,7 +90,7 @@
   </div>
   <div class="q-cols">
     <article><p class="q-fam">Lattice</p><h3>ML-DSA-65</h3><p>Fast, 3,309-byte signatures. Signs every verdict the moment it is revealed, and every anchor.</p></article>
-    <article><p class="q-fam">Hashes only</p><h3>SLH-DSA-SHA2-128s</h3><p>Rests on SHA-256 alone. Slow to sign, so it runs once an hour on each anchor root.</p></article>
+    <article><p class="q-fam">Hashes only</p><h3>SLH-DSA-SHA2-128s</h3><p>Rests on SHA-256 alone. Slow to sign, so it runs only on anchor roots, at most once an hour.</p></article>
     <p class="q-note">Two different foundations is the point of a hybrid: if one family ever falls, the other still holds the record. Neither scheme is a promise that nothing can break.</p>
   </div>
 </section>

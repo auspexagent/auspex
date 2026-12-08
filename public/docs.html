@@ -336,7 +336,7 @@ commit=&lt;commit&gt;</code></pre>
 <section class="d-sec" id="pq" aria-labelledby="h-pq">
   <p class="kicker">08 / Post-quantum</p>
   <h2 id="h-pq">Check every <em>signature.</em></h2>
-  <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Once an hour the new seal commits and verdict hashes go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and written to Robinhood Chain. <a href="/quantum">How it works</a></p>
+  <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Within the hour, new seal commits and verdict hashes go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and written to Robinhood Chain. An hour with nothing new adds no anchor. <a href="/quantum">How it works</a></p>
 
   <article class="d-end" id="get-pq">
     <h3><span class="d-m">GET</span> <code>/v1/pq</code> · <code>/.well-known/auspex-pq.json</code></h3>

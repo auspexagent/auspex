@@ -21,7 +21,7 @@ export const TOOLS = [
   tool('open_proposals', 'Open pull requests to BitGo that would add Robinhood Chain tokens to its custody registry.',
     { state: { type: 'string', enum: ['open', 'merged', 'closed', 'all'], description: 'Default open' } }, [], (a) => `/v1/proposals?state=${a.state ?? 'open'}`),
   tool('source_status', 'When each public source was last read, and the last error if any.', {}, [], () => '/v1/status'),
-  tool('anchors', 'Hourly post-quantum anchors: Merkle roots signed with ML-DSA-65 and SLH-DSA and written to Robinhood Chain.', {}, [], () => '/v1/anchors'),
+  tool('anchors', 'Post-quantum anchors: new seals and verdicts go into a Merkle root within the hour, signed with ML-DSA-65 and SLH-DSA and written to Robinhood Chain. An hour with nothing new adds no anchor.', {}, [], () => '/v1/anchors'),
 ];
 
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });

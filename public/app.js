@@ -242,9 +242,9 @@ async function verifySeal(c) {
     out.push(['Verdict hash = sha256(signed statement)', (await sha(v.statement)) === v.hash]);
     out.push(['Statement matches this seal (commit, status, body)', v.statement.includes(`commit=${j.seal.commit_hash}\n`) && v.statement.includes(`\nstatus=${j.seal.status}\n`) && v.statement.includes(`body_sha256=${await sha(j.seal.body)}\n`)]);
     out.push(['Auspex ML-DSA-65 signature on the verdict', ml_dsa65.verify(u8(v.sig_ml), utf8(v.statement), u8(k.ml_dsa_65.public_key))]);
-    out.push(v.anchor ? [`Verdict is in anchor ${v.anchor.id}`, (await fold(v.hash, v.anchor.proof)) === v.anchor.root] : ['Verdict waits for the next hourly anchor', null]);
+    out.push(v.anchor ? [`Verdict is in anchor ${v.anchor.id}`, (await fold(v.hash, v.anchor.proof)) === v.anchor.root] : ['Verdict waits for the next anchor, within the hour', null]);
   }
-  out.push(j.anchor ? [`Seal hash is in anchor ${j.anchor.id}`, (await fold(j.seal.commit_hash, j.anchor.proof)) === j.anchor.root] : ['Seal waits for the next hourly anchor', null]);
+  out.push(j.anchor ? [`Seal hash is in anchor ${j.anchor.id}`, (await fold(j.seal.commit_hash, j.anchor.proof)) === j.anchor.root] : ['Seal waits for the next anchor, within the hour', null]);
   if (j.finder) {
     const f = await get(j.finder.key);
     out.push([`Finder ${qid(j.finder.fp)} named inside the sealed body`, JSON.parse(j.seal.body).finder === j.finder.fp && (await shaB(u8(f.finder.pk))) === j.finder.fp]);
