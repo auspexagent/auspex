@@ -16,7 +16,7 @@ export const TOOLS = [
   tool('lead_times', 'Measured time between signs (pull request opened, merged, Chainlink feed, app listing) for one token or as medians over all tokens.',
     { symbol: str('Optional ticker; without it only the summary per pair is returned') }, [],
     (a) => (a.symbol ? `/v1/leads?symbol=${encodeURIComponent(String(a.symbol).toUpperCase())}` : '/v1/leads?view=summary')),
-  tool('coverage_gaps', 'Registry stock tokens without a Chainlink feed, and feeds without a registry entry, with the time the sources were read.',
+  tool('coverage_gaps', 'Registry stock tokens without a Chainlink feed, feeds without a registry entry, and app-listed tokens marked by whether the custody registry has them, with the time the sources were read.',
     {}, [], () => '/v1/gaps?view=summary'),
   tool('open_proposals', 'Open pull requests to BitGo that would add Robinhood Chain tokens to its custody registry.',
     { state: { type: 'string', enum: ['open', 'merged', 'closed', 'all'], description: 'Default open' } }, [], (a) => `/v1/proposals?state=${a.state ?? 'open'}`),

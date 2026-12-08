@@ -64,6 +64,20 @@ async function gapData(db) {
   };
 }
 
+// Tokens with an app-listing sign, each marked by whether BitGo's custody registry has it, plus how many registry
+// tokens have no listing sign yet.
+export async function listingGaps(db) {
+  const [listed, unlisted] = await Promise.all([
+    db.prepare(`SELECT COALESCE(t.symbol, NULLIF(s.ticker, ''), UPPER(SUBSTR(s.token_key, 9))) AS symbol, MIN(s.at) AS listed_at,
+        EXISTS (SELECT 1 FROM signs r WHERE r.kind = 'registry' AND r.token_key = s.token_key) AS in_registry
+      FROM signs s LEFT JOIN tokens t ON t.key = s.token_key WHERE s.kind = 'listing' GROUP BY s.token_key ORDER BY listed_at DESC`).all(),
+    db.prepare(`SELECT COUNT(*) AS n FROM tokens t WHERE EXISTS (SELECT 1 FROM signs r WHERE r.kind = 'registry' AND r.token_key = t.key)
+      AND NOT EXISTS (SELECT 1 FROM signs l WHERE l.kind = 'listing' AND l.token_key = t.key)`).first(),
+  ]);
+  const rows = listed.results.map((r) => ({ symbol: r.symbol, listed_at: r.listed_at, in_registry: !!r.in_registry }));
+  return { listed: rows, listed_without_registry: rows.filter((r) => !r.in_registry).map((r) => r.symbol), registry_without_listing: unlisted?.n ?? 0 };
+}
+
 // Each source's last good read and last error. A source is ok when it was read within two poll intervals.
 async function status(db) {
   const rows = (await db.prepare("SELECT k, v FROM meta WHERE k LIKE 'src:%' OR k = 'last_poll'").all()).results;
@@ -181,13 +195,19 @@ async function api(url, env, w = null) {
     const g = await gapData(db);
     if (url.searchParams.get('view') !== 'summary') return json(g, 200, 120);
     // Compact form for agents and scripts: counts and symbols only, with the time the sources were last read.
-    const poll = await db.prepare("SELECT v FROM meta WHERE k = 'last_poll'").first();
+    const [poll, lst] = await Promise.all([
+      db.prepare("SELECT v FROM meta WHERE k = 'last_poll'").first(),
+      listingGaps(db),
+    ]);
     return json({
       read_at: poll?.v ?? null,
-      counts: { stock_without_feed: g.stock_without_feed.length, feed_without_registry: g.feed_without_registry.length, covered: g.covered.length },
+      counts: { stock_without_feed: g.stock_without_feed.length, feed_without_registry: g.feed_without_registry.length, covered: g.covered.length, listed: lst.listed.length, listed_without_registry: lst.listed_without_registry.length, registry_without_listing: lst.registry_without_listing },
       stock_without_feed: g.stock_without_feed.map((s) => s.symbol),
       feed_without_registry: g.feed_without_registry.map((f) => f.ticker),
       covered: g.covered,
+      // App listings against the custody registry, so "listed but not in the registry" is one call.
+      listed: lst.listed,
+      listed_without_registry: lst.listed_without_registry,
     }, 200, 120);
   }
   if (p === '/v1/seals') return seals.list(url, env, json);

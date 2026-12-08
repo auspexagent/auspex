@@ -14,7 +14,7 @@ Access: visitors get the newest 5 signs 60 minutes late, the CASHCAT example and
 ## Data
 
 - [Signs](https://auspexagent.com/v1/signs?limit=20): newest first, each with `source_url`
-- [Coverage gaps](https://auspexagent.com/v1/gaps?view=summary): registry stock tokens without a Chainlink feed, and the reverse
+- [Coverage gaps](https://auspexagent.com/v1/gaps?view=summary): registry stock tokens without a Chainlink feed, the reverse, and app-listed tokens not in the custody registry
 - [Source status](https://auspexagent.com/v1/status): when each source was last read
 - [Atom feed](https://auspexagent.com/feed.xml)
 - MCP over Streamable HTTP: `https://auspexagent.com/mcp`

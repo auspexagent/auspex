@@ -179,7 +179,7 @@
   <article class="d-end" id="get-gaps">
     <h3><span class="d-m">GET</span> <code>/v1/gaps</code></h3>
     <p>Stock tokens in the registry with no Chainlink feed yet (<code>stock_without_feed</code>), feeds with no registry entry (<code>feed_without_registry</code>), and the symbols that have both (<code>covered</code>).</p>
-    <p>Add <code>?view=summary</code> for a compact answer: <code>read_at</code> (when the sources were last read), <code>counts</code>, and symbols only.</p>
+    <p>Add <code>?view=summary</code> for a compact answer: <code>read_at</code> (when the sources were last read), <code>counts</code>, and symbols only. It also gives <code>listed</code> (each token with an app-listing sign, its date and <code>in_registry</code>) and <code>listed_without_registry</code>, so “listed but not in BitGo’s registry” takes one call.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/gaps?view=summary">Run <code>/v1/gaps?view=summary</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 

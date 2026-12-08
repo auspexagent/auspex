@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## 0.5.3 (2026-12-08)
+
+- `/v1/gaps?view=summary` also gives `listed` (each token with an app-listing sign, its date and whether BitGo's custody registry has it) and `listed_without_registry`, so "listed but not in the registry" takes one call. MCP `coverage_gaps` returns the same.
+
 ## 0.5.2 (2026-12-08)
 
 - API keys also work as `?key=` on GET (`/v1/*`, `/feed.xml`) for clients that can only fetch a URL. Use a separate key for each such client, since the URL can end up in its logs.
