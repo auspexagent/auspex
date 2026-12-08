@@ -42,7 +42,7 @@ All on Robinhood Chain (4663). The same list, live, is at [`/.well-known/auspex.
 | --- | --- | --- |
 | Anchor signer | EOA, gas only | [`0x5CC4ad3b1DDF411313Ee59d9fDd87F570a6F531C`](https://robinhoodchain.blockscout.com/address/0x5CC4ad3b1DDF411313Ee59d9fDd87F570a6F531C) |
 | Anchor log `AuspexAnchors` | contract, no owner, no funds ([source](contracts/AuspexAnchors.sol)); verified on Blockscout and [Sourcify](https://repo.sourcify.dev/4663/0x6c9B3B7922Bb79E974152c8Bb6317E7877Aaf9e1) (exact match) | [`0x6c9B3B7922Bb79E974152c8Bb6317E7877Aaf9e1`](https://robinhoodchain.blockscout.com/address/0x6c9B3B7922Bb79E974152c8Bb6317E7877Aaf9e1?tab=contract) |
-| x402 payee | EOA, receives USDG for paid calls | [`0x9242641911A5a9c79BE5427d78258eDbfd4c9658`](https://robinhoodchain.blockscout.com/address/0x9242641911A5a9c79BE5427d78258eDbfd4c9658) |
+| x402 payee | EOA, receives USDG for paid calls. Its code is an EIP-7702 pointer to MetaMask's `EIP7702StatelessDeleGator` ([verified](https://repo.sourcify.dev/4663/0x63c0c19a282a1b52b07dd5a65b58948a07dae32b)), not a contract Auspex deployed | [`0x9242641911A5a9c79BE5427d78258eDbfd4c9658`](https://robinhoodchain.blockscout.com/address/0x9242641911A5a9c79BE5427d78258eDbfd4c9658) |
 
 Auspex owns no token contract. The tokens, Chainlink proxies and trading contracts in its records belong to their issuers; Auspex only reads them.
 

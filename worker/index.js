@@ -125,7 +125,7 @@ async function ownAddresses(env) {
     controls: [
       { role: 'anchor signer', kind: 'EOA', address: anchor.signer(env), note: 'Sends every anchor transaction. Holds gas only.', explorer: anchor.signer(env) ? EX + anchor.signer(env) : null },
       { role: 'anchor log contract', kind: 'contract', address: contract, note: 'AuspexAnchors: emits one Anchored event per anchor. No owner, no upgrade, no funds. Source: contracts/AuspexAnchors.sol', explorer: contract ? EX + contract : null },
-      { role: 'x402 payee', kind: 'EOA', address: x402.PAY_TO, note: 'Receives USDG for /x402 paid calls.', explorer: EX + x402.PAY_TO },
+      { role: 'x402 payee', kind: 'EOA with an EIP-7702 delegation', address: x402.PAY_TO, note: 'Receives USDG for /x402 paid calls. A wallet, not a contract Auspex deployed: its code is the EIP-7702 pointer to MetaMask\'s EIP7702StatelessDeleGator, verified on Sourcify.', delegate: '0x63c0c19a282a1b52b07dd5a65b58948a07dae32b', delegate_source: 'https://repo.sourcify.dev/4663/0x63c0c19a282a1b52b07dd5a65b58948a07dae32b', explorer: EX + x402.PAY_TO },
     ].filter((c) => c.address),
     does_not_control: 'Auspex owns no token contract. The tokens, Chainlink proxies and trading contracts in its records belong to their issuers; Auspex only reads them.',
     post_quantum_keys: 'https://auspexagent.com/v1/pq',
