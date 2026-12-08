@@ -522,6 +522,20 @@ async function anchors() {
 }
 
 /* ---------- Strip + HUD ---------- */
+/* Newest confirmed anchor, under the hero film: real block and key fingerprint, links to /quantum. */
+async function sealLine() {
+  const el = $('#seal-line');
+  if (!el) return;
+  try {
+    const r = await fetch('/v1/anchors');
+    const d = await r.json();
+    const list = (Array.isArray(d) ? d : d.anchors ?? []).filter((x) => x.status === 'confirmed');
+    if (!list.length) return;
+    const a = list.reduce((m, x) => (x.id > m.id ? x : m));
+    el.textContent = `anchor ${a.id} · block ${Number(a.block).toLocaleString('en-US')} · ML-DSA-65 + SLH-DSA · key ${a.key_fp.slice(0, 8)}…`;
+    el.hidden = false;
+  } catch {}
+}
 async function strip() {
   try {
     const s = await statsP;
@@ -538,6 +552,9 @@ function hud() {
   const total = String(secs.length).padStart(2, '0');
   const navLinks = [...document.querySelectorAll('.nav a')];
   const secEl = $('#hud-sec'), scrollEl = $('#hud-scroll'), blockEl = $('#hud-block');
+  // The HUD is fixed to the bottom edge; step aside when the footer comes in so its links stay readable.
+  const hudEl = $('.hud'), footEl = $('.foot');
+  if (hudEl && footEl) new IntersectionObserver(([e]) => hudEl.classList.toggle('off', e.isIntersecting)).observe(footEl);
   let ticking = false;
   const update = () => {
     ticking = false;
@@ -838,6 +855,7 @@ interact();
 films();
 pathSection();
 strip();
+sealLine();
 hud();
 orbit();
 feed();

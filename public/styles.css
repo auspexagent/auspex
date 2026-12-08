@@ -36,6 +36,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 /* main makes no stacking context, so the hero film can screen-blend with the star layer */
 main { position: relative; }
 .foot { position: relative; z-index: 1; }
+.foot .built { color: var(--bone); }
+.foot .built a { color: var(--ice); }
 
 .skip { position: absolute; left: -999px; top: 0; background: var(--bone); color: var(--ink); padding: .5rem 1rem; z-index: 60; }
 .skip:focus { left: 1rem; top: 1rem; }
@@ -109,6 +111,9 @@ main { position: relative; }
   linear-gradient(180deg, rgba(8, 8, 10, .55) 0%, rgba(8, 8, 10, 0) 16%, rgba(8, 8, 10, 0) 52%, rgba(8, 8, 10, .82) 80%, var(--ink) 100%),
   radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(8, 8, 10, .7) 100%); }
 .hero-copy { position: relative; display: flex; flex-direction: column; align-items: center; will-change: transform, opacity; }
+.seal-line { position: relative; margin-bottom: 1.1rem; padding: .3rem .7rem; font: .68rem/1.5 var(--f-mono); letter-spacing: .06em; color: var(--bone); text-decoration: none; background: rgba(8, 8, 10, .72); border: 1px solid rgba(142, 230, 255, .18); border-radius: 2px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: color .2s, border-color .2s; }
+.seal-line:hover, .seal-line:focus-visible { color: var(--ice); border-color: rgba(142, 230, 255, .6); }
+@media (max-width: 560px) { .seal-line { font-size: .6rem; letter-spacing: .03em; } }
 .strip { margin-top: -.5rem; font: .7rem/1.6 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); max-width: 100%; }
 .strip .dot { display: inline-block; width: 6px; height: 6px; background: var(--ice); border-radius: 50%; margin-right: .7rem; vertical-align: .1em; }
 .strip [data-s] { color: var(--bone); }
@@ -264,6 +269,8 @@ main { position: relative; }
 /* HUD: fixed corners with live position and chain head */
 .hud { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-between; padding: 0 var(--pad) .9rem; pointer-events: none; font: .64rem/1.7 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
 .hud > div { display: grid; }
+.hud { transition: opacity .3s ease; }
+.hud.off { opacity: 0; }
 .hud-r { text-align: right; }
 #hud-block { color: var(--ice); }
 @media (max-width: 760px) { .hud { display: none; } }
