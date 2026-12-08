@@ -725,3 +725,40 @@ code, pre { font-family: var(--f-mono); }
 }
 .acct-feed { max-height: 22rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .panel > .lock { border: 0; padding: 0; }
+
+/* ---------- Audit fixes (8 Dec 2026) ---------- */
+/* The film is pure black outside the object. Blending the masked wrapper (not the video inside it) lets the
+   black drop out against the page, so only the object shows over the stars. */
+.hero-art { mix-blend-mode: screen; }
+.hero-art video { mix-blend-mode: normal; }
+
+.top-x svg { display: block; }
+.foot-ico { display: inline-flex; align-items: center; gap: .5rem; }
+.foot-ico svg { flex: none; opacity: .85; }
+
+.nav-docs { display: none; }
+@media (max-width: 980px) {
+  .top-in { flex-wrap: wrap; row-gap: 0; }
+  .nav { display: flex; order: 3; width: calc(100% + 2 * var(--pad)); margin: 0 calc(-1 * var(--pad)); padding: .1rem var(--pad) .45rem; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line-2); }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { white-space: nowrap; flex: none; }
+  .nav-docs { display: inline-block; }
+  .qpage .nav { display: flex; }
+  .top-r .top-link { display: none; }
+}
+@media (max-width: 380px) { .top-r .btn-sm { display: inline-flex; } .top-r a.top-x[href*="github"] { display: none; } }
+html { scroll-padding-top: 6.5rem; }
+@media (min-width: 981px) { html { scroll-padding-top: 4.5rem; } }
+
+.q-pre, .d-out { overflow-x: auto; max-width: 100%; }
+.d-body, .d-sec, .d-end, .d-try { min-width: 0; }
+
+/* Feed proof links and token buttons: a finger-sized target on phones. */
+@media (max-width: 640px) { .f-proof, .f-sym { display: inline-block; padding-block: .3rem; } }
+.d-body :not(pre) > code { overflow-wrap: anywhere; }
+.d-body pre { white-space: pre; }
+.d-steps, .q-list, .d-params { grid-template-columns: minmax(0, 1fr); min-width: 0; } .d-steps li, .d-params div { min-width: 0; }
+/* The star scene sits under everything (z -1) so main needs no stacking context of its own; that lets the hero
+   film blend with the stars and the page colour instead of with an empty layer. */
+.scene { z-index: -1; }
+main { z-index: auto; }

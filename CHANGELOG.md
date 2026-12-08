@@ -2,6 +2,14 @@
 
 Dates are UTC.
 
+## 0.5.1 (2026-12-08)
+
+- Coverage (`/v1/gaps`, `/v1/sky`, MCP `coverage_gaps`) is open to visitors again.
+- Home numbers come from the records: signs on record, contracts watched, the CASHCAT registry-to-listing gap measured from its own signs, and sources live.
+- Hero film blends into the star background; the star scene moved under the page so nothing isolates the blend.
+- Phones get the main navigation as a scrolling row and keep the Sign in button; docs no longer scroll sideways on narrow screens.
+- Official X and GitHub marks in the header and footer. MCP reports version 0.5.0 and says how to get full access.
+
 ## 0.5.0 (2026-12-08)
 
 - Accounts: sign in with a wallet (EIP-4361 on chain 4663, EIP-1271 for contract wallets) at `/account`. One signature, no gas, no email. Nonces are single-use and expire after 10 minutes; messages for another domain or chain are refused.

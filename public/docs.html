@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=47">
+<link rel="stylesheet" href="/styles.css?v=51">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=3"></script>
 </head>
@@ -40,10 +40,11 @@
     <a href="/#coverage">Coverage</a>
     <a href="/quantum">Quantum</a>
     <a href="/private">Private</a>
+    <a class="nav-docs" href="/docs">Docs</a>
   </nav>
   <div class="top-r">
     <a class="top-link" href="/docs" aria-current="page">Docs</a>
-    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
     <a class="top-x" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank" aria-label="Auspex source code on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <a class="btn btn-solid btn-sm" id="acct-btn" href="/account">Sign in</a>
   </div>
@@ -100,8 +101,8 @@
   <p class="q-sub">The website, the API, the Atom feed and MCP follow the same rules. An account is a wallet address: sign in at <a href="/account">/account</a> with one signature (EIP-4361, chain 4663). No gas, no email, no funds moved.</p>
   <div class="q-table d-kinds" role="table" aria-label="Access by level">
     <div role="row" class="q-th"><span role="columnheader">Level</span><span role="columnheader">What it reads</span><span role="columnheader">Daily limits</span></div>
-    <div role="row"><span role="cell">Visitor</span><span role="cell">The newest 5 signs, 60 minutes late, no paging; <code>/v1/tokens/CASHCAT</code>; stats, status, seals, anchors, finders and keys</span><span role="cell">No private questions, no watches</span></div>
-    <div role="row"><span role="cell">Free account</span><span role="cell">Every endpoint, no delay: signs with paging, any token, <code>/v1/proposals</code>, <code>/v1/leads</code>, <code>/v1/gaps</code>, <code>/v1/sky</code></span><span role="cell">5 private questions, 2,000 API requests, 3 watches</span></div>
+    <div role="row"><span role="cell">Visitor</span><span role="cell">The newest 5 signs, 60 minutes late, no paging; <code>/v1/tokens/CASHCAT</code>; coverage (<code>/v1/gaps</code>, <code>/v1/sky</code>); stats, status, seals, anchors, finders and keys</span><span role="cell">No private questions, no watches</span></div>
+    <div role="row"><span role="cell">Free account</span><span role="cell">Every endpoint, no delay: signs with paging, any token, <code>/v1/proposals</code>, <code>/v1/leads</code></span><span role="cell">5 private questions, 2,000 API requests, 3 watches</span></div>
     <div role="row"><span role="cell">Holder</span><span role="cell">The same, once $AUSPEX is live; the balance is read from Robinhood Chain</span><span role="cell">25 questions, 20,000 requests, 10 watches (large holders: 100, 100,000, 25)</span></div>
   </div>
 
@@ -225,7 +226,7 @@
 
   <article class="d-end" id="mcp">
     <h3><span class="d-m">POST</span> <code>/mcp</code></h3>
-    <p>An MCP server over Streamable HTTP. Without a key it gets the visitor window; send <code>Authorization: Bearer ak_…</code> for everything. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>open_proposals</code>, <code>source_status</code>, <code>anchors</code>. Each one reads the same API, so answers carry the same source links.</p>
+    <p>An MCP server over Streamable HTTP. Without a key it gets the visitor window (coverage included); send <code>Authorization: Bearer ak_…</code> for everything. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>open_proposals</code>, <code>source_status</code>, <code>anchors</code>. Each one reads the same API, so answers carry the same source links.</p>
     <pre class="d-out" tabindex="0">claude mcp add --transport http auspex https://auspexagent.com/mcp</pre>
     <p>Other clients: add a remote server with URL <code>https://auspexagent.com/mcp</code>.</p>
   </article>
@@ -412,7 +413,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
     </nav>
     <nav class="foot-col" aria-label="Elsewhere">
       <p>Elsewhere</p>
-      <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">X @AuspexAgent</a><a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">GitHub</a><a href="/feed.xml">Atom feed</a>
+      <a class="foot-ico" href="https://x.com/AuspexAgent" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>@AuspexAgent</span></a><a class="foot-ico" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a><a href="/feed.xml">Atom feed</a>
     </nav>
   </div>
   <div class="foot-base wrap">

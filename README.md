@@ -63,7 +63,7 @@ JSON at `https://auspexagent.com/v1`, free. Two extras are paid per call over x4
 
 | Level | Reads | Per day |
 | --- | --- | --- |
-| Visitor | The newest 5 signs, 60 minutes late; `/v1/tokens/CASHCAT`; stats, status, seals, anchors, keys | no private questions, no watches |
+| Visitor | The newest 5 signs, 60 minutes late; `/v1/tokens/CASHCAT`; coverage (`/v1/gaps`, `/v1/sky`); stats, status, seals, anchors, keys | no private questions, no watches |
 | Free account | Every endpoint, no delay | 5 private questions, 2,000 API requests, 3 watches |
 | Holder (after $AUSPEX launches) | The same; balance read from Robinhood Chain | 25 / 20,000 / 10 (large holders 100 / 100,000 / 25) |
 

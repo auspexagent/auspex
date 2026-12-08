@@ -16,7 +16,7 @@ const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Without the sign-in flag, account-only endpoints would answer 401 anyway; skip the request and show the lock.
-const ACCOUNT_ONLY = /^\/v1\/(proposals|leads|gaps|sky)\b|^\/v1\/tokens\/(?!CASHCAT$)/;
+const ACCOUNT_ONLY = /^\/v1\/(proposals|leads)\b|^\/v1\/tokens\/(?!CASHCAT$)/;
 const maybeIn = () => /(?:^|; )auspex_in=1/.test(document.cookie);
 async function get(path) {
   if (!maybeIn() && ACCOUNT_ONLY.test(path)) throw Object.assign(new Error('account_required'), { status: 401 });
@@ -607,9 +607,22 @@ async function apiSample() {
 /* ---------- Live numbers under the hero ---------- */
 async function stats() {
   const el = $('#stats');
-  const set = (k, v) => { const d = el.querySelector(`[data-k="${k}"]`); if (d) d.textContent = v; };
-  get('/v1/stats').then((s) => { set('tokens', num(sum(s.registry))); set('feeds', num(sum(s.feeds))); set('prs', s.open_proposals == null ? 'n/a' : num(s.open_proposals)); }).catch(() => { set('tokens', 'n/a'); set('feeds', 'n/a'); set('prs', 'n/a'); });
-  get('/v1/seals?limit=1').then(({ counts }) => set('seals', num(counts?.total || 0))).catch(() => set('seals', 'n/a'));
+  const set = (k, v) => el.querySelectorAll(`[data-k="${k}"]`).forEach((d) => { d.textContent = v; });
+  get('/v1/stats').then((s) => {
+    const tokens = sum(s.registry), feeds = sum(s.feeds);
+    set('signs', num(sum(s.signs))); set('watched', num(tokens + feeds)); set('tokens', num(tokens)); set('feeds', num(feeds));
+  }).catch(() => ['signs', 'watched'].forEach((k) => set(k, 'n/a')));
+  // The CASHCAT case, measured from its own signs: BitGo registry commit to the app listing.
+  get('/v1/tokens/CASHCAT').then(({ signs }) => {
+    const reg = signs.find((x) => x.kind === 'registry'), lst = signs.find((x) => x.kind === 'listing');
+    set('lead', reg && lst ? `${Math.round((Date.parse(lst.at) - Date.parse(reg.at)) / 864e5)} days` : 'n/a');
+  }).catch(() => set('lead', 'n/a'));
+  get('/v1/status').then((st) => {
+    const ok = st.sources.filter((x) => x.ok);
+    set('live', `${ok.length} of ${st.sources.length}`);
+    const last = ok.map((x) => x.ok_at).sort().at(-1);
+    if (last) set('read', `Read every 15 minutes, last ${ago(last)}`);
+  }).catch(() => set('live', 'n/a'));
 }
 
 /* ---------- Hero search jumps to the token section ---------- */

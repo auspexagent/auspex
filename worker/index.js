@@ -106,7 +106,7 @@ async function api(url, env, w = null) {
     return json({
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
-      access: { anonymous: 'Newest signs delayed 60 minutes, 5 at a time; the CASHCAT example; stats, status, seals, anchors and keys.', account: 'Every record, no delay. ' + SIGN_IN },
+      access: { anonymous: 'Newest signs delayed 60 minutes, 5 at a time; the CASHCAT example; coverage (gaps, sky); stats, status, seals, anchors and keys.', account: 'Every record, no delay. ' + SIGN_IN },
       endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
@@ -178,7 +178,6 @@ async function api(url, env, w = null) {
   }
 
   if (p === '/v1/gaps') {
-    if (!member) return needAccount();
     const g = await gapData(db);
     if (url.searchParams.get('view') !== 'summary') return json(g, 200, 120);
     // Compact form for agents and scripts: counts and symbols only, with the time the sources were last read.
@@ -202,7 +201,6 @@ async function api(url, env, w = null) {
   if (am) return anchor.leaves(env, Number(am[1]), json);
 
   if (p === '/v1/sky') {
-    if (!member) return needAccount();
     const rows = await db.prepare(`
       SELECT t.symbol, t.kind,
         (SELECT MIN(at) FROM signs WHERE token_key = t.key AND kind = 'registry') AS registry_at,

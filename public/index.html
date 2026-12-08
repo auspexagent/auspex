@@ -23,8 +23,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=47">
-<script src="/app.js?v=45" defer></script>
+<link rel="stylesheet" href="/styles.css?v=51">
+<script src="/app.js?v=46" defer></script>
 <script type="module" src="/scene.js?v=31"></script>
 <script type="module" src="/auth.js?v=3"></script>
 </head>
@@ -42,10 +42,11 @@
     <a href="/#coverage">Coverage</a>
     <a href="/quantum">Quantum</a>
     <a href="/private">Private</a>
+    <a class="nav-docs" href="/docs">Docs</a>
   </nav>
   <div class="top-r">
     <a class="top-link" href="/docs">Docs</a>
-    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
     <a class="top-x" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank" aria-label="Auspex source code on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <a class="btn btn-solid btn-sm" id="acct-btn" href="/account">Sign in</a>
   </div>
@@ -58,7 +59,7 @@
   <div class="hero-copy">
     <a class="seal-line" id="seal-line" href="/quantum" hidden></a>
     <h1 id="hero-title">Read the signs first. <em>Privately.</em></h1>
-    <p class="lede">Custody registry commits, oracle feeds and app listings on Robinhood Chain, each with the link that proves it. A sign is a public record, not a prediction.</p>
+    <p class="lede">Custody registry commits, oracle feeds and app listings on Robinhood Chain, each with the link that proves it. Seals go into an hourly root signed with ML-DSA-65 and SLH-DSA, and questions go encrypted to an enclave. A sign is a public record, not a prediction.</p>
     <form class="find" id="hero-find" role="search">
       <label class="sr" for="hero-in">Look up a token</label>
       <input id="hero-in" autocomplete="off" spellcheck="false" placeholder="Look up a ticker, e.g. CASHCAT" maxlength="24">
@@ -76,10 +77,10 @@
 
 <section class="wrap" aria-label="Live numbers">
   <dl class="stats" id="stats">
-    <div><dt>Tokens watched</dt><dd data-k="tokens">…</dd><span>BitGo registry, Robinhood Chain</span></div>
-    <div><dt>Oracle feeds</dt><dd data-k="feeds">…</dd><span>Chainlink on Robinhood Chain</span></div>
-    <div><dt>Open BitGo pull requests</dt><dd data-k="prs">…</dd><span>Visible before the merge</span></div>
-    <div><dt>Sealed signs</dt><dd data-k="seals">…</dd><span>Anchored hourly, ML-DSA-65 + SLH-DSA</span></div>
+    <div><dt>Signs on record</dt><dd data-k="signs">…</dd><span>Each with its public source link</span></div>
+    <div><dt>Contracts watched</dt><dd data-k="watched">…</dd><span><b data-k="tokens">…</b> registry tokens, <b data-k="feeds">…</b> Chainlink feeds</span></div>
+    <div><dt>CASHCAT, registry to listing</dt><dd data-k="lead">…</dd><span>BitGo listed it before the app did</span></div>
+    <div><dt>Sources live</dt><dd data-k="live">…</dd><span data-k="read">Read every 15 minutes</span></div>
   </dl>
 </section>
 
@@ -243,7 +244,7 @@
     </nav>
     <nav class="foot-col" aria-label="Elsewhere">
       <p>Elsewhere</p>
-      <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">X @AuspexAgent</a><a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">GitHub</a><a href="/feed.xml">Atom feed</a>
+      <a class="foot-ico" href="https://x.com/AuspexAgent" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>@AuspexAgent</span></a><a class="foot-ico" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a><a href="/feed.xml">Atom feed</a>
     </nav>
   </div>
   <div class="foot-base wrap">
