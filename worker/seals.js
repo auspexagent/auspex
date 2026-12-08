@@ -1,6 +1,7 @@
 // Sealed Signs: a finder seals a public sign (only its hash reaches us), then reveals it later.
 // On reveal the agent checks one condition: does the public record exist?
 import * as pq from './pq.js';
+import { fetchRetry } from './net.js';
 
 const REPO = 'BitGo/BitGoJS';
 const PATH = 'modules/statics/src/coins/hoodethTokens.ts';
@@ -69,7 +70,7 @@ async function check(kind, proof, env) {
     const api = proof.type === 'commit'
       ? `https://api.github.com/repos/${REPO}/commits/${proof.id}`
       : `https://api.github.com/repos/${REPO}/pulls/${proof.id}/files?per_page=100`;
-    const r = await fetch(api, { headers: gh });
+    const r = await fetchRetry(api, { headers: gh }).catch(() => ({ ok: false, status: 0 }));
     if (r.status === 404 || r.status === 422) return { status: 'false', detail: 'No such commit or pull request in BitGo/BitGoJS.' };
     if (!r.ok) return { status: 'review', detail: `GitHub answered ${r.status}; will be checked again.` };
     const j = await r.json();
@@ -81,8 +82,8 @@ async function check(kind, proof, env) {
       : { status: 'false', ref, detail: 'Exists, but does not change the Robinhood Chain token list.' };
   }
   if (kind === 'wallet') {
-    const r = await fetch('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [proof.id] }) });
+    const r = await fetchRetry('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [proof.id] }) }).catch(() => ({ ok: false }));
     const j = r.ok ? await r.json().catch(() => null) : null;
     if (!j) return { status: 'review', ref: `tx:${proof.id}`, detail: 'Robinhood Chain RPC did not answer; will be checked again.' };
     if (!j.result) return { status: 'false', ref: `tx:${proof.id}`, detail: 'No such transaction on Robinhood Chain.' };

@@ -8,6 +8,7 @@ import * as x402 from './x402.js';
 import * as pq from './pq.js';
 import * as askAi from './ask.js';
 import * as account from './account.js';
+import { fetchRetry } from './net.js';
 
 const RPC = src.RPC;
 const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract'];
@@ -168,11 +169,11 @@ async function api(url, env, w = null) {
   }
 
   if (p === '/v1/head') {
-    const r = await fetch(RPC, {
+    const r = await fetchRetry(RPC, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }),
-    });
+    }, { tries: 2, timeout: 5000 }).catch(() => ({ ok: false }));
     const body = r.ok ? await r.json().catch(() => null) : null;
     if (!body?.result) return json({ error: 'rpc_unavailable' }, 502, 0);
     return json({ chain: 4663, block: parseInt(body.result, 16), at: new Date().toISOString() }, 200, 5);

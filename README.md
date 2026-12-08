@@ -143,7 +143,24 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `contracts/` | `AuspexAnchors.sol`, its standard JSON input and ABI for explorer verification |
 | `migrations/` | D1 schema and the seed built from public history |
 | `scripts/` | `verify-pq.mjs`, `verify-brief.mjs`, `x402-pay.mjs`, the two seed builders, and the two key scripts |
-| `test/` | `node --test` suites: the tree against a second implementation, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP, x402 payments with real EIP-3009 signatures |
+| `test/` | `node --test` suites (see [Tests](#tests)): the Merkle tree, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP, x402 payments with real EIP-3009 signatures |
+
+## Tests
+
+`npm test` runs every suite in [`test/`](test/) with `node --test`: no network, no secrets. CI ([`verify.yml`](.github/workflows/verify.yml)) runs them on every push.
+
+| Suite | What it checks |
+|---|---|
+| [`pq.test.js`](test/pq.test.js) | ML-DSA-65 and SLH-DSA signing and verifying with a test seed; tampered statements and wrong keys fail |
+| [`merkle.test.js`](test/merkle.test.js) | Merkle roots and inclusion proofs; a proof does not fold a different leaf; bad input is refused |
+| [`anchor-signs.test.js`](test/anchor-signs.test.js) | Sign leaves, anchor statements, and the anchor transaction data before and after the contract |
+| [`seals.test.js`](test/seals.test.js) | Which proof link each kind of seal needs (BitGo commit or PR, transaction hash, feed address, http link) |
+| [`account.test.js`](test/account.test.js) | EIP-4361 sign-in: nonce reuse, wrong domain, wrong chain, expired message, forged signature; API keys |
+| [`x402.test.js`](test/x402.test.js) | Paid calls with real EIP-3009 signatures; failed payments charge nothing |
+| [`net.test.js`](test/net.test.js) | Upstream reads: retry on 5xx and network errors, no retry on 404, timeouts, backoff |
+| [`sources.test.js`](test/sources.test.js), [`parse.test.js`](test/parse.test.js) | BitGo registry and feed parsers against fixtures |
+| [`gaps.test.js`](test/gaps.test.js), [`leads.test.js`](test/leads.test.js) | Listing against registry, lead times |
+| [`watch.test.js`](test/watch.test.js), [`mcp.test.js`](test/mcp.test.js), [`ask.test.js`](test/ask.test.js), [`swap.test.js`](test/swap.test.js) | Webhook payloads and HMAC, MCP tools, the encrypted-only ask path, swap quote checks |
 
 ## Run it locally
 

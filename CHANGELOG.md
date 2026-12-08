@@ -2,6 +2,12 @@
 
 Dates are UTC.
 
+## 0.6.2 (2026-12-08)
+
+- Upstream reads (GitHub, the Chainlink feed list, Robinhood Chain RPC) go through `worker/net.js`: a timeout per try, and retries with exponential backoff and jitter on network errors, timeouts, 429 and 5xx, honouring Retry-After. Webhook posts and transactions are not retried. Tests in `test/net.test.js`.
+- SECURITY.md: audit status of each part and the trust model. README: a Tests section listing every suite.
+- The wallet picker no longer ships the unused WalletConnect icon.
+
 ## 0.6.1 (2026-12-08)
 
 - Sign in opens a wallet picker: wallets installed in the browser are found through EIP-6963 and marked Installed; MetaMask, Rabby, OKX and Rainbow are always listed, with a download link when missing, and on a phone MetaMask and OKX open this page in their own app browser. On phones the picker is a bottom sheet. Wallet icons in `public/assets/wallets/` come from RainbowKit (MIT).

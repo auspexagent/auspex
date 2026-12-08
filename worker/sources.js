@@ -2,6 +2,7 @@
 // /v1/status can say when a source was last read and what the last error was.
 import { encodeFunctionData, decodeFunctionResult } from 'viem';
 import { parseRegistry, parseOfc, parsePatch, parseFeeds, classify } from './parse.js';
+import { fetchRetry } from './net.js';
 
 export const REPO = 'BitGo/BitGoJS';
 const DIR = 'modules/statics/src/coins';
@@ -27,7 +28,7 @@ const gh = (env) => ({
 });
 
 async function ghJson(env, path) {
-  const r = await fetch(`https://api.github.com${path}`, { headers: gh(env) });
+  const r = await fetchRetry(`https://api.github.com${path}`, { headers: gh(env) });
   if (!r.ok) throw new Error(`github ${path.split('?')[0]}${r.headers.get('x-ratelimit-remaining') === '0' ? ' (rate limit, no GITHUB_TOKEN)' : ''} ${r.status}`);
   return r.json();
 }
@@ -56,7 +57,7 @@ async function latestCommit(env, path) {
 }
 
 async function raw(sha, path) {
-  const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${path}`);
+  const r = await fetchRetry(`https://raw.githubusercontent.com/${REPO}/${sha}/${path}`);
   if (!r.ok) throw new Error(`raw ${path.split('/').pop()} ${r.status}`);
   return r.text();
 }
@@ -166,7 +167,7 @@ export async function proposals(env) {
 // S4: Chainlink feeds on Robinhood Chain.
 export async function feeds(env) {
   const db = env.DB;
-  const r = await fetch(FEEDS);
+  const r = await fetchRetry(FEEDS);
   if (!r.ok) throw new Error(`feed list ${r.status}`);
   const list = parseFeeds(await r.json());
   if (!list.length) throw new Error('feed list empty');
@@ -187,7 +188,7 @@ export async function feeds(env) {
 /* ---------- On-chain state: S6 contract changes and S2 trading-contract holdings ---------- */
 
 async function rpc(method, params) {
-  const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const r = await fetchRetry(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
   const body = r.ok ? await r.json().catch(() => null) : null;
   if (!body || body.error) throw new Error(`rpc ${method} ${body?.error?.message?.slice(0, 80) ?? r.status}`);
   return body.result;
