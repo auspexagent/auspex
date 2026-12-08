@@ -78,7 +78,7 @@ export function judgeMerge(pr, files, sealedAt) {
   if (pr.merged_at) {
     if (Date.parse(pr.merged_at) <= Date.parse(sealedAt)) return { status: 'false', ref, detail: `Sealed after the merge (${pr.merged_at.slice(0, 16).replace('T', ' ')} UTC).` };
     const h = (Date.parse(pr.merged_at) - Date.parse(sealedAt)) / 3600e3;
-    return { status: 'true', ref, detail: `Merged ${pr.merged_at.slice(0, 16).replace('T', ' ')} UTC, ${h < 48 ? `${Math.round(h * 10) / 10} h` : `${Math.round(h / 24)} days`} after the seal.` };
+    return { status: 'true', ref, lead_s: Math.round(h * 3600), detail: `Merged ${pr.merged_at.slice(0, 16).replace('T', ' ')} UTC, ${h < 48 ? `${Math.round(h * 10) / 10} h` : `${Math.round(h / 24)} days`} after the seal.` };
   }
   if (pr.state === 'closed') return { status: 'false', ref, detail: 'Closed without merging.' };
   return { status: 'review', ref, detail: 'Still open. Checked again every 15 minutes until it is merged or closed.' };
@@ -170,8 +170,8 @@ export async function reveal(req, env, json) {
     const known = v.url ? await db.prepare('SELECT 1 FROM signs WHERE source_url = ?').bind(v.url).first() : null;
     fresh = v.url && !known ? 1 : 0;
   }
-  const stmts = [db.prepare('UPDATE seals SET revealed_at = ?, body = ?, kind = ?, ref = ?, status = ?, first = ?, new_to_auspex = ?, detail = ?, finder = ?, finder_sig = ? WHERE commit_hash = ?')
-    .bind(now, body, kind, ref, v.status, first, fresh, v.detail, finder?.fp ?? null, finder?.sig ?? null, c)];
+  const stmts = [db.prepare('UPDATE seals SET revealed_at = ?, body = ?, kind = ?, ref = ?, status = ?, first = ?, new_to_auspex = ?, detail = ?, finder = ?, finder_sig = ?, lead_s = ? WHERE commit_hash = ?')
+    .bind(now, body, kind, ref, v.status, first, fresh, v.detail, finder?.fp ?? null, finder?.sig ?? null, v.lead_s ?? null, c)];
   if (first) stmts.push(db.prepare("UPDATE seals SET first = 0 WHERE ref = ? AND commit_hash != ? AND sealed_at > ?").bind(ref, c, row.sealed_at));
   await db.batch(stmts);
   await signVerdict(env, c);
@@ -179,27 +179,39 @@ export async function reveal(req, env, json) {
   return json({ seal: await one(db, c) }, 200, 0);
 }
 
-// Reward rule (off while REWARD_FIRST is 0): the first true seal for a record, of kind registry or merge, made by
-// a signed-in account, gets REWARD_FIRST $AUSPEX, at most REWARD_WEEKLY_CAP rewards per UTC week. If an earlier seal
-// for the same record is revealed later and takes "first", an unpaid reward moves to it.
+// Reward rule (off while REWARD_FIRST is 0): the first true seal for a record, made by a signed-in account, gets
+// REWARD_FIRST $AUSPEX, at most REWARD_WEEKLY_CAP rewards per UTC week, until REWARD_POOL is spent. A merge call
+// must be sealed at least an hour before the merge; a registry seal must name a commit Auspex had not recorded yet.
+// If an earlier seal for the same record is revealed later and takes "first", an unpaid reward moves to it.
 export const rewardRule = (env) => ({
   amount: Number(env.REWARD_FIRST || 0),
   weekly_cap: Number(env.REWARD_WEEKLY_CAP || 10),
+  pool: Number(env.REWARD_POOL || 0),
+  min_lead_s: 3600,
   kinds: ['merge', 'registry'],
-  on: Number(env.REWARD_FIRST || 0) > 0,
+  on: Number(env.REWARD_FIRST || 0) > 0 && Number(env.REWARD_POOL || 0) >= Number(env.REWARD_FIRST || 0),
 });
+
+// Whether one true, first seal qualifies under the rule (account, kind, lead time, new find).
+export function qualifies(r, s) {
+  if (!s || s.status !== 'true' || !s.first || !s.account_id || !r.kinds.includes(s.kind)) return false;
+  if (s.kind === 'merge') return (s.lead_s ?? 0) >= r.min_lead_s;
+  return s.new_to_auspex === 1;
+}
 
 async function reward(env, c) {
   const r = rewardRule(env);
   if (!r.on) return;
   const db = env.DB;
-  const s = await db.prepare('SELECT commit_hash, account_id, ref, kind, status, first FROM seals WHERE commit_hash = ?').bind(c).first();
-  if (!s || s.status !== 'true' || !s.first || !s.account_id || !r.kinds.includes(s.kind)) return;
+  const s = await db.prepare('SELECT commit_hash, account_id, ref, kind, status, first, lead_s, new_to_auspex FROM seals WHERE commit_hash = ?').bind(c).first();
+  if (!qualifies(r, s)) return;
   await db.prepare("UPDATE rewards SET status = 'void', note = 'an earlier seal for this record took first' WHERE ref = ? AND commit_hash != ? AND status = 'pending'").bind(s.ref, c).run();
   if (await db.prepare("SELECT 1 FROM rewards WHERE ref = ? AND status != 'void'").bind(s.ref).first()) return;
   const d = new Date(); const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7))).toISOString();
   const n = await db.prepare("SELECT COUNT(*) n FROM rewards WHERE status != 'void' AND created_at >= ?").bind(monday).first();
   if (n.n >= r.weekly_cap) return;
+  const spent = await db.prepare("SELECT COALESCE(SUM(CAST(amount AS INTEGER)), 0) s FROM rewards WHERE status != 'void'").first();
+  if (spent.s + r.amount > r.pool) return;
   await db.prepare('INSERT OR IGNORE INTO rewards (commit_hash, account_id, ref, amount, created_at) VALUES (?, ?, ?, ?, ?)').bind(c, s.account_id, s.ref, String(r.amount), d.toISOString()).run();
 }
 
@@ -234,13 +246,14 @@ export async function leaders(env, json) {
       MAX(s.revealed_at) AS last_at
     FROM seals s JOIN accounts a ON a.id = s.account_id WHERE s.revealed_at IS NOT NULL
     GROUP BY s.account_id ORDER BY first_n DESC, true_n DESC, false_n ASC, last_at ASC LIMIT 50`).all()).results;
+  const spent = await env.DB.prepare("SELECT COALESCE(SUM(CAST(amount AS INTEGER)), 0) s FROM rewards WHERE status != 'void'").first().catch(() => ({ s: 0 }));
   const paid = (await env.DB.prepare(`SELECT r.commit_hash, r.ref, r.amount, r.status, r.paid_at, r.tx_hash, a.address FROM rewards r JOIN accounts a ON a.id = r.account_id
     WHERE r.status != 'void' ORDER BY r.created_at DESC LIMIT 50`).all().catch(() => ({ results: [] }))).results;
   const short = (x) => `${x.slice(0, 6)}…${x.slice(-4)}`;
   return json({
     leaders: rows.map((r, i) => ({ rank: i + 1, finder: short(r.address), first: r.first_n, true: r.true_n, false: r.false_n, open: r.open_n, last_at: r.last_at })),
     rule: 'Revealed seals only. Each record counts once per account. Ranked by first, then true, then fewer false.',
-    rewards: { ...rewardRule(env), token: env.AUSPEX_TOKEN, list: paid.map((p) => ({ ...p, address: short(p.address) })) },
+    rewards: { ...rewardRule(env), pool_left: Math.max(0, rewardRule(env).pool - spent.s), token: env.AUSPEX_TOKEN, list: paid.map((p) => ({ ...p, address: short(p.address) })) },
   }, 200, 60);
 }
 
@@ -303,7 +316,7 @@ export async function recheck(env) {
       const earlier = await db.prepare("SELECT COUNT(*) n FROM seals WHERE ref = ? AND status = 'true' AND sealed_at < ?").bind(v.ref, row.sealed_at).first();
       first = earlier.n ? 0 : 1;
     }
-    const stmts = [db.prepare('UPDATE seals SET status = ?, ref = ?, first = ?, detail = ? WHERE commit_hash = ?').bind(v.status, v.ref, first, v.detail, row.commit_hash)];
+    const stmts = [db.prepare('UPDATE seals SET status = ?, ref = ?, first = ?, detail = ?, lead_s = ? WHERE commit_hash = ?').bind(v.status, v.ref, first, v.detail, v.lead_s ?? null, row.commit_hash)];
     if (first) stmts.push(db.prepare('UPDATE seals SET first = 0 WHERE ref = ? AND commit_hash != ? AND sealed_at > ?').bind(v.ref, row.commit_hash, row.sealed_at));
     await db.batch(stmts);
     await signVerdict(env, row.commit_hash);

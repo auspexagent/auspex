@@ -2,6 +2,11 @@
 
 Dates are UTC.
 
+## 0.6.8 (2026-12-09)
+
+- Seal reward on: 1,000,000 $AUSPEX (the Holder tier) for the first true seal of a record from a signed-in account, from a pool of 1,000,000, at most 5 a UTC week. A merge call must be sealed at least an hour before the merge (`lead_s`, migration `0014_seal_lead.sql`); a registry seal must name a commit Auspex had not recorded yet. `/v1/seals/leaders` shows `pool` and `pool_left`.
+- Fix: a quote in a string broke `app.js` for about 15 minutes; a test now parses every script in `public/`.
+
 ## 0.6.7 (2026-12-09)
 
 - `POST /v1/calls`: a merge call in one step (seal and reveal at once), for the browser form, scripts and agents with an API key. One call per account per pull request. MCP tool `call_merge`.

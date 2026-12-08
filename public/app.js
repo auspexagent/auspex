@@ -296,11 +296,11 @@ async function leaders() {
     const { leaders: rows, rewards } = await get('/v1/seals/leaders');
     el.innerHTML = rows.length
       ? rows.slice(0, 10).map((r) => `<li><span>#${r.rank}</span><code>${esc(r.finder)}</code><span>${r.first ? `<span class="st st-first">${r.first} first</span>` : ''}<span class="st st-true">${r.true} true</span>${r.false ? `<span class="st st-false">${r.false} false</span>` : ''}${r.open ? `<span class="st">${r.open} open</span>` : ''}</span><span class="what">last reveal ${esc(when(r.last_at))}</span></li>`).join('')
-      : '<li class="state">No revealed seal from a signed-in account yet; the ledger's first seal was made before sign-in existed. The first true call takes the top line.</li>';
+      : '<li class="state">No revealed seal from a signed-in account yet; the first seal in the ledger was made before sign-in existed. The first true call takes the top line.</li>';
     const rw = $('#rewards');
     if (rewards.on) {
       rw.hidden = false;
-      rw.innerHTML = `<b>Reward.</b> The first true seal for a record (registry or merge call) earns ${num(rewards.amount)} $AUSPEX, paid from the team wallet on Robinhood Chain, up to ${rewards.weekly_cap} rewards a UTC week. Each payment is listed here with its transaction.`
+      rw.innerHTML = `<b>Reward: ${num(rewards.amount)} $AUSPEX</b>, enough for the Holder tier, for the first true seal of a record from a signed-in account: a merge call sealed at least an hour before the merge, or a registry commit Auspex had not recorded yet. Paid by hand from the team wallet on Robinhood Chain, at most ${rewards.weekly_cap} a UTC week. Pool: ${num(rewards.pool_left)} of ${num(rewards.pool)} $AUSPEX left; when it is spent the reward ends. Each reward is listed here with its payment transaction.`
         + (rewards.list.length ? `<ul>${rewards.list.map((p) => `<li><code>${esc(p.address)}</code> ${num(Number(p.amount))} $AUSPEX · ${esc(p.ref)} · ${p.status === 'paid' && p.tx_hash ? `<a href="${TX}${esc(p.tx_hash)}" rel="noopener" target="_blank">paid</a>` : 'pending'}</li>`).join('')}</ul>` : '');
     } else rw.hidden = true;
   } catch { el.innerHTML = '<li class="state">The leaderboard did not load.</li>'; }
