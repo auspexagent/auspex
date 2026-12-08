@@ -175,7 +175,73 @@ export async function reveal(req, env, json) {
   if (first) stmts.push(db.prepare("UPDATE seals SET first = 0 WHERE ref = ? AND commit_hash != ? AND sealed_at > ?").bind(ref, c, row.sealed_at));
   await db.batch(stmts);
   await signVerdict(env, c);
+  await reward(env, c).catch(() => {});
   return json({ seal: await one(db, c) }, 200, 0);
+}
+
+// Reward rule (off while REWARD_FIRST is 0): the first true seal for a record, of kind registry or merge, made by
+// a signed-in account, gets REWARD_FIRST $AUSPEX, at most REWARD_WEEKLY_CAP rewards per UTC week. If an earlier seal
+// for the same record is revealed later and takes "first", an unpaid reward moves to it.
+export const rewardRule = (env) => ({
+  amount: Number(env.REWARD_FIRST || 0),
+  weekly_cap: Number(env.REWARD_WEEKLY_CAP || 10),
+  kinds: ['merge', 'registry'],
+  on: Number(env.REWARD_FIRST || 0) > 0,
+});
+
+async function reward(env, c) {
+  const r = rewardRule(env);
+  if (!r.on) return;
+  const db = env.DB;
+  const s = await db.prepare('SELECT commit_hash, account_id, ref, kind, status, first FROM seals WHERE commit_hash = ?').bind(c).first();
+  if (!s || s.status !== 'true' || !s.first || !s.account_id || !r.kinds.includes(s.kind)) return;
+  await db.prepare("UPDATE rewards SET status = 'void', note = 'an earlier seal for this record took first' WHERE ref = ? AND commit_hash != ? AND status = 'pending'").bind(s.ref, c).run();
+  if (await db.prepare("SELECT 1 FROM rewards WHERE ref = ? AND status != 'void'").bind(s.ref).first()) return;
+  const d = new Date(); const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7))).toISOString();
+  const n = await db.prepare("SELECT COUNT(*) n FROM rewards WHERE status != 'void' AND created_at >= ?").bind(monday).first();
+  if (n.n >= r.weekly_cap) return;
+  await db.prepare('INSERT OR IGNORE INTO rewards (commit_hash, account_id, ref, amount, created_at) VALUES (?, ?, ?, ?, ?)').bind(c, s.account_id, s.ref, String(r.amount), d.toISOString()).run();
+}
+
+// One-step merge call for agents and the merge form: seal and reveal in one request. A merge call is about a pull
+// request that is already public, so there is nothing to hide; the verdict waits until it resolves.
+export async function callMerge(req, env, json, w) {
+  if (!w || w.invalid) return json({ error: 'account_required', hint: 'Sign in at https://auspexagent.com/account, or send Authorization: Bearer <API key>.' }, 401, 0);
+  const a = await req.json().catch(() => ({}));
+  const url = String(a.url || '').trim().slice(0, 400);
+  const proof = proofOf('merge', url);
+  if (proof.err) return json({ error: 'bad_url', hint: proof.err }, 400, 0);
+  const prior = await env.DB.prepare('SELECT commit_hash FROM seals WHERE account_id = ? AND ref = ?').bind(w.account.id, `merge:${proof.id}`).first();
+  if (prior) return json({ error: 'already_called', hint: 'One merge call per account per pull request.', commit: prior.commit_hash }, 409, 0);
+  const body = JSON.stringify({ v: 1, kind: 'merge', url: `https://github.com/${REPO}/pull/${proof.id}`, note: String(a.note || '').trim().slice(0, 280) });
+  const salt = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const commit = await sha256(`${body}:${salt}`);
+  const ip = req.headers.get('cf-connecting-ip') || 'local';
+  const post = (o) => new Request('https://auspexagent.com/', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify(o) });
+  const s = await seal(post({ commit }), env, json, w);
+  if (s.status !== 201) return s;
+  const r = await (await reveal(post({ commit, salt, body }), env, json)).json();
+  return json({ ...r, receipt: { v: 1, app: 'auspex', commit, salt, body }, judged: 'when the pull request is merged or closed; checked every 15 minutes' }, 201, 0);
+}
+
+// Leaderboard over revealed seals, per account. Accounts show as a short wallet address; only revealed seals count,
+// and each record (ref) counts once per account.
+export async function leaders(env, json) {
+  const rows = (await env.DB.prepare(`SELECT a.address, COUNT(DISTINCT CASE WHEN s.status = 'true' THEN s.ref END) AS true_n,
+      COUNT(DISTINCT CASE WHEN s.status = 'true' AND s.first = 1 THEN s.ref END) AS first_n,
+      COUNT(DISTINCT CASE WHEN s.status = 'false' THEN s.ref END) AS false_n,
+      COUNT(DISTINCT CASE WHEN s.status = 'review' THEN s.ref END) AS open_n,
+      MAX(s.revealed_at) AS last_at
+    FROM seals s JOIN accounts a ON a.id = s.account_id WHERE s.revealed_at IS NOT NULL
+    GROUP BY s.account_id ORDER BY first_n DESC, true_n DESC, false_n ASC, last_at ASC LIMIT 50`).all()).results;
+  const paid = (await env.DB.prepare(`SELECT r.commit_hash, r.ref, r.amount, r.status, r.paid_at, r.tx_hash, a.address FROM rewards r JOIN accounts a ON a.id = r.account_id
+    WHERE r.status != 'void' ORDER BY r.created_at DESC LIMIT 50`).all().catch(() => ({ results: [] }))).results;
+  const short = (x) => `${x.slice(0, 6)}…${x.slice(-4)}`;
+  return json({
+    leaders: rows.map((r, i) => ({ rank: i + 1, finder: short(r.address), first: r.first_n, true: r.true_n, false: r.false_n, open: r.open_n, last_at: r.last_at })),
+    rule: 'Revealed seals only. Each record counts once per account. Ranked by first, then true, then fewer false.',
+    rewards: { ...rewardRule(env), token: env.AUSPEX_TOKEN, list: paid.map((p) => ({ ...p, address: short(p.address) })) },
+  }, 200, 60);
 }
 
 async function one(db, c) {
@@ -241,6 +307,7 @@ export async function recheck(env) {
     if (first) stmts.push(db.prepare('UPDATE seals SET first = 0 WHERE ref = ? AND commit_hash != ? AND sealed_at > ?').bind(v.ref, row.commit_hash, row.sealed_at));
     await db.batch(stmts);
     await signVerdict(env, row.commit_hash);
+    await reward(env, row.commit_hash).catch(() => {});
   }
   // Verdicts that were revealed before the key existed get signed once it does.
   for (const r of (await db.prepare('SELECT commit_hash FROM seals WHERE revealed_at IS NOT NULL AND verdict_id IS NULL LIMIT 50').all()).results) await signVerdict(env, r.commit_hash);

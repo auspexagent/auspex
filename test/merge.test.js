@@ -27,3 +27,19 @@ test('open stays in review, closed unmerged is false, other files are false', ()
   assert.equal(judgeMerge({ number: 1, state: 'closed', merged_at: null }, files, sealed).status, 'false');
   assert.equal(judgeMerge({ number: 1, state: 'closed', merged_at: '2026-12-09T13:00:00Z' }, [{ filename: 'README.md' }], sealed).status, 'false');
 });
+
+import { rewardRule } from '../worker/seals.js';
+import { TOOLS } from '../worker/mcp.js';
+
+test('rewards are off until REWARD_FIRST is above 0', () => {
+  assert.equal(rewardRule({}).on, false);
+  assert.equal(rewardRule({ REWARD_FIRST: '0' }).on, false);
+  const r = rewardRule({ REWARD_FIRST: '50000', REWARD_WEEKLY_CAP: '5' });
+  assert.equal(r.on, true); assert.equal(r.amount, 50000); assert.equal(r.weekly_cap, 5);
+});
+
+test('call_merge MCP tool posts to /v1/calls and is not read-only', () => {
+  const t = TOOLS.find((x) => x.name === 'call_merge');
+  assert.deepEqual(t.path({ url: 'https://github.com/BitGo/BitGoJS/pull/1' }), { post: '/v1/calls', body: { url: 'https://github.com/BitGo/BitGoJS/pull/1', note: '' } });
+  assert.equal(t.annotations.readOnlyHint, false);
+});

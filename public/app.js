@@ -128,6 +128,23 @@ function sealUI() {
     const signed = $('#seal-sign').checked;
     const btn = $('#seal-go');
     btn.disabled = true;
+    // A merge call is about a public pull request, so it is sealed and revealed in one request and judged later.
+    if (f.get('kind') === 'merge') {
+      out.innerHTML = 'Sealing your call…';
+      try {
+        const r = await fetch('/v1/calls', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: String(f.get('url')).trim(), note: String(f.get('note') || '').trim() }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 401) { out.innerHTML = locked('A merge call'); return; }
+        if (!r.ok) throw new Error(j.hint || j.error || `HTTP ${r.status}`);
+        const list = JSON.parse(localStorage.getItem(KEEP) || '[]'); list.unshift({ ...j.receipt, sealed_at: j.seal.sealed_at }); localStorage.setItem(KEEP, JSON.stringify(list.slice(0, 50)));
+        out.innerHTML = `Called at <b>${esc(when(j.seal.sealed_at))}</b>. <span class="st st-${esc(j.seal.status)}">${esc(SL[j.seal.status] || j.seal.status)}</span><br>${esc(j.seal.detail || '')}<br>Nothing else to do: the verdict comes when the pull request is merged or closed, and a true call gets a card in the ledger. It counts on the leaderboard below.`;
+        panes.seal.reset();
+        ledger();
+      } catch (err) {
+        out.innerHTML = `<span class="err">Not sealed: ${esc(err.message)}</span>`;
+      } finally { btn.disabled = false; }
+      return;
+    }
     out.innerHTML = signed ? 'Loading your finder key…' : 'Hashing in your browser…';
     try {
       const fresh = signed && !finderKeys().length;
@@ -272,9 +289,27 @@ async function verifySeal(c) {
   return out;
 }
 
+async function leaders() {
+  const el = $('#leaders');
+  if (!el) return;
+  try {
+    const { leaders: rows, rewards } = await get('/v1/seals/leaders');
+    el.innerHTML = rows.length
+      ? rows.slice(0, 10).map((r) => `<li><span>#${r.rank}</span><code>${esc(r.finder)}</code><span>${r.first ? `<span class="st st-first">${r.first} first</span>` : ''}<span class="st st-true">${r.true} true</span>${r.false ? `<span class="st st-false">${r.false} false</span>` : ''}${r.open ? `<span class="st">${r.open} open</span>` : ''}</span><span class="what">last reveal ${esc(when(r.last_at))}</span></li>`).join('')
+      : '<li class="state">No revealed seal from a signed-in account yet; the ledger's first seal was made before sign-in existed. The first true call takes the top line.</li>';
+    const rw = $('#rewards');
+    if (rewards.on) {
+      rw.hidden = false;
+      rw.innerHTML = `<b>Reward.</b> The first true seal for a record (registry or merge call) earns ${num(rewards.amount)} $AUSPEX, paid from the team wallet on Robinhood Chain, up to ${rewards.weekly_cap} rewards a UTC week. Each payment is listed here with its transaction.`
+        + (rewards.list.length ? `<ul>${rewards.list.map((p) => `<li><code>${esc(p.address)}</code> ${num(Number(p.amount))} $AUSPEX · ${esc(p.ref)} · ${p.status === 'paid' && p.tx_hash ? `<a href="${TX}${esc(p.tx_hash)}" rel="noopener" target="_blank">paid</a>` : 'pending'}</li>`).join('')}</ul>` : '');
+    } else rw.hidden = true;
+  } catch { el.innerHTML = '<li class="state">The leaderboard did not load.</li>'; }
+}
+
 async function ledger() {
   const el = $('#ledger');
   anchors();
+  leaders();
   try {
     const { seals, counts } = await get('/v1/seals?limit=12');
     $('#ledger-n').textContent = `${num(counts.total || 0)} sealed · ${num(counts.revealed || 0)} revealed · ${num(counts.proven || 0)} true`;
@@ -531,7 +566,7 @@ async function calls() {
     const { proposals } = await get('/v1/proposals?state=open');
     el.hidden = false;
     if (!proposals.length) {
-      el.innerHTML = '<p><b>Call the next merge.</b> No BitGo pull request for a Robinhood Chain token is open right now. When one opens it shows here within 15 minutes, and you can seal that it will merge before it does. <a href="/seal?kind=merge">How a merge call works</a></p>';
+      el.innerHTML = '<p><b>Call the next merge.</b> No BitGo pull request for a Robinhood Chain token is open right now. When one opens it shows here within 15 minutes, and you can seal that it will merge before it does. <a href="/seal?kind=merge">How a merge call works</a> · <a href="/seal#leaders-h">Leaderboard</a></p>';
       return;
     }
     el.innerHTML = `<p><b>Open now: call the merge.</b> Seal that a pull request will merge before it does. True only if it merges after your seal.</p><ul>${proposals.slice(0, 6).map((p) => {

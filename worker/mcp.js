@@ -21,6 +21,10 @@ export const TOOLS = [
   tool('open_proposals', 'Open pull requests to BitGo that would add Robinhood Chain tokens to its custody registry.',
     { state: { type: 'string', enum: ['open', 'merged', 'closed', 'all'], description: 'Default open' } }, [], (a) => `/v1/proposals?state=${a.state ?? 'open'}`),
   tool('source_status', 'When each public source was last read, and the last error if any.', {}, [], () => '/v1/status'),
+  tool('seal_leaders', 'Leaderboard of revealed seals per account (first, true, false, still open), and the reward rule with every reward and its payment transaction.', {}, [], () => '/v1/seals/leaders'),
+  { ...tool('call_merge', 'Seal a call that an open BitGo/BitGoJS pull request will merge into the Robinhood Chain token list. Needs an API key (free at https://auspexagent.com/account). Sealed and revealed at once; the verdict is true only if the pull request merges after the seal, false if it closes or merged before, and stays "review" while open. Returns the seal and its receipt. One call per account per pull request.',
+    { url: str('https://github.com/BitGo/BitGoJS/pull/<number>'), note: str('Optional, up to 280 characters, sealed with the call') }, ['url'],
+    (a) => ({ post: '/v1/calls', body: { url: a.url, note: a.note ?? '' } })), annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } },
   tool('anchors', 'Post-quantum anchors: new seals and verdicts go into a Merkle root within the hour, signed with ML-DSA-65 and SLH-DSA and written to Robinhood Chain. An hour with nothing new adds no anchor.', {}, [], () => '/v1/anchors'),
 ];
 
@@ -36,7 +40,7 @@ async function handle(msg, call) {
     return { jsonrpc: '2.0', id, result: {
       protocolVersion: SUPPORTED.includes(asked) ? asked : VERSION,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'auspex', title: 'Auspex', version: '0.5.0' },
+      serverInfo: { name: 'auspex', title: 'Auspex', version: '0.6.0' },
       instructions: 'Public signs on Robinhood Chain. Cite the source link of every record you use; a sign is a public record, not a prediction. Times are UTC. Without a key you read the last 30 days, any token, open pull requests, lead-time medians and coverage, 60 requests a minute; send Authorization: Bearer <key> (free at https://auspexagent.com/account) for full history and higher limits.',
     } };
   }

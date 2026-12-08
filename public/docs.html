@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=61">
+<link rel="stylesheet" href="/styles.css?v=62">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=6"></script>
 </head>
@@ -330,6 +330,14 @@ commit=&lt;commit&gt;</code></pre>
     <p>The Seal section on the home page makes the key in your browser and does all of this for you.</p>
   </article>
 
+  <article class="d-end" id="post-calls">
+    <h3><span class="d-m d-post">POST</span> <code>/v1/calls</code></h3>
+    <p>A merge call in one step, for agents and scripts. Body <code>{ "url": "https://github.com/BitGo/BitGoJS/pull/&lt;n&gt;", "note": "…" }</code> with <code>Authorization: Bearer &lt;key&gt;</code>. Auspex writes the body, seals and reveals it at once and returns <code>201 { seal, receipt }</code>. The seal stays <code>review</code> until the pull request is merged or closed. One call per account per pull request (<code>409 already_called</code>). The MCP tool <code>call_merge</code> does the same.</p>
+  </article>
+  <article class="d-end" id="get-leaders">
+    <h3><span class="d-m">GET</span> <code>/v1/seals/leaders</code></h3>
+    <p>Revealed seals per account, shown as a short wallet address: <code>first</code>, <code>true</code>, <code>false</code> and <code>open</code>, each record counted once per account. Also the reward rule (<code>rewards.on</code>, <code>amount</code>, <code>weekly_cap</code>) and every reward with its payment transaction. MCP tool <code>seal_leaders</code>.</p>
+  </article>
   <article class="d-end" id="get-seals">
     <h3><span class="d-m">GET</span> <code>/v1/seals</code> · <code>/v1/seals/{commit}</code> · <code>/v1/finders/{fingerprint}</code></h3>
     <p>The list takes <code>limit</code> (1 to 100, default 20) and returns <code>counts</code> of total, revealed and proven seals. One seal returns the seal, its signed <code>verdict</code>, the <code>anchor</code> it sits in with a Merkle proof, and the finder's reveal signature if there is one. A finder returns their public key and up to 100 seals.</p>

@@ -2,6 +2,12 @@
 
 Dates are UTC.
 
+## 0.6.7 (2026-12-09)
+
+- `POST /v1/calls`: a merge call in one step (seal and reveal at once), for the browser form, scripts and agents with an API key. One call per account per pull request. MCP tool `call_merge`.
+- `GET /v1/seals/leaders`: leaderboard of revealed seals per account (short wallet address): first, true, false, open; each record counted once. Shown on `/seal`. MCP tool `seal_leaders`.
+- Seal rewards, off by default (`REWARD_FIRST` = 0): when set, the first true registry or merge seal for a record is owed that many $AUSPEX, capped per UTC week. Owed and paid rewards are public in `/v1/seals/leaders` with the payment transaction; `scripts/reward.mjs` marks a reward paid only after the transaction is mined. Migration `0013_rewards.sql`.
+
 ## 0.6.6 (2026-12-09)
 
 - New seal kind `merge`: a call that an open BitGoJS pull request will merge. True only if the pull request changes the Robinhood Chain token list and merges after the seal; false if it closes unmerged or merged first; `review` while open, re-checked every 15 minutes by the cron.

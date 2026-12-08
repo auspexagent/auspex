@@ -23,8 +23,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=61">
-<script src="/app.js?v=50" defer></script>
+<link rel="stylesheet" href="/styles.css?v=62">
+<script src="/app.js?v=52" defer></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=6"></script>
 </head>
@@ -71,7 +71,7 @@
       <li><b>Reveal when you choose.</b> The agent checks one thing: does the public record exist? The earliest true seal for a record is marked first.</li>
     </ol>
     <p class="seal-note"><b>Quantum-sealed.</b> Seal hashes and Merkle roots are SHA-256. Each verdict is signed with ML-DSA-65 (FIPS 204). Within the hour, new seals and verdicts go into one root, signed with ML-DSA-65 and SLH-DSA (FIPS 205), and that root goes on Robinhood Chain. Two signature families, so one broken scheme is not enough to fake a record. Your finder key is ML-DSA-65 too, made in your browser, and only it can open a seal made with it. <a href="/quantum">How it works</a></p>
-    <p class="seal-note"><b>Call a merge.</b> See an open BitGo pull request for a Robinhood Chain token? Seal that it will merge. Reveal any time; the verdict waits until it resolves and is true only if it merges after your seal. Open pull requests are listed <a href="/#calls">on the home page</a>. A true call gets a card you can download and post.</p>
+    <p class="seal-note"><b>Call a merge.</b> See an open BitGo pull request for a Robinhood Chain token? Seal that it will merge. One click: the pull request is public anyway, so the call is sealed and opened at once, then judged when it resolves. True only if it merges after your seal. Open pull requests are listed <a href="/#calls">on the home page</a>. A true call gets a card you can download and post. Revealed seals count on the leaderboard under your wallet's short form (0x1234…abcd).</p>
     <p class="seal-note">The anchor transaction itself and $AUSPEX are still secured by Robinhood Chain's own keys, like every token there. Bounties in $AUSPEX start after launch; today a seal is a timestamped proof, nothing more. Every check runs in your browser: press verify.</p>
   </div>
 
@@ -113,6 +113,9 @@
   </div>
 
   <div class="ledger">
+    <div class="ledger-head"><h3 id="leaders-h">Leaderboard</h3><p>Revealed seals, each record once per account</p></div>
+    <ol class="ledger-list" id="leaders" aria-live="polite"><li class="state">Loading.</li></ol>
+    <p class="seal-note" id="rewards" hidden></p>
     <div class="ledger-head"><h3>Ledger</h3><p id="ledger-n">…</p></div>
     <ol class="ledger-list" id="ledger" aria-live="polite"><li class="state">Loading seals.</li></ol>
     <div class="anchors">
