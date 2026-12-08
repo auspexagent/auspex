@@ -253,6 +253,7 @@
       <li>Encrypt <code>messages[].content</code> to that key and send the chat completion body with its five headers. v2: <code>X-E2EE-Version: 2</code>, <code>X-Client-Pub-Key</code>, <code>X-Model-Pub-Key</code>, <code>X-E2EE-Nonce</code>, <code>X-E2EE-Timestamp</code>. v3: <code>X-E2EE-Version: 3</code>, <code>X-Model-Pub-Key</code> (the key id), <code>X-E2EE-Encap</code>, <code>X-E2EE-Nonce</code>, <code>X-E2EE-Timestamp</code>.</li>
       <li>Check <code>X-E2EE-Applied: true</code> on the answer, then decrypt it with this request's key. <code>X-OffRouter-Receipt</code> names a receipt signed in the enclave.</li>
     </ol>
+    <p>No account needed for 2 questions a day per address (40 a day for all visitors together); a signed-in wallet or API key gets its tier's quota (free 5, holder 25, large holder 100).</p>
     <p>Body fields allowed: <code>model</code>, <code>messages</code> (1 to 3, roles <code>system</code> and <code>user</code>, hex ciphertext only), <code>max_tokens</code>, <code>temperature</code> (0 to 1). No streaming, no tools. Plain text is refused with <code>400</code>. When OffRouter cannot serve a model the answer is <code>502</code> with its message; try the next model. OffRouter's <code>e2ee.js</code> and <code>verify.js</code> do the encryption and the checks; Auspex serves unchanged copies at <code>/vendor/offrouter/</code> with their hashes in <code>SOURCE.md</code>.</p>
     <p>Limits: 10 answered questions an hour per address and 200 a day in total. Failed upstream calls do not count.</p>
   </article>

@@ -144,7 +144,7 @@ async function api(url, env, w = null) {
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
       access: { anonymous: 'No key needed to read: signs from the last 30 days (25 a request), any token, open pull requests, lead-time medians, coverage, stats, status, seals, anchors and keys. 60 requests a minute per IP.', account: 'Full history, every proposal state, 2,000+ requests a day, webhooks, private asks and seals. ' + SIGN_IN },
-      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', 'POST /v1/calls (merge call in one step)', '/v1/seals', '/v1/seals/leaders', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
+      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', 'POST /v1/calls (merge call in one step)', '/v1/seals', '/v1/seals/leaders', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/signs/{id}/proof', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
@@ -236,6 +236,8 @@ async function api(url, env, w = null) {
   if (p === '/v1/seals/leaders') return seals.leaders(env, json);
   const sm = /^\/v1\/seals\/([0-9a-fA-F]{64})$/.exec(p);
   if (sm) return seals.get(sm[1], env, json, anchor);
+  const gp = /^\/v1\/signs\/(\d{1,9})\/proof$/.exec(p);
+  if (gp) return anchor.signProof(env, json, Number(gp[1]));
   if (p === '/v1/anchors') return anchor.list(env, json);
   if (p === '/v1/pq' || p === '/.well-known/auspex-pq.json') return seals.keys(env, json);
   if (p === '/.well-known/auspex.json') return json(await ownAddresses(env), 200, 300);

@@ -63,7 +63,9 @@ How the parts fit: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```sh
 npm ci
-node scripts/verify-pq.mjs anchor 1
+node scripts/verify-pq.mjs anchor 2      # 926 signs in one root, on Robinhood Chain
+node scripts/verify-pq.mjs sign 1229      # one sign: its text, leaf and path to anchor 2
+node scripts/verify-pq.mjs seal 7a6516cbe8dd9755e22952f4a6dc77181ac7f6c201db6700fe77ae0bd148874c
 ```
 
 `verify-pq.mjs` uses only `@noble/post-quantum` and `node:crypto`, none of the Worker code. It rebuilds the Merkle root, checks both signatures against the published keys and compares the anchor data with the Robinhood Chain transaction. The same checks run in the browser under the verify buttons on [/quantum](https://auspexagent.com/quantum).

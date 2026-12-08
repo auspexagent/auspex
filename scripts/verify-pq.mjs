@@ -2,6 +2,7 @@
 // none of the Worker code. Usage:
 //   node scripts/verify-pq.mjs anchor <id> [base]
 //   node scripts/verify-pq.mjs seal <commit> [base]
+//   node scripts/verify-pq.mjs sign <id> [base]
 import { createHash } from 'node:crypto';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
 import { slh_dsa_sha2_128s } from '@noble/post-quantum/slh-dsa.js';
@@ -62,6 +63,12 @@ else if (what === 'seal') {
     ok('finder fingerprint is inside the sealed body', JSON.parse(j.seal.body).finder === j.finder.fp);
     ok('finder ML-DSA-65 reveal signature', ml_dsa65.verify(b(j.finder.reveal_sig), Buffer.from(j.finder.reveal_message), b(f.finder.pk)));
   }
-} else { console.log('usage: node scripts/verify-pq.mjs anchor <id> | seal <commit> [base]'); process.exit(2); }
+} else if (what === 'sign') {
+  const j = await get(`/v1/signs/${id}/proof`);
+  ok(`sign ${id}: leaf = sha256 of its AUSPEX-SIGN1 text`, j.text?.startsWith('AUSPEX-SIGN1\n') && sha(j.text) === j.leaf);
+  ok(`sign ${id}: text names its source link`, j.text?.includes(`\nsource_url=${j.sign.source_url}\n`));
+  if (j.anchor) { ok(`sign ${id}: leaf folds to anchor ${j.anchor.id} root`, fold(j.leaf, j.anchor.proof) === j.anchor.root); await anchor(j.anchor.id); }
+  else { console.log(`---- sign ${id}: ${j.status}`); bad++; }
+} else { console.log('usage: node scripts/verify-pq.mjs anchor <id> | seal <commit> | sign <id> [base]'); process.exit(2); }
 console.log(bad ? `${bad} check(s) failed` : 'all checks passed');
 process.exit(bad ? 1 : 0);

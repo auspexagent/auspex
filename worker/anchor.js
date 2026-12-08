@@ -145,15 +145,30 @@ export async function proofOf(env, anchorId, index) {
 }
 export const anchorOf = (env, seal) => proofOf(env, seal?.anchor_id, seal?.leaf_index);
 
+// One sign's inclusion proof: its canonical text, the leaf (sha256 of that text) and the path to its anchor's root.
+export async function signProof(env, json, id) {
+  const s = await env.DB.prepare('SELECT id, kind, at, token_key, ticker, ref, source_url, note, anchor_id, leaf_index, baseline FROM signs WHERE id = ?').bind(id).first();
+  if (!s) return json({ error: 'not_found' }, 404, 0);
+  const text = signText(s);
+  const anchor = s.anchor_id ? await proofOf(env, s.anchor_id, s.leaf_index) : null;
+  return json({
+    sign: { id: s.id, kind: s.kind, at: s.at, source_url: s.source_url },
+    text, leaf: await sha256(text), anchor,
+    status: anchor ? (anchor.status === 'confirmed' ? 'anchored' : 'in an anchor not yet on chain') : s.baseline ? 'baseline (state when Auspex started reading, not a new sign)' : 'waiting for the next anchor, within the hour',
+    check: `node scripts/verify-pq.mjs sign ${s.id}`,
+  }, 200, 60);
+}
+
 export async function list(env, json) {
-  const [rows, t, s] = await Promise.all([
+  const [rows, t, s, g] = await Promise.all([
     env.DB.prepare(`SELECT ${PUBLIC_A} FROM anchors ORDER BY id DESC LIMIT 24`).all().then((r) => r.results),
     env.DB.prepare("SELECT COUNT(*) AS anchors, COALESCE(SUM(seals_n), 0) AS seals, COALESCE(SUM(verdicts_n), 0) AS verdicts, COALESCE(SUM(signs_n), 0) AS signs FROM anchors WHERE status = 'confirmed'").first(),
     env.DB.prepare("SELECT COUNT(*) AS revealed, SUM(status = 'true') AS true_n, SUM(first = 1) AS first_n, MIN(anchor_id) AS first_anchor FROM seals WHERE verdict_id IS NOT NULL").first(),
+    env.DB.prepare("SELECT SUM(baseline = 0) AS recorded, SUM(anchor_id IS NOT NULL) AS anchored FROM signs").first(),
   ]);
   return json({
     // Totals over every confirmed anchor, so the latest anchor (which may hold signs only) is not read as the whole record.
-    totals: { anchors: t.anchors, seals: t.seals, verdicts: t.verdicts, signs: t.signs, revealed_seals: s.revealed, true_seals: s.true_n ?? 0, first_seals: s.first_n ?? 0, first_seal_anchor: s.first_anchor, seals_list: '/v1/seals' },
+    totals: { anchors: t.anchors, seals: t.seals, verdicts: t.verdicts, signs: t.signs, signs_recorded: g.recorded ?? 0, signs_anchored: g.anchored ?? 0, signs_waiting: Math.max(0, (g.recorded ?? 0) - (g.anchored ?? 0)), sign_proof: '/v1/signs/{id}/proof', revealed_seals: s.revealed, true_seals: s.true_n ?? 0, first_seals: s.first_n ?? 0, first_seal_anchor: s.first_anchor, seals_list: '/v1/seals' },
     signer: signer(env), chain: 4663, pq: pq.ready(env),
     data_format: `0x${TAG} ("AUSPEX2") + root + sha256(sig_ml || sig_slh) + sha256(pk_ml || pk_slh), 32 bytes each`,
     tree: 'sha256, sorted pairs, odd node moves up; leaves = seal commits, then sha256(verdict statement), then sha256(sign text, AUSPEX-SIGN1)',

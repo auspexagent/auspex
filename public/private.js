@@ -77,7 +77,6 @@ async function ask(e) {
   const sym = $('#ask-sym').value.trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
   if (q.length < 3) { say(out, 'Type a question first.', true); $('#ask-q').focus(); return; }
   const me = window.auspexMe !== undefined ? window.auspexMe : await window.auspexAuth?.load().catch(() => null);
-  if (!me) { out.classList.remove('err'); out.innerHTML = '<p><b>Asking privately needs a free account.</b> Sign in with your wallet: one signature, no gas, no email. Nothing was sent.</p><p><button type="button" class="btn btn-solid btn-sm" data-sign-in>Sign in</button></p>'; return; }
   btn.disabled = true;
   try {
     const info = await getJSON('/v1/ask', { cache: 'no-store' });
@@ -120,7 +119,7 @@ async function ask(e) {
         const code = body?.error || `HTTP ${r.status}`;
         // OffRouter-side outages: the question was not answered or billed, so the next model may take it.
         if (r.status === 502 || r.status === 409) { misses.push(`${m.id} is unavailable right now${body?.message ? ` (${body.message})` : ''}.`); continue; }
-        const why = { rate_limited: `Limit reached: ${esc(body.hint)}.`, daily_limit: esc(body.hint), quota_reached: `Your account has used its ${esc(body.quota)} private questions for the last 24 hours. Holding 1,000,000 $AUSPEX in the signed-in wallet raises it to 25 a day.`, account_required: 'Your sign-in ended. Sign in again and ask once more.' }[code] || `The ask failed (${esc(code)}).`;
+        const why = { rate_limited: `Limit reached: ${esc(body.hint)}.`, daily_limit: esc(body.hint), quota_reached: `Your account has used its ${esc(body.quota)} private questions for the last 24 hours. Holding 1,000,000 $AUSPEX in the signed-in wallet raises it to 25 a day.`, account_required: me ? 'Your sign-in ended. Sign in again and ask once more.' : `${esc(body.hint)} <button type="button" class="link-btn" data-sign-in>Sign in</button>` }[code] || `The ask failed (${esc(code)}).`;
         say(out, why, true); return;
       }
       if (!enc.applied(r.headers)) { say(out, 'The answer came back unencrypted, so it was thrown away unread.', true); return; }

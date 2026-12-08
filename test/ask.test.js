@@ -36,3 +36,32 @@ test('refuses assistant turns and too many messages', () => {
   assert.equal(check(body({ messages: [{ role: 'assistant', content: 'aa' }] }), H()), 'messages_must_be_encrypted');
   assert.equal(check(body({ messages: Array(4).fill({ role: 'user', content: 'aa' }) }), H()), 'messages_1_to_3');
 });
+
+import { ask } from '../worker/ask.js';
+// A fake D1: answers COUNT queries from a table of counts keyed by a word in the SQL.
+const fakeDb = (counts) => ({ prepare: (sql) => ({ bind: () => ({ first: async () => ({ n: sql.includes('account_id IS NULL') ? (sql.includes('ip_hash') ? counts.visitorMine : counts.visitorAll) : 0 }), run: async () => ({}) }) }) });
+const json = (o, status) => new Response(JSON.stringify(o), { status });
+const req = () => new Request('https://auspexagent.com/v1/ask', { method: 'POST', headers: H({ 'cf-connecting-ip': '1.2.3.4' }), body: JSON.stringify(body()) });
+
+test('visitors get 2 questions a day, then a sign-in hint', async () => {
+  const r = await ask(req(), { OFFROUTER_KEY: 'k', DB: fakeDb({ visitorMine: 2, visitorAll: 2 }) }, json, null);
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).error, 'account_required');
+});
+
+test('the visitor budget for the whole site caps visitors', async () => {
+  const r = await ask(req(), { OFFROUTER_KEY: 'k', DB: fakeDb({ visitorMine: 0, visitorAll: 40 }) }, json, null);
+  assert.equal(r.status, 401);
+});
+
+test('a visitor under the limit is forwarded to OffRouter', async () => {
+  const real = globalThis.fetch;
+  let sent = null;
+  globalThis.fetch = async (url, init) => { sent = { url, init }; return new Response('{"ok":1}', { status: 200, headers: { 'x-e2ee-applied': 'true' } }); };
+  try {
+    const r = await ask(req(), { OFFROUTER_KEY: 'k', DB: fakeDb({ visitorMine: 1, visitorAll: 5 }) }, json, null);
+    assert.equal(r.status, 200);
+    assert.match(sent.url, /offrouter\.org\/v1\/chat\/completions$/);
+    assert.equal(sent.init.headers.authorization, 'Bearer k');
+  } finally { globalThis.fetch = real; }
+});

@@ -104,6 +104,7 @@ async function status() {
     $('#q-n').textContent = num(on.length);
     if (totals) {
       const fa = totals.first_seal_anchor ? anchors.find((a) => a.id === totals.first_seal_anchor) : null;
+      $('#q-signs').innerHTML = `${num(totals.signs_anchored)} of ${num(totals.signs_recorded)}${totals.signs_waiting ? `, ${num(totals.signs_waiting)} waiting for the next anchor` : ''} · each has a proof at <a href="/v1/signs/1229/proof">/v1/signs/{id}/proof</a>`;
       $('#q-sealed').innerHTML = `${num(totals.seals)} seal${totals.seals === 1 ? '' : 's'}, ${num(totals.verdicts)} signed verdict${totals.verdicts === 1 ? '' : 's'}${fa?.tx_hash ? ` · first in <a href="${TX}${esc(fa.tx_hash)}" rel="noopener" target="_blank">anchor ${num(fa.id)}</a>` : ''}`;
     }
     $('#q-last').innerHTML = on[0] ? `block <a href="${TX}${esc(on[0].tx_hash)}" rel="noopener" target="_blank">${num(on[0].block)}</a> · ${esc(when(on[0].anchored_at))}` : 'none yet';

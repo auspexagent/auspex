@@ -2,6 +2,12 @@
 
 Dates are UTC.
 
+## 0.7.0 (2026-12-09)
+
+- Private ask without an account: 2 questions a day per address (40 a day for all visitors), the same encrypted path as signed-in users. Accounts keep their tier quota. `/v1/ask` now says `account_required: false` and `visitor_per_day: 2`.
+- `GET /v1/signs/{id}/proof`: one sign's canonical text, its leaf and the Merkle path to its anchor. `node scripts/verify-pq.mjs sign <id>` checks it against the anchor root, both signatures and the Robinhood Chain transaction.
+- `/v1/anchors` totals add `signs_recorded`, `signs_anchored` and `signs_waiting` (926 of 926 anchored at release). `/quantum` shows the line.
+
 ## 0.6.9 (2026-12-09)
 
 - Browser reads retry: `app.js`, `quantum.js`, `private.js` and `account.js` retry GET requests and Robinhood Chain RPC reads on a timeout, a network error or 408/425/429/5xx, with exponential backoff, jitter and `Retry-After`, the same rule as `worker/net.js`. Writes (seal, reveal, swap orders, sign-in) never retry and keep no timeout.
