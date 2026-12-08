@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account · Auspex</title>
+<meta name="description" content="Sign in to Auspex with your wallet: every sign with no delay, each token's history, coverage gaps, a watchlist, private questions and API keys. Free, no gas, no email.">
+<link rel="canonical" href="https://auspexagent.com/account">
+<meta name="theme-color" content="#08080a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.ico?v=4" sizes="32x32">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+<link rel="manifest" href="/site.webmanifest?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<link rel="stylesheet" href="/styles.css?v=47">
+<script type="module" src="/account.js?v=1"></script>
+<script type="module" src="/scene.js?v=31"></script>
+<script type="module" src="/auth.js?v=3"></script>
+</head>
+<body class="inner acct-page">
+
+<div class="scene" id="scene" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-in wrap">
+  <a class="mark" href="/" aria-label="Auspex home"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+  <nav class="nav" aria-label="Main">
+    <a href="/#signs">Signs</a>
+    <a href="/#tokens">Tokens</a>
+    <a href="/#coverage">Coverage</a>
+    <a href="/quantum">Quantum</a>
+    <a href="/private">Private</a>
+  </nav>
+  <div class="top-r">
+    <a class="top-link" href="/docs">Docs</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
+    <a class="top-x" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank" aria-label="Auspex source code on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <a class="btn btn-solid btn-sm" id="acct-btn" href="/account">Sign in</a>
+  </div>
+  </div>
+</header>
+
+<main id="main">
+
+<div class="page-pad"></div>
+<section class="acct wrap" aria-labelledby="acct-title">
+  <div class="acct-head">
+    <p class="label">Account</p>
+    <h1 id="acct-title">Your <em>Auspex</em> account</h1>
+    <p class="sub" id="acct-sub">Sign in with your wallet. One signature, no gas, no email, no funds moved.</p>
+  </div>
+
+  <div class="acct-out" id="acct-out" hidden>
+    <div class="panel acct-card">
+      <p class="label">Signed in</p>
+      <p class="acct-addr"><code id="acct-addr">…</code></p>
+      <p class="acct-tier"><span class="chip" id="acct-tier">…</span> <span id="acct-since"></span></p>
+      <dl class="acct-use" id="acct-use"></dl>
+      <p><button type="button" class="btn btn-line btn-sm" id="acct-signout">Sign out</button></p>
+    </div>
+
+    <div class="panel acct-card">
+      <p class="label">Watchlist</p>
+      <p class="acct-help">Tokens you follow. Their newest signs show below.</p>
+      <form id="wl-form" class="acct-row">
+        <label class="sr" for="wl-in">Symbols</label>
+        <input class="seal-in" id="wl-in" maxlength="600" autocomplete="off" spellcheck="false" placeholder="CASHCAT, NVDA, TSLA">
+        <button type="submit" class="btn btn-solid btn-sm">Save</button>
+      </form>
+      <p class="acct-msg" id="wl-msg" aria-live="polite"></p>
+      <ol class="feed acct-feed" id="wl-feed"></ol>
+    </div>
+
+    <div class="panel acct-card">
+      <p class="label">API keys</p>
+      <p class="acct-help">For scripts, agents and the MCP server. Send <code>Authorization: Bearer &lt;key&gt;</code>. Each key is shown once; Auspex keeps only its hash.</p>
+      <form id="key-form" class="acct-row">
+        <label class="sr" for="key-name">Key name</label>
+        <input class="seal-in" id="key-name" maxlength="40" autocomplete="off" placeholder="Name, e.g. my agent">
+        <button type="submit" class="btn btn-solid btn-sm">Create key</button>
+      </form>
+      <div class="acct-msg" id="key-msg" aria-live="polite"></div>
+      <ul class="acct-keys" id="key-list"></ul>
+    </div>
+
+    <div class="panel acct-card">
+      <p class="label">Your seals</p>
+      <p class="acct-help">Seals made while signed in. Receipts stay in your browser and your files; the account only lists the hashes. <a href="/seal">Seal a sign</a></p>
+      <ol class="ledger-list" id="my-seals"><li class="state">Loading.</li></ol>
+    </div>
+  </div>
+
+  <div class="acct-in" id="acct-in" hidden>
+    <div class="panel acct-card acct-signin">
+      <p class="label">Sign in</p>
+      <p>Your wallet signs a short message that names this site, the time and a one-time code. Auspex checks the signature and keeps your address and when you signed in. No email, no name.</p>
+      <p><button type="button" class="btn btn-solid" data-sign-in>Sign in with wallet</button></p>
+      <p class="acct-msg" id="signin-msg" role="status"></p>
+    </div>
+  </div>
+
+  <div class="tiers">
+    <p class="label">What each level opens</p>
+    <div class="tier-grid">
+      <div class="tier">
+        <h3>Visitor</h3>
+        <p class="tier-p">No sign-in</p>
+        <ul>
+          <li>The CASHCAT case, sign by sign</li>
+          <li>The newest 5 signs, 60 minutes late</li>
+          <li>Seals ledger, anchors, post-quantum keys, source status</li>
+        </ul>
+      </div>
+      <div class="tier tier-on">
+        <h3>Free account</h3>
+        <p class="tier-p">Wallet signature</p>
+        <ul>
+          <li>Every sign as it lands, with older pages</li>
+          <li>Any token's history, lead times, open BitGo pull requests, coverage gaps</li>
+          <li>A watchlist and up to 3 webhook alerts</li>
+          <li>5 private questions a day</li>
+          <li>Seals tied to your account</li>
+          <li>API keys, 2,000 requests a day</li>
+        </ul>
+      </div>
+      <div class="tier">
+        <h3>Holder</h3>
+        <p class="tier-p">Free account + $AUSPEX in the wallet</p>
+        <ul>
+          <li>25 private questions a day (100 for large holders)</li>
+          <li>20,000 API requests a day (100,000 for large holders)</li>
+          <li>10 webhook alerts (25 for large holders)</li>
+          <li>Starts once $AUSPEX is live. Balances are read from Robinhood Chain; nothing is locked or moved.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in wrap">
+    <div class="foot-brand">
+      <a class="mark" href="/"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+      <p>Public signs on Robinhood Chain, each linked to its source. Public records only. Not financial advice.</p>
+      <p class="foot-status"><a href="/v1/status" id="foot-status">Source status</a></p>
+    </div>
+    <nav class="foot-col" aria-label="Product">
+      <p>Product</p>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
+    </nav>
+    <nav class="foot-col" aria-label="Trust">
+      <p>Trust</p>
+      <a href="/quantum">Quantum-sealed</a><a href="/private">Private ask and swap</a><a href="/docs">Docs</a><a href="/v1/pq">Post-quantum keys</a>
+    </nav>
+    <nav class="foot-col" aria-label="Elsewhere">
+      <p>Elsewhere</p>
+      <a href="https://x.com/AuspexAgent" rel="noopener" target="_blank">X @AuspexAgent</a><a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">GitHub</a><a href="/feed.xml">Atom feed</a>
+    </nav>
+  </div>
+  <div class="foot-base wrap">
+    <span>Sources: <a href="https://github.com/BitGo/BitGoJS/commits/master/modules/statics/src/coins/hoodethTokens.ts" rel="noopener" target="_blank">BitGo registry history</a>, <a href="https://data.chain.link/" rel="noopener" target="_blank">Chainlink feeds</a>, Robinhood Chain.</span>
+    <span class="built">Built on <a href="https://offrouter.org/agents/0x73a644ad32da9ad02c2b6e7fbda381c3" rel="noopener" target="_blank">OffRouter</a></span>
+  </div>
+</footer>
+</body>
+</html>

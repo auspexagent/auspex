@@ -671,3 +671,57 @@ code, pre { font-family: var(--f-mono); }
 @media (max-width: 860px) { .foot-in { grid-template-columns: 1fr 1fr; } .foot-brand { grid-column: 1 / -1; } }
 
 .dpage .foot { margin: clamp(4rem, 9vw, 7rem) 0 0; }
+
+/* ---------- Accounts (8 Dec 2026) ---------- */
+.lock { display: grid; gap: .45rem; padding: 1rem 1.1rem; border: 1px dashed var(--line); border-radius: var(--r); color: var(--dim); font-size: .92rem; }
+.lock b { color: var(--bone); font-weight: 500; }
+.lock-go { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: .2rem; }
+.orbit-core .lock { background: var(--panel); text-align: left; font: .9rem/1.5 var(--f-body); letter-spacing: 0; text-transform: none; pointer-events: auto; }
+.orbit-core:has(.lock) { pointer-events: auto; width: min(22rem, 86%); }
+.feed-gate { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding: .8rem 1rem; margin-bottom: .9rem; border: 1px solid var(--line); border-radius: var(--r); color: var(--dim); font-size: .9rem; }
+.feed-gate p { margin: 0; max-width: 44rem; }
+.feed-gate[hidden] { display: none; }
+.auth-note { position: fixed; top: 4.6rem; left: 50%; transform: translateX(-50%); z-index: 60; max-width: min(34rem, calc(100vw - 2rem)); padding: .75rem 1rem; border: 1px solid var(--line); border-radius: var(--r); background: #101014; color: var(--bone); font-size: .9rem; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.auth-note[hidden] { display: none; }
+#acct-btn { font-variant-numeric: tabular-nums; }
+
+.acct { display: grid; gap: 1.4rem; padding-bottom: 4rem; }
+.acct-head h1 { margin-top: .3rem; }
+.acct-out, .acct-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.acct-out[hidden], .acct-in[hidden] { display: none; }
+.acct-in .acct-signin { grid-column: 1 / -1; max-width: 40rem; }
+.acct-card { display: grid; gap: .7rem; align-content: start; }
+.acct-card p { margin: 0; }
+.acct-addr code { font: .95rem var(--f-mono); color: var(--bone); word-break: break-all; }
+.acct-tier .chip { margin-left: 0; }
+.acct-tier span:last-child { color: var(--dim); font-size: .85rem; margin-left: .4rem; }
+.acct-use { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1rem; margin: .2rem 0; }
+.acct-use dt { color: var(--dim); font-size: .78rem; }
+.acct-use dd { margin: .1rem 0 0; font: .95rem var(--f-mono); color: var(--bone); }
+.acct-help { color: var(--dim); font-size: .88rem; }
+.acct-row { display: flex; gap: .5rem; }
+.acct-row .seal-in { flex: 1; min-width: 0; margin: 0; }
+.acct-msg { color: var(--dim); font-size: .88rem; min-height: 1em; }
+.acct-msg pre { margin: .4rem 0; white-space: pre-wrap; word-break: break-all; }
+.acct-dim { color: var(--dim); font-size: .82rem; }
+.acct-keys { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: .9rem; }
+.acct-keys li { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline; }
+.acct-feed li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; }
+.acct-feed .f-note { flex-basis: 100%; order: 5; }
+.acct-feed .f-proof { margin-left: auto; }
+#my-seals li { display: flex; flex-wrap: wrap; gap: .3rem .7rem; }
+
+.tiers { margin-top: 1rem; }
+.tier-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: .8rem; }
+.tier { padding: 1.2rem 1.3rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.tier-on { border-color: var(--ice); }
+.tier h3 { margin: 0; }
+.tier-p { margin: .2rem 0 .8rem; color: var(--dim); font: .78rem var(--f-mono); }
+.tier ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; font-size: .9rem; color: var(--bone); }
+.tier li::marker { color: var(--dim); }
+
+@media (max-width: 860px) {
+  .acct-out, .acct-in, .tier-grid { grid-template-columns: 1fr; }
+}
+.acct-feed { max-height: 22rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.panel > .lock { border: 0; padding: 0; }

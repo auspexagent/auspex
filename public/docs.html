@@ -17,8 +17,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=41">
+<link rel="stylesheet" href="/styles.css?v=47">
 <script src="/docs.js?v=30" type="module"></script>
+<script type="module" src="/auth.js?v=3"></script>
 </head>
 <body class="qpage dpage">
 
@@ -38,7 +39,7 @@
     <a class="top-link" href="/docs" aria-current="page">Docs</a>
     <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X">X</a>
     <a class="top-x" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank" aria-label="Auspex source code on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
-    <a class="btn btn-solid btn-sm" href="/seal">Seal a sign</a>
+    <a class="btn btn-solid btn-sm" id="acct-btn" href="/account">Sign in</a>
   </div>
   </div>
 </header>
@@ -49,6 +50,7 @@
   <p class="d-toc-h">On this page</p>
   <ol>
     <li><a href="#start">Start</a></li>
+    <li><a href="#access">Access and keys</a></li>
     <li><a href="#signs">Signs</a></li>
     <li><a href="#alerts">Alerts and MCP</a></li>
     <li><a href="#private">Private ask</a></li>
@@ -65,7 +67,7 @@
 <section class="d-hero" aria-labelledby="d-title">
   <p class="kicker">Docs</p>
   <h1 id="d-title">Read Auspex from <em>code.</em></h1>
-  <p class="q-lead">Every sign on the site is a public record with its link: BitGo's custody registry, Chainlink feeds and app listings on Robinhood Chain. The API returns the same records as JSON. It is open while Auspex is in preview: no key, no sign-up, CORS on.</p>
+  <p class="q-lead">Every sign on the site is a public record with its link: BitGo's custody registry, Chainlink feeds and app listings on Robinhood Chain. The API returns the same records as JSON, with CORS on. Visitors get a short, delayed window; a free account, made with one wallet signature, opens every record and API keys.</p>
   <dl class="q-live d-facts">
     <div><dt>Base URL</dt><dd><code id="d-base">https://auspexagent.com</code></dd></div>
     <div><dt>Format</dt><dd>JSON, UTF-8</dd></div>
@@ -86,8 +88,37 @@
   <p class="q-sub"><code>GET /v1</code> lists every endpoint. Times are ISO 8601 in UTC. Hashes are lowercase hex without <code>0x</code>, except chain addresses and transaction hashes.</p>
 </section>
 
+<section class="d-sec" id="access" aria-labelledby="h-access">
+  <p class="kicker">02 / Access</p>
+  <h2 id="h-access">Sign in once, <em>read everything.</em></h2>
+  <p class="q-sub">The website, the API, the Atom feed and MCP follow the same rules. An account is a wallet address: sign in at <a href="/account">/account</a> with one signature (EIP-4361, chain 4663). No gas, no email, no funds moved.</p>
+  <div class="q-table d-kinds" role="table" aria-label="Access by level">
+    <div role="row" class="q-th"><span role="columnheader">Level</span><span role="columnheader">What it reads</span><span role="columnheader">Daily limits</span></div>
+    <div role="row"><span role="cell">Visitor</span><span role="cell">The newest 5 signs, 60 minutes late, no paging; <code>/v1/tokens/CASHCAT</code>; stats, status, seals, anchors, finders and keys</span><span role="cell">No private questions, no watches</span></div>
+    <div role="row"><span role="cell">Free account</span><span role="cell">Every endpoint, no delay: signs with paging, any token, <code>/v1/proposals</code>, <code>/v1/leads</code>, <code>/v1/gaps</code>, <code>/v1/sky</code></span><span role="cell">5 private questions, 2,000 API requests, 3 watches</span></div>
+    <div role="row"><span role="cell">Holder</span><span role="cell">The same, once $AUSPEX is live; the balance is read from Robinhood Chain</span><span role="cell">25 questions, 20,000 requests, 10 watches (large holders: 100, 100,000, 25)</span></div>
+  </div>
+
+  <article class="d-end" id="keys">
+    <h3>API keys</h3>
+    <p>Create up to 3 keys on <a href="/account">/account</a>. A key is shown once; Auspex stores only its SHA-256 hash. Send it with each request:</p>
+    <pre class="q-pre"><code>curl https://auspexagent.com/v1/gaps?view=summary -H "Authorization: Bearer ak_…"</code></pre>
+    <p><code>X-API-Key: ak_…</code> works too. MCP clients send the same header. A revoked or unknown key gets <code>401 invalid_api_key</code>.</p>
+  </article>
+
+  <article class="d-end" id="auth">
+    <h3>Sign-in endpoints</h3>
+    <dl class="d-params">
+      <div><dt><code>GET /v1/auth/nonce?address=</code></dt><dd>A one-time nonce and the exact message to sign. Valid 10 minutes.</dd></div>
+      <div><dt><code>POST /v1/auth/verify</code></dt><dd><code>{ "message", "signature" }</code>. Sets an HttpOnly session cookie for 30 days. Smart-contract wallets are checked with EIP-1271.</dd></div>
+      <div><dt><code>POST /v1/auth/logout</code></dt><dd>Ends the session.</dd></div>
+      <div><dt><code>GET /v1/me</code></dt><dd>Level, limits, usage today, watchlist and keys. Session only, not API keys; so are <code>PUT /v1/me/watchlist</code>, <code>POST /v1/me/keys</code>, <code>DELETE /v1/me/keys/{id}</code> and <code>GET /v1/me/seals</code>.</dd></div>
+    </dl>
+  </article>
+</section>
+
 <section class="d-sec" id="signs" aria-labelledby="h-signs">
-  <p class="kicker">02 / Signs</p>
+  <p class="kicker">03 / Signs</p>
   <h2 id="h-signs">The public <em>record.</em></h2>
   <p class="q-sub">A sign is one public change Auspex saw, with the link that proves it. Every source except listings is read every 15 minutes; listings are added from public reports. A sign is a record, not a prediction.</p>
 
@@ -165,7 +196,7 @@
 </section>
 
 <section class="d-sec" id="alerts" aria-labelledby="h-alerts">
-  <p class="kicker">03 / Alerts and MCP</p>
+  <p class="kicker">04 / Alerts and MCP</p>
   <h2 id="h-alerts">Hear about it <em>first.</em></h2>
   <p class="q-sub">Three ways to get new signs without polling the whole list: a webhook, an Atom feed, or the MCP server for agents.</p>
 
@@ -188,14 +219,14 @@
 
   <article class="d-end" id="mcp">
     <h3><span class="d-m">POST</span> <code>/mcp</code></h3>
-    <p>An MCP server over Streamable HTTP, no key needed. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>open_proposals</code>, <code>source_status</code>, <code>anchors</code>. Each one reads the same API, so answers carry the same source links.</p>
+    <p>An MCP server over Streamable HTTP. Without a key it gets the visitor window; send <code>Authorization: Bearer ak_…</code> for everything. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>open_proposals</code>, <code>source_status</code>, <code>anchors</code>. Each one reads the same API, so answers carry the same source links.</p>
     <pre class="d-out" tabindex="0">claude mcp add --transport http auspex https://auspexagent.com/mcp</pre>
     <p>Other clients: add a remote server with URL <code>https://auspexagent.com/mcp</code>.</p>
   </article>
 </section>
 
 <section class="d-sec" id="private" aria-labelledby="h-private">
-  <p class="kicker">04 / Private ask</p>
+  <p class="kicker">05 / Private ask</p>
   <h2 id="h-private">Ask without being <em>read.</em></h2>
   <p class="q-sub">Questions about the records go to a model in a hardware enclave through <a href="https://offrouter.org" rel="noopener" target="_blank">OffRouter</a>. The client encrypts the question; Auspex only adds its OffRouter key and forwards ciphertext. The page at <a href="/private">/private</a> does all of this in the browser.</p>
 
@@ -217,9 +248,9 @@
 </section>
 
 <section class="d-sec" id="x402" aria-labelledby="h-x402">
-  <p class="kicker">05 / Paid calls</p>
+  <p class="kicker">06 / Paid calls</p>
   <h2 id="h-x402">Pay per call, <em>no account.</em></h2>
-  <p class="q-sub">Everything under <code>/v1</code> stays free. Two resources are paid over x402: a client pays per call in USDG on Robinhood Chain, with no key and no sign-up.</p>
+  <p class="q-sub">Everything under <code>/v1</code> is free with an account. Two resources are paid over x402 instead: a client pays per call in USDG on Robinhood Chain, with no key and no sign-up.</p>
 
   <article class="d-end" id="x402-flow">
     <h3>How a paid call works</h3>
@@ -248,7 +279,7 @@
 </section>
 
 <section class="d-sec" id="seals" aria-labelledby="h-seals">
-  <p class="kicker">06 / Sealed signs</p>
+  <p class="kicker">07 / Sealed signs</p>
   <h2 id="h-seals">Seal now, <em>prove</em> later.</h2>
   <p class="q-sub">A seal proves you had a find at a given time without showing it. Only a hash reaches Auspex. When you reveal, the agent checks one thing: does the public record exist? The earliest true seal for a record is marked <code>first</code>.</p>
 
@@ -296,7 +327,7 @@ commit=&lt;commit&gt;</code></pre>
 </section>
 
 <section class="d-sec" id="pq" aria-labelledby="h-pq">
-  <p class="kicker">07 / Post-quantum</p>
+  <p class="kicker">08 / Post-quantum</p>
   <h2 id="h-pq">Check every <em>signature.</em></h2>
   <p class="q-sub">Each verdict is signed with ML-DSA-65 (FIPS 204) when it is revealed. Once an hour the new seal commits and verdict hashes go into one Merkle root, signed with ML-DSA-65 and SLH-DSA-SHA2-128s (FIPS 205) and written to Robinhood Chain. <a href="/quantum">How it works</a></p>
 
@@ -322,7 +353,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
 </section>
 
 <section class="d-sec" id="errors" aria-labelledby="h-errors">
-  <p class="kicker">08 / Errors</p>
+  <p class="kicker">09 / Errors</p>
   <h2 id="h-errors">When it says <em>no.</em></h2>
   <p class="q-sub">Errors are JSON: <code>{ "error": "&lt;code&gt;" }</code>, sometimes with a <code>hint</code>.</p>
   <div class="q-table d-errs" role="table" aria-label="Error codes">
@@ -332,19 +363,22 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
     <div role="row"><span role="cell">400</span><span role="cell"><code>finder_sig_required</code> · <code>wrong_finder_key</code> · <code>bad_finder_sig</code></span><span role="cell">The seal names a finder key and the reveal signature is missing or wrong</span></div>
     <div role="row"><span role="cell">404</span><span role="cell"><code>not_found</code> · <code>unknown_commit</code></span><span role="cell">No such token, seal, anchor or finder</span></div>
     <div role="row"><span role="cell">400</span><span role="cell"><code>url_https_only</code> · <code>url_public_host_only</code> · <code>too_many_symbols</code></span><span role="cell">The watch URL or filters were refused</span></div>
+    <div role="row"><span role="cell">401</span><span role="cell"><code>account_required</code> · <code>sign_in_required</code> · <code>invalid_api_key</code></span><span role="cell">This needs a free account or a valid API key; <code>/v1/me</code> needs a signed-in session</span></div>
+    <div role="row"><span role="cell">401</span><span role="cell"><code>nonce_used_or_expired</code> · <code>message_expired</code> · <code>wrong_domain</code> · <code>wrong_chain</code> · <code>bad_signature</code></span><span role="cell">The sign-in message was refused</span></div>
     <div role="row"><span role="cell">402</span><span role="cell"><code>payment_required</code> · <code>payment_invalid: …</code> · <code>nonce_already_used</code> · <code>settle_failed: …</code></span><span role="cell">A paid path without a valid payment; nothing was charged. The quote is in <code>accepts</code></span></div>
     <div role="row"><span role="cell">405</span><span role="cell"><code>method_not_allowed</code></span><span role="cell">Only GET, plus POST on seal, reveal and watch, and DELETE on a watch</span></div>
     <div role="row"><span role="cell">409</span><span role="cell"><code>already_sealed</code> · <code>already_revealed</code></span><span role="cell">That commit is already in, or already open</span></div>
-    <div role="row"><span role="cell">429</span><span role="cell"><code>rate_limited</code> · <code>too_many_watches</code></span><span role="cell">More than 20 seals or 5 watches in an hour, or 10 active watches</span></div>
+    <div role="row"><span role="cell">429</span><span role="cell"><code>rate_limited</code> · <code>too_many_watches</code></span><span role="cell">More than 20 seals or 5 watches in an hour, or the account's watch limit</span></div>
+    <div role="row"><span role="cell">429</span><span role="cell"><code>daily_limit</code> · <code>quota_reached</code></span><span role="cell">The account's API requests or private questions for the day are used up</span></div>
     <div role="row"><span role="cell">502 · 503</span><span role="cell"><code>rpc_unavailable</code> · <code>not_set</code></span><span role="cell">The chain node did not answer, or keys are not published</span></div>
   </div>
 </section>
 
 <section class="d-sec" id="limits" aria-labelledby="h-limits">
-  <p class="kicker">09 / Limits</p>
+  <p class="kicker">10 / Limits</p>
   <h2 id="h-limits">What to <em>expect.</em></h2>
   <ul class="q-list">
-    <li>Everything under <code>/v1</code>, the feed and MCP are free. Only <code>/x402/brief</code> and <code>/x402/export</code> are paid, per call, in USDG.</li>
+    <li>Everything under <code>/v1</code>, the feed and MCP are free; most of it needs a free account. Only <code>/x402/brief</code> and <code>/x402/export</code> are paid, per call, in USDG.</li>
     <li>Responses are cached at the edge for a few seconds to a few minutes. A new sign can take up to 15 minutes to appear.</li>
     <li>Contract and trading-contract signs come from chain state compared poll to poll, not from event logs: the sign gives the block where a change was first seen. What the chain showed on 6 December 2026 is the baseline and made no sign.</li>
     <li>Signs are public records only. A sign is not a prediction and not financial advice.</li>
@@ -364,7 +398,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
     </div>
     <nav class="foot-col" aria-label="Product">
       <p>Product</p>
-      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>

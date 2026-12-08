@@ -39,7 +39,8 @@ export function info(env) {
     e2ee: { version: '2', model: E2EE_MODEL },
     max_tokens: MODELS[0].max_tokens,
     models: MODELS.map((m) => ({ id: m.id, e2ee: { version: m.version, model: m.e2ee }, max_tokens: m.max_tokens })),
-    limits: { per_ip_hour: PER_IP_HOUR, per_day: PER_DAY },
+    limits: { per_ip_hour: PER_IP_HOUR, per_day: PER_DAY, per_account_day: { free: 5, holder: 25, pro: 100 } },
+    account_required: true,
     ready: Boolean(env.OFFROUTER_KEY),
     attestation: `${OFFROUTER}/v1/private/attestation?model=<model id>&nonce=<32 random bytes, hex>`,
     receipts: `${OFFROUTER}/v1/private/receipts/{id}`,
@@ -69,8 +70,11 @@ export function check(body, headers) {
   return null;
 }
 
-export async function ask(req, env, json) {
+// Asking needs an account: each one has a daily quota by tier (free 5, holders more). The per-IP and site-wide
+// limits stay as a backstop.
+export async function ask(req, env, json, w = null, limits = null) {
   if (!env.OFFROUTER_KEY) return json({ error: 'ask_not_configured' }, 503, 0);
+  if (!w || w.invalid) return json({ error: 'account_required', hint: 'Sign in with your wallet at https://auspexagent.com/account to ask privately.' }, 401, 0);
   const raw = await req.text();
   if (raw.length > MAX_BODY) return json({ error: 'body_too_large', hint: `${MAX_BODY} bytes` }, 413, 0);
   let body;
@@ -81,11 +85,14 @@ export async function ask(req, env, json) {
   const db = env.DB;
   const ip = await sha(`ask:${req.headers.get('cf-connecting-ip') ?? 'unknown'}`);
   const now = Date.now();
-  const [mine, all] = await Promise.all([
+  const quota = limits?.ask_per_day ?? 5;
+  const [mine, all, acct] = await Promise.all([
     // Only answered or refused-by-OffRouter calls count: a 5xx cost nothing, and the browser retries on another model.
     db.prepare('SELECT COUNT(*) n FROM asks WHERE ip_hash = ? AND at > ? AND status < 500').bind(ip, new Date(now - 3600e3).toISOString()).first(),
     db.prepare('SELECT COUNT(*) n FROM asks WHERE at > ? AND status < 500').bind(new Date(now - 86400e3).toISOString()).first(),
+    db.prepare('SELECT COUNT(*) n FROM asks WHERE account_id = ? AND at > ? AND status < 500').bind(w.account.id, new Date(now - 86400e3).toISOString()).first(),
   ]);
+  if (acct.n >= quota) return json({ error: 'quota_reached', hint: `${quota} private questions per 24 hours on this account`, used: acct.n, quota }, 429, 0);
   if (mine.n >= PER_IP_HOUR) return json({ error: 'rate_limited', hint: `${PER_IP_HOUR} questions per hour` }, 429, 0);
   if (all.n >= PER_DAY) return json({ error: 'daily_limit', hint: `${PER_DAY} questions a day across all users; try again later` }, 429, 0);
 
@@ -104,8 +111,8 @@ export async function ask(req, env, json) {
   const text = await r.text();
   const receipt = r.headers.get('x-offrouter-receipt');
   const charge = r.headers.get('x-offrouter-charge-usd');
-  await db.prepare('INSERT INTO asks (at, ip_hash, status, receipt, charge_usd, e2ee, model) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(at, ip, r.status, receipt, charge, r.headers.get('x-e2ee-applied') === 'true' ? 1 : 0, body.model).run().catch(() => {});
+  await db.prepare('INSERT INTO asks (at, ip_hash, status, receipt, charge_usd, e2ee, model, account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(at, ip, r.status, receipt, charge, r.headers.get('x-e2ee-applied') === 'true' ? 1 : 0, body.model, w.account.id).run().catch(() => {});
 
   const h = { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'access-control-expose-headers': PASS_BACK.join(', ') };
   for (const k of PASS_BACK) { const v = r.headers.get(k); if (v) h[k] = v; }

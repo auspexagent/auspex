@@ -15,12 +15,20 @@ const num = (n) => Number(n).toLocaleString('en-US');
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Without the sign-in flag, account-only endpoints would answer 401 anyway; skip the request and show the lock.
+const ACCOUNT_ONLY = /^\/v1\/(proposals|leads|gaps|sky)\b|^\/v1\/tokens\/(?!CASHCAT$)/;
+const maybeIn = () => /(?:^|; )auspex_in=1/.test(document.cookie);
 async function get(path) {
+  if (!maybeIn() && ACCOUNT_ONLY.test(path)) throw Object.assign(new Error('account_required'), { status: 401 });
   const r = await fetch(path, { headers: { accept: 'application/json' } });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(body.error || `HTTP ${r.status}`); e.status = r.status; throw e; }
   return body;
 }
+
+/* Parts that need a free account show this instead of an error. data-sign-in starts the wallet flow (auth.js). */
+const locked = (what) => `<div class="lock"><p><b>${what}</b></p><p>Free with an account. Sign in with your wallet: one signature, no gas, no email.</p><p class="lock-go"><button type="button" class="btn btn-solid btn-sm" data-sign-in>Sign in</button><a class="link-btn" href="/account">What an account unlocks</a></p></div>`;
+const needs = (e) => e?.status === 401;
 
 /* Old homepage anchors still work: sections that moved send the visitor to their page. */
 (() => {
@@ -120,6 +128,7 @@ function sealUI() {
       const commit = await sha(`${body}:${salt}`);
       const r = await fetch('/v1/seal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ commit }) });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 401) { out.innerHTML = locked('Sealing a sign'); return; }
       if (!r.ok) throw new Error(j.hint || j.error || `HTTP ${r.status}`);
       const receipt = { v: 1, app: 'auspex', commit, salt, body, sealed_at: j.sealed_at };
       const list = JSON.parse(localStorage.getItem(KEEP) || '[]'); list.unshift(receipt); localStorage.setItem(KEEP, JSON.stringify(list.slice(0, 50)));
@@ -307,7 +316,10 @@ async function orbit() {
   const stage = $('#orbit-stage');
   let points;
   try { ({ points } = await get('/v1/sky')); }
-  catch { stage.insertAdjacentHTML('beforeend', '<p class="state orbit-core">The orbit could not load.</p>'); return; }
+  catch (e) {
+    if (needs(e)) { stage.classList.add('is-locked'); stage.insertAdjacentHTML('beforeend', `<div class="orbit-core">${locked('The coverage map')}</div>`); return; }
+    stage.insertAdjacentHTML('beforeend', '<p class="state orbit-core">The orbit could not load.</p>'); return;
+  }
 
   const byNew = (a, b) => (b.registry_at || '').localeCompare(a.registry_at || '');
   const tokens = points.filter((p) => p.kind !== 'stock').sort((a, b) => (b.listed_at ? 1 : 0) - (a.listed_at ? 1 : 0) || byNew(a, b));
@@ -400,7 +412,13 @@ async function loadFeed(reset) {
     const q = new URLSearchParams({ limit: '25' });
     q.set('kind', feedState.kind || FEED_ALL);
     if (feedState.before) q.set('before', feedState.before);
-    const { signs } = await get(`/v1/signs?${q}`);
+    const res = await get(`/v1/signs?${q}`);
+    const { signs } = res;
+    const gate = $('#feed-gate');
+    if (gate) {
+      gate.hidden = !res.limited;
+      if (res.limited) gate.innerHTML = `<p>You see the newest ${signs.length} signs, ${res.delayed_minutes} minutes late. A free account shows every sign as it lands, older pages and each token's history.</p><button type="button" class="btn btn-solid btn-sm" data-sign-in>Sign in free</button>`;
+    }
     for (const s of signs) {
       const li = document.createElement('li');
       const tok = s.token_kind === 'token' || s.kind === 'listing';
@@ -410,8 +428,9 @@ async function loadFeed(reset) {
       list.append(li);
     }
     if (signs.length) feedState.before = signs.at(-1).at;
-    more.hidden = signs.length < 25;
-    if (!list.children.length) state.textContent = feedState.kind === 'oracle'
+    more.hidden = res.limited || signs.length < 25;
+    if (!list.children.length && res.limited) state.textContent = 'No sign of this kind in the delayed window. Sign in to see every sign.';
+    else if (!list.children.length) state.textContent = feedState.kind === 'oracle'
       ? 'No new oracle feed since Auspex started watching. The feeds already live are in the coverage gaps below.'
       : feedState.kind === 'contract' || feedState.kind === 'trading_contract'
         ? 'None yet. Auspex started reading this on 6 December 2026; what the chain showed then is the baseline, and only changes after it become signs.'
@@ -477,7 +496,8 @@ async function lookup(sym, scroll) {
       `<p class="tk-sub">${esc(token?.name || feed?.name || '')} · ${esc(kindLabel)}${token ? ` · <code>${esc(token.address)}</code>` : ''}</p>` +
       `<ol class="path">${items}</ol>`;
   } catch (e) {
-    out.innerHTML = e.status === 404
+    out.innerHTML = needs(e) ? `<p class="tk-name">${esc(sym)}</p>${locked('Every token\'s history')}<p class="state">Without an account, try the <button type="button" class="link-btn" data-try="CASHCAT">CASHCAT</button> example.</p>`
+      : e.status === 404
       ? `<p class="state">No public record for ${esc(sym)} yet. It is not in BitGo's Robinhood Chain registry or Chainlink's feed list.</p>`
       : `<p class="state err">Could not read ${esc(sym)} right now. Try again in a moment.</p>`;
   }
@@ -485,7 +505,7 @@ async function lookup(sym, scroll) {
 
 function lookupUI() {
   $('#lookup-form').addEventListener('submit', (e) => { e.preventDefault(); lookup($('#lookup-in').value); });
-  document.querySelectorAll('[data-try]').forEach((b) => b.addEventListener('click', () => lookup(b.dataset.try, !b.closest('#lookup'))));
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-try]'); if (b) lookup(b.dataset.try, !b.closest('#lookup')); });
 }
 
 /* ---------- Gaps ---------- */
@@ -499,7 +519,8 @@ async function gaps() {
     $('#gap-b-n').textContent = g.feed_without_registry.length;
     fill('#gap-a', g.stock_without_feed, 'symbol');
     fill('#gap-b', g.feed_without_registry, 'ticker');
-  } catch {
+  } catch (e) {
+    if (needs(e)) { $('#gaps').innerHTML = `<div class="panel">${locked('Which stock tokens have no oracle feed, and which feeds have no token')}</div>`; return; }
     $('#gap-a').innerHTML = '<li>Could not load the gaps.</li>';
   }
   $('#gaps').addEventListener('click', (e) => { const b = e.target.closest('[data-sym]'); if (b) lookup(b.dataset.sym, true); });
@@ -515,7 +536,10 @@ async function leadUI() {
     $('#lead-pairs').innerHTML = l.pairs.map((p) => `<tr><td>${esc(STEP[p.from])} → ${esc(STEP[p.to])}</td><td>${p.n}</td>` +
       (p.n ? `<td>${esc(hrs(p.median_hours))}</td><td>${p.n > 1 ? `${esc(hrs(p.min_hours))} to ${esc(hrs(p.max_hours))}` : 'one token'}</td>` : '<td colspan="2">no token has both yet</td>') + '</tr>').join('');
     $('#lead-at').textContent = `Computed ${when(l.computed_at)}. Merged dates come from BitGo's pull requests; listing dates from public reports.`;
-  } catch { $('#lead-pairs').innerHTML = '<tr><td colspan="4">Lead times could not load.</td></tr>'; }
+  } catch (e) {
+    if (needs(e)) { $('#lead').classList.add('is-locked'); $('#lead').innerHTML = `<div class="panel">${locked('Time between signs, and BitGo pull requests still open')}</div>`; return; }
+    $('#lead-pairs').innerHTML = '<tr><td colspan="4">Lead times could not load.</td></tr>';
+  }
   try {
     const [{ proposals }, st] = await Promise.all([get('/v1/proposals?state=open'), get('/v1/status').catch(() => null)]);
     const read = st?.sources.find((s) => s.name === 'proposals')?.ok_at;
@@ -559,6 +583,7 @@ function watchUI() {
     try {
       const r = await fetch('/v1/watch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 401) { out.className = 'seal-out'; out.innerHTML = locked('Webhook alerts'); return; }
       if (!r.ok) throw new Error(j.hint || j.error || `HTTP ${r.status}`);
       out.innerHTML = `<p><b>Watching.</b> ${j.symbols.length ? esc(j.symbols.join(', ')) : 'Every token'} · ${j.kinds.length ? esc(j.kinds.map((k) => KIND[k] || k).join(', ')) : 'every kind'}.</p>` +
         `<p>Save this now; it is shown once. The secret checks <code>X-Auspex-Signature</code> and deletes the watch.</p>` +
@@ -583,8 +608,7 @@ async function apiSample() {
 async function stats() {
   const el = $('#stats');
   const set = (k, v) => { const d = el.querySelector(`[data-k="${k}"]`); if (d) d.textContent = v; };
-  get('/v1/stats').then((s) => { set('tokens', num(sum(s.registry))); set('feeds', num(sum(s.feeds))); }).catch(() => { set('tokens', 'n/a'); set('feeds', 'n/a'); });
-  get('/v1/proposals?state=open').then(({ proposals }) => set('prs', num(proposals.length))).catch(() => set('prs', 'n/a'));
+  get('/v1/stats').then((s) => { set('tokens', num(sum(s.registry))); set('feeds', num(sum(s.feeds))); set('prs', s.open_proposals == null ? 'n/a' : num(s.open_proposals)); }).catch(() => { set('tokens', 'n/a'); set('feeds', 'n/a'); set('prs', 'n/a'); });
   get('/v1/seals?limit=1').then(({ counts }) => set('seals', num(counts?.total || 0))).catch(() => set('seals', 'n/a'));
 }
 

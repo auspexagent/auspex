@@ -7,6 +7,7 @@ import * as mcp from './mcp.js';
 import * as x402 from './x402.js';
 import * as pq from './pq.js';
 import * as askAi from './ask.js';
+import * as account from './account.js';
 
 const RPC = src.RPC;
 const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract'];
@@ -28,12 +29,13 @@ const SIGN_SELECT = `
   FROM signs s LEFT JOIN tokens t ON t.key = s.token_key`;
 
 async function stats(db) {
-  const [kinds, feeds, signs, last, poll] = await Promise.all([
+  const [kinds, feeds, signs, last, poll, prs] = await Promise.all([
     db.prepare('SELECT kind, COUNT(*) n FROM tokens GROUP BY kind').all(),
     db.prepare('SELECT asset_class, COUNT(*) n FROM feeds GROUP BY asset_class').all(),
     db.prepare('SELECT kind, COUNT(*) n FROM signs WHERE baseline = 0 GROUP BY kind').all(),
     db.prepare(`${SIGN_SELECT} WHERE s.baseline = 0 ORDER BY s.at DESC LIMIT 1`).first(),
     db.prepare("SELECT v FROM meta WHERE k = 'last_poll'").first(),
+    db.prepare("SELECT COUNT(*) n FROM proposals WHERE keys != '[]' AND state = 'open'").first().catch(() => null),
   ]);
   const gaps = await gapData(db);
   const by = (rows, k) => Object.fromEntries(rows.results.map((r) => [r[k], r.n]));
@@ -44,6 +46,7 @@ async function stats(db) {
     last_sign: last,
     gaps: { stock_without_feed: gaps.stock_without_feed.length, feed_without_registry: gaps.feed_without_registry.length },
     last_poll: poll?.v ?? null,
+    open_proposals: prs?.n ?? null,
   };
 }
 
@@ -79,31 +82,39 @@ async function status(db) {
 const XML = (s) => String(s ?? '').replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
 
 // Atom feed of the newest signs, filterable like /v1/signs.
-async function feed(url, env) {
+async function feed(url, env, w) {
   const q = new URLSearchParams({ limit: '50' });
   for (const k of ['kind', 'symbol']) if (url.searchParams.get(k)) q.set(k, url.searchParams.get(k));
-  const { signs } = await (await api(new URL(`/v1/signs?${q}`, url), env)).json();
+  const { signs } = await (await api(new URL(`/v1/signs?${q}`, url), env, w)).json();
   const self = `https://auspexagent.com/feed.xml${url.search}`;
   const items = signs.map((s) => `<entry><id>tag:auspexagent.com,2026:sign:${s.id}</id><title>${XML(watch.line(s).split(' · ').slice(0, 2).join(' · '))}</title><updated>${XML(s.at)}</updated><link href="${XML(s.source_url)}"/><summary>${XML(s.note ?? '')}</summary></entry>`).join('');
   const xml = `<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Auspex signs</title><subtitle>Public signs on Robinhood Chain. A sign is a public record, not a prediction.</subtitle><id>${XML(self)}</id><link rel="self" href="${XML(self)}"/><link href="https://auspexagent.com/"/><updated>${XML(signs[0]?.at ?? new Date().toISOString())}</updated>${items}</feed>`;
-  return new Response(xml, { headers: { 'content-type': 'application/atom+xml; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=120' } });
+  return new Response(xml, { headers: { 'content-type': 'application/atom+xml; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': w ? 'private, max-age=60' : 'public, max-age=120' } });
 }
 
-async function api(url, env) {
+// Who sees what. Anonymous callers get a short, delayed window of signs and the CASHCAT example; an account
+// (signed-in session or API key) gets every record. Trust endpoints (seals, anchors, keys, status) stay open.
+const SIGN_IN = 'Free with a wallet signature at https://auspexagent.com/account. Scripts and agents: create an API key there and send Authorization: Bearer <key>.';
+const needAccount = () => json({ error: 'account_required', hint: SIGN_IN }, 401, 0);
+
+async function api(url, env, w = null) {
   const db = env.DB;
   const p = url.pathname;
+  const member = !!(w && !w.invalid);
 
   if (p === '/v1' || p === '/v1/') {
     return json({
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
-      endpoints: ['/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
+      access: { anonymous: 'Newest signs delayed 60 minutes, 5 at a time; the CASHCAT example; stats, status, seals, anchors and keys.', account: 'Every record, no delay. ' + SIGN_IN },
+      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', '/v1/seals', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
   if (p === '/v1/status') return json(await status(db), 200, 30);
 
   if (p === '/v1/proposals') {
+    if (!member) return needAccount();
     const st = url.searchParams.get('state') ?? 'open';
     const rows = await db.prepare(`SELECT pr, title, url, state, created_at, merged_at, closed_at, keys, checked_at FROM proposals
       WHERE keys != '[]' ${st === 'all' ? '' : 'AND state = ?'} ORDER BY created_at DESC LIMIT 100`).bind(...(st === 'all' ? [] : [st])).all();
@@ -111,6 +122,7 @@ async function api(url, env) {
   }
 
   if (p === '/v1/leads') {
+    if (!member) return needAccount();
     const sym = url.searchParams.get('symbol')?.toUpperCase();
     if (sym && !/^[A-Z0-9.]{1,24}$/.test(sym)) return json({ error: 'bad_symbol' }, 400);
     const out = leads.compute(await leads.load(db, sym));
@@ -137,20 +149,25 @@ async function api(url, env) {
     const sym = url.searchParams.get('symbol')?.toUpperCase();
     const where = ['s.baseline = 0'];
     const args = [];
+    // Anonymous: the newest five, an hour late, no paging.
+    const delay = member ? 0 : account.LIMITS.anon.signs_delay_minutes;
+    if (delay) { where.push('s.at <= ?'); args.push(new Date(Date.now() - delay * 60e3).toISOString()); }
     // kind takes one kind or a comma-separated list.
     const kinds = (kind ?? '').split(',').map((k) => k.trim()).filter((k) => /^[a-z_]{2,20}$/.test(k)).slice(0, 10);
     if (kinds.length) { where.push(`s.kind IN (${kinds.map(() => '?').join(', ')})`); args.push(...kinds); }
-    if (before) { where.push('s.at < ?'); args.push(before); }
-    if (sinceId) { where.push('s.id > ?'); args.push(sinceId); }
+    if (before && member) { where.push('s.at < ?'); args.push(before); }
+    if (sinceId && member) { where.push('s.id > ?'); args.push(sinceId); }
     if (sym) { where.push("(t.symbol = ? OR s.ticker = ? OR s.token_key = ?)"); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
     const rows = await db.prepare(`${SIGN_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.at DESC, s.id DESC LIMIT ?`)
-      .bind(...args, limit).all();
+      .bind(...args, member ? limit : Math.min(limit, account.LIMITS.anon.signs_max)).all();
+    if (!member) return json({ signs: rows.results, delayed_minutes: delay, limited: true, hint: SIGN_IN }, 200, 60);
     return json({ signs: rows.results });
   }
 
   const tm = /^\/v1\/tokens\/([A-Za-z0-9.]{1,24})$/.exec(p);
   if (tm) {
     const sym = tm[1].toUpperCase();
+    if (!member && sym !== account.LIMITS.anon.example_token) return needAccount();
     const token = await db.prepare('SELECT * FROM tokens WHERE symbol = ?').bind(sym).first();
     const feed = await db.prepare('SELECT * FROM feeds WHERE ticker = ?').bind(sym).first();
     const key = token?.key ?? `hoodeth:${sym.toLowerCase()}`;
@@ -161,6 +178,7 @@ async function api(url, env) {
   }
 
   if (p === '/v1/gaps') {
+    if (!member) return needAccount();
     const g = await gapData(db);
     if (url.searchParams.get('view') !== 'summary') return json(g, 200, 120);
     // Compact form for agents and scripts: counts and symbols only, with the time the sources were last read.
@@ -184,6 +202,7 @@ async function api(url, env) {
   if (am) return anchor.leaves(env, Number(am[1]), json);
 
   if (p === '/v1/sky') {
+    if (!member) return needAccount();
     const rows = await db.prepare(`
       SELECT t.symbol, t.kind,
         (SELECT MIN(at) FROM signs WHERE token_key = t.key AND kind = 'registry') AS registry_at,
@@ -196,9 +215,11 @@ async function api(url, env) {
   return json({ error: 'not_found' }, 404);
 }
 
+const INTERNAL = { internal: true, tier: 'pro' };
+
 // Paid resources (x402). Both read the same public records as /v1; brief adds an ML-DSA-65 signature, export a bigger page.
 async function brief(url, env, sym) {
-  const get = async (path) => { const r = await api(new URL(path, url), env); return { status: r.status, body: await r.json() }; };
+  const get = async (path) => { const r = await api(new URL(path, url), env, INTERNAL); return { status: r.status, body: await r.json() }; };
   const tok = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
   if (tok.status !== 200) return { status: tok.status, body: { error: 'not_found', symbol: sym } };
   const [props, gaps, st] = await Promise.all([get('/v1/proposals?state=all'), get('/v1/gaps?view=summary'), get('/v1/status')]);
@@ -263,10 +284,18 @@ export default {
     if (REDIRECT && url.hostname !== HOME && !dev) {
       return Response.redirect(`https://${HOME}${url.pathname}${url.search}`, req.method === 'GET' || req.method === 'HEAD' ? 301 : 308);
     }
-    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, DELETE', 'access-control-allow-headers': 'content-type, x-auspex-secret, x-e2ee-version, x-client-pub-key, x-model-pub-key, x-e2ee-nonce, x-e2ee-timestamp, x-e2ee-encap, mcp-protocol-version, mcp-session-id, payment-signature, x-payment', 'access-control-expose-headers': 'payment-required, payment-response' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'content-type, authorization, x-api-key, x-auspex-secret, x-e2ee-version, x-client-pub-key, x-model-pub-key, x-e2ee-nonce, x-e2ee-timestamp, x-e2ee-encap, mcp-protocol-version, mcp-session-id, payment-signature, x-payment', 'access-control-expose-headers': 'payment-required, payment-response' } });
+    if (url.pathname.startsWith('/v1/auth/') || url.pathname === '/v1/me' || url.pathname.startsWith('/v1/me/')) {
+      try { const r = await account.route(req, env, url, json); if (r) return r; } catch { return json({ error: 'server_error' }, 500, 0); }
+    }
+    // Account (session cookie or API key) for everything below. A bad key is an error, not anonymous.
+    const gated = url.pathname === '/mcp' || url.pathname === '/feed.xml' || url.pathname.startsWith('/v1');
+    const w = gated ? await account.who(req, env, url).catch(() => null) : null;
+    if (w?.invalid) return json({ error: 'invalid_api_key' }, 401, 0);
+    if (w && !(await account.meter(env, w))) return json({ error: 'daily_limit', hint: `${account.LIMITS[w.tier].api_per_day} requests a day for this tier` }, 429, 0);
     if (url.pathname === '/mcp') {
       return mcp.serve(req, async (path) => {
-        const r = await api(new URL(path, url), env).catch(() => json({ error: 'server_error' }, 500, 0));
+        const r = await api(new URL(path, url), env, w).catch(() => json({ error: 'server_error' }, 500, 0));
         return { status: r.status, body: await r.json() };
       });
     }
@@ -278,11 +307,11 @@ export default {
       if (url.pathname === '/x402/export') return x402.paid(req, env, url, 'export', () => exportSigns(url, env));
       return json({ error: 'not_found' }, 404, 0);
     }
-    if (url.pathname === '/feed.xml') { try { return await feed(url, env); } catch { return new Response('feed unavailable', { status: 500 }); } }
+    if (url.pathname === '/feed.xml') { try { return await feed(url, env, w); } catch { return new Response('feed unavailable', { status: 500 }); } }
     const wm = /^\/v1\/watch(?:\/([0-9a-f]{16}))?$/.exec(url.pathname);
     if (wm) {
       try {
-        if (!wm[1] && req.method === 'POST') return await watch.create(req, env, json);
+        if (!wm[1] && req.method === 'POST') return await watch.create(req, env, json, w, account.limitsFor(w));
         if (wm[1] && req.method === 'GET') return await watch.get(req, env, wm[1], json);
         if (wm[1] && req.method === 'DELETE') return await watch.remove(req, env, wm[1], json);
         return json({ error: 'method_not_allowed' }, 405, 0);
@@ -290,16 +319,22 @@ export default {
     }
     if (url.pathname === '/v1/ask') {
       try {
-        if (req.method === 'POST') return await askAi.ask(req, env, json);
+        if (req.method === 'POST') return await askAi.ask(req, env, json, w, account.limitsFor(w));
         if (req.method === 'GET') return json({ ...askAi.info(env), served: await askAi.stats(env.DB) }, 200, 60);
         return json({ error: 'method_not_allowed' }, 405, 0);
       } catch { return json({ error: 'server_error' }, 500, 0); }
     }
     if (url.pathname.startsWith('/v1') || url.pathname === '/.well-known/auspex-pq.json') {
-      if (req.method === 'POST' && url.pathname === '/v1/seal') { try { return await seals.seal(req, env, json); } catch { return json({ error: 'server_error' }, 500, 0); } }
+      if (req.method === 'POST' && url.pathname === '/v1/seal') { try { return await seals.seal(req, env, json, w); } catch { return json({ error: 'server_error' }, 500, 0); } }
       if (req.method === 'POST' && url.pathname === '/v1/reveal') { try { return await seals.reveal(req, env, json); } catch { return json({ error: 'server_error' }, 500, 0); } }
       if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);
-      try { return await api(url, env); } catch (e) { return json({ error: 'server_error' }, 500, 0); }
+      try {
+        const r = await api(url, env, w);
+        // What a caller sees depends on who they are: never let a shared cache mix the two.
+        if (w) r.headers.set('cache-control', 'private, max-age=30');
+        r.headers.set('vary', 'cookie, authorization, x-api-key');
+        return r;
+      } catch (e) { return json({ error: 'server_error' }, 500, 0); }
     }
     return env.ASSETS.fetch(req);
   },

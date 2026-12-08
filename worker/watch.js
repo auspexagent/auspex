@@ -60,7 +60,8 @@ export function payload(url, signs) {
   return { type: 'auspex.signs', sent_at: new Date().toISOString(), signs };
 }
 
-export async function create(req, env, json) {
+export async function create(req, env, json, w = null, limits = null) {
+  if (!w || w.invalid) return json({ error: 'account_required', hint: 'Sign in with your wallet at https://auspexagent.com/account to set up alerts.' }, 401, 0);
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== 'object') return json({ error: 'json_body_required' }, 400, 0);
   let url, f;
@@ -74,10 +75,13 @@ export async function create(req, env, json) {
   ]);
   if (recent.n >= MAX_PER_IP_HOUR) return json({ error: 'rate_limited', hint: `${MAX_PER_IP_HOUR} watches per hour` }, 429, 0);
   if (active.n >= MAX_ACTIVE_PER_IP) return json({ error: 'too_many_watches', hint: `${MAX_ACTIVE_PER_IP} active per address` }, 429, 0);
+  const cap = limits?.watches ?? 3;
+  const mineN = await db.prepare('SELECT COUNT(*) n FROM watches WHERE account_id = ? AND disabled = 0').bind(w.account.id).first();
+  if (mineN.n >= cap) return json({ error: 'too_many_watches', hint: `${cap} active watches on this account` }, 429, 0);
   const id = rand(8), secret = rand(24);
   const last = (await db.prepare('SELECT COALESCE(MAX(id), 0) m FROM signs').first()).m;
-  await db.prepare('INSERT INTO watches (id, url, secret, symbols, kinds, created_at, ip_hash, last_sign_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, url, secret, JSON.stringify(f.symbols), JSON.stringify(f.kinds), new Date().toISOString(), ip, last).run();
+  await db.prepare('INSERT INTO watches (id, url, secret, symbols, kinds, created_at, ip_hash, last_sign_id, account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, url, secret, JSON.stringify(f.symbols), JSON.stringify(f.kinds), new Date().toISOString(), ip, last, w.account.id).run();
   return json({ id, secret, url, symbols: f.symbols, kinds: f.kinds, note: 'Keep the secret: it is shown once. It verifies X-Auspex-Signature and deletes the watch (DELETE /v1/watch/{id} with header X-Auspex-Secret).' }, 201, 0);
 }
 

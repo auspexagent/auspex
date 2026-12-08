@@ -2,6 +2,15 @@
 
 Dates are UTC.
 
+## 0.5.0 (2026-12-08)
+
+- Accounts: sign in with a wallet (EIP-4361 on chain 4663, EIP-1271 for contract wallets) at `/account`. One signature, no gas, no email. Nonces are single-use and expire after 10 minutes; messages for another domain or chain are refused.
+- Sessions are HttpOnly cookies, 30 days; API keys `ak_…`, up to 3 per account, shown once. Both stored as SHA-256 hashes. Cookie writes from another origin count as signed out.
+- Access levels for the site, `/v1`, `/feed.xml` and `/mcp` alike. Visitors: the 5 newest signs, 60 minutes late, the CASHCAT example and the trust endpoints (stats, status, seals, anchors, finders, keys). An account: every endpoint, no delay, 2,000 API requests a day. Private questions need an account (5 a day); seals and watches made while signed in are tied to the account.
+- Holder levels by $AUSPEX balance are in the code and stay off until the token address is set.
+- `/account`: level, usage, watchlist, API keys, your seals. Locked parts of the site show a sign-in prompt.
+- Migration `0011_accounts.sql`.
+
 ## 0.4.0 (2026-12-07)
 
 - `/private`: private ask and private swap on OffRouter's stack.

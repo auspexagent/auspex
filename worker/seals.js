@@ -25,8 +25,10 @@ async function signVerdict(env, c) {
   await db.prepare('UPDATE seals SET verdict_id = ? WHERE commit_hash = ?').bind(ins.meta.last_row_id, c).run();
 }
 
-export async function seal(req, env, json) {
+// Sealing needs an account, so every seal has an owner with a history. Revealing only needs the receipt.
+export async function seal(req, env, json, w = null) {
   const db = env.DB;
+  if (!w || w.invalid) return json({ error: 'account_required', hint: 'Sign in with your wallet at https://auspexagent.com/account to seal.' }, 401, 0);
   const { commit } = await req.json().catch(() => ({}));
   const c = String(commit || '').toLowerCase();
   if (!HEX64.test(c)) return json({ error: 'bad_commit', hint: 'commit must be a sha256 hex string' }, 400, 0);
@@ -35,7 +37,7 @@ export async function seal(req, env, json) {
   const recent = await db.prepare('SELECT COUNT(*) n FROM seals WHERE ip_hash = ? AND sealed_at > ?').bind(ip, hourAgo).first();
   if (recent.n >= 20) return json({ error: 'rate_limited', hint: '20 seals per hour' }, 429, 0);
   const at = new Date().toISOString();
-  const r = await db.prepare('INSERT OR IGNORE INTO seals (commit_hash, sealed_at, ip_hash) VALUES (?, ?, ?)').bind(c, at, ip).run();
+  const r = await db.prepare('INSERT OR IGNORE INTO seals (commit_hash, sealed_at, ip_hash, account_id) VALUES (?, ?, ?, ?)').bind(c, at, ip, w.account.id).run();
   if (!r.meta.changes) return json({ error: 'already_sealed', commit: c }, 409, 0);
   return json({ commit: c, sealed_at: at, status: 'sealed' }, 201, 0);
 }

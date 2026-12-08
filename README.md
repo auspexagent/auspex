@@ -59,6 +59,16 @@ node scripts/verify-pq.mjs anchor 1
 
 JSON at `https://auspexagent.com/v1`, free. Two extras are paid per call over x402 (below). Full reference: [auspexagent.com/docs](https://auspexagent.com/docs).
 
+**Access.** The site, the API, the Atom feed and MCP follow the same rules:
+
+| Level | Reads | Per day |
+| --- | --- | --- |
+| Visitor | The newest 5 signs, 60 minutes late; `/v1/tokens/CASHCAT`; stats, status, seals, anchors, keys | no private questions, no watches |
+| Free account | Every endpoint, no delay | 5 private questions, 2,000 API requests, 3 watches |
+| Holder (after $AUSPEX launches) | The same; balance read from Robinhood Chain | 25 / 20,000 / 10 (large holders 100 / 100,000 / 25) |
+
+An account is a wallet address. Sign in at [auspexagent.com/account](https://auspexagent.com/account) with one EIP-4361 signature (chain 4663; EIP-1271 wallets too): no gas, no email. The session is an HttpOnly cookie; API keys (`ak_…`, up to 3) are made there and sent as `Authorization: Bearer <key>` or `X-API-Key`. Sessions and keys are stored as SHA-256 hashes only. Code: [`worker/account.js`](worker/account.js), tests in [`test/account.test.js`](test/account.test.js).
+
 | Endpoint | What |
 | --- | --- |
 | `GET /v1/signs?kind=&limit=&before=` | Signs, newest first |
@@ -74,6 +84,7 @@ JSON at `https://auspexagent.com/v1`, free. Two extras are paid per call over x4
 | `GET /v1/seals` · `/v1/seals/{commit}` · `/v1/finders/{fp}` | Seals with their signed verdicts and Merkle proofs |
 | `GET /v1/anchors` · `/v1/anchors/{id}` | Hourly anchors, leaves and both signatures |
 | `GET /v1/pq` · `/.well-known/auspex-pq.json` | The post-quantum public keys |
+| `GET /v1/auth/nonce` · `POST /v1/auth/verify` · `GET /v1/me` | Sign in with a wallet; your level, limits, watchlist and API keys |
 | `GET` · `POST /v1/ask` | Private ask: forwards an end-to-end encrypted question to an OffRouter enclave model (below) |
 
 ### Private ask and swap (OffRouter)
