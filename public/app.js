@@ -654,3 +654,12 @@ if (has('#foot-status')) sourceStatus();
 if (has('#watch-form')) watchUI();
 if (has('#pane-seal')) sealUI();
 if (has('#api-out')) apiSample();
+
+// $AUSPEX contract address chip: click copies the full address.
+document.getElementById('ca-chip')?.addEventListener('click', async (e) => {
+  const b = e.currentTarget, ok = b.querySelector('.ca-ok');
+  try { await navigator.clipboard.writeText(b.dataset.ca); }
+  catch { const t = Object.assign(document.createElement('textarea'), { value: b.dataset.ca }); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  b.classList.add('ok'); ok.textContent = 'Copied';
+  clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('ok'); ok.textContent = ''; }, 1600);
+});

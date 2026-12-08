@@ -103,7 +103,7 @@ async function ask(e) {
         const code = body?.error || `HTTP ${r.status}`;
         // OffRouter-side outages: the question was not answered or billed, so the next model may take it.
         if (r.status === 502 || r.status === 409) { misses.push(`${m.id} is unavailable right now${body?.message ? ` (${body.message})` : ''}.`); continue; }
-        const why = { rate_limited: `Limit reached: ${esc(body.hint)}.`, daily_limit: esc(body.hint), quota_reached: `Your account has used its ${esc(body.quota)} private questions for the last 24 hours. Holder tiers get more once $AUSPEX is live.`, account_required: 'Your sign-in ended. Sign in again and ask once more.' }[code] || `The ask failed (${esc(code)}).`;
+        const why = { rate_limited: `Limit reached: ${esc(body.hint)}.`, daily_limit: esc(body.hint), quota_reached: `Your account has used its ${esc(body.quota)} private questions for the last 24 hours. Holding 1,000,000 $AUSPEX in the signed-in wallet raises it to 25 a day.`, account_required: 'Your sign-in ended. Sign in again and ask once more.' }[code] || `The ask failed (${esc(code)}).`;
         say(out, why, true); return;
       }
       if (!enc.applied(r.headers)) { say(out, 'The answer came back unencrypted, so it was thrown away unread.', true); return; }

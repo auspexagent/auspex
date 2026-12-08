@@ -2,6 +2,8 @@
   "name": "auspex",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  // $AUSPEX on Robinhood Chain: balances in whole tokens decide the account tier (worker/account.js).
+  "vars": { "AUSPEX_TOKEN": "0x5f1637c4ad068f4ac79c20935f882f63bab9f85a", "AUSPEX_DECIMALS": "18", "TIER_HOLDER_MIN": "1000000", "TIER_PRO_MIN": "10000000" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
