@@ -826,3 +826,4 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 .calls li { display: grid; grid-template-columns: auto 1fr auto auto; gap: .9rem; align-items: center; font: .86rem var(--f-mono); }
 .calls .dim { color: var(--dim); }
 @media (max-width: 640px) { .calls li { grid-template-columns: auto 1fr; } .calls li .btn { grid-column: 1 / -1; justify-self: start; } }
+@media (min-width: 901px) { .q-live > div:last-child:nth-child(3n + 2) { grid-column: span 2; } }
