@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap: what is live and what is next · Auspex</title>
+<meta name="description" content="Everything Auspex runs today, each line with a link to check it, and the plan in build order: Telegram alerts, finder records, staked calls, an on-chain sign verifier and a burn from paid calls. Plans are marked as plans.">
+<link rel="canonical" href="https://auspexagent.com/roadmap">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://auspexagent.com/roadmap">
+<meta property="og:image" content="https://auspexagent.com/assets/og-v3.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://auspexagent.com/assets/og-v3.jpg">
+<meta name="theme-color" content="#08080a">
+<meta property="og:title" content="Roadmap: what is live and what is next · Auspex">
+<meta property="og:description" content="What Auspex runs today, each line linked to its proof, and the plan in build order. Plans are marked as plans until anyone can check them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/favicon.ico?v=4" sizes="32x32">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
+<link rel="manifest" href="/site.webmanifest?v=4">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<link rel="stylesheet" href="/styles.css?v=65">
+<script src="/roadmap.js?v=1" type="module"></script>
+<script type="module" src="/scene.js?v=32"></script>
+<script type="module" src="/auth.js?v=6"></script>
+</head>
+<body class="qpage rpage">
+
+<div class="scene" id="scene" aria-hidden="true"></div>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-in wrap">
+  <a class="mark" href="/" aria-label="Auspex home"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+  <nav class="nav" id="main-nav" aria-label="Main">
+    <a href="/#signs">Signs</a>
+    <a href="/#tokens">Tokens</a>
+    <a href="/#coverage">Coverage</a>
+    <a href="/quantum">Quantum</a>
+    <a href="/private">Private</a>
+    <a href="/roadmap" aria-current="page">Roadmap</a>
+    <a class="nav-m" href="/seal">Seal a sign</a>
+    <a class="nav-m" href="/alerts">Alerts and API</a>
+    <a class="nav-m" href="/docs">Docs</a>
+    <a class="nav-m" href="/account">Account</a>
+  </nav>
+  <div class="top-r">
+    <a class="top-link" href="/docs">Docs</a>
+    <a class="top-x" href="https://x.com/AuspexAgent" rel="noopener" target="_blank" aria-label="Auspex on X"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+    <a class="top-x" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank" aria-label="Auspex source code on GitHub"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <a class="btn btn-solid btn-sm" id="acct-btn" href="/account">Sign in</a>
+    <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="main-nav" aria-label="Menu"><span></span><span></span></button>
+  </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="q-hero" aria-labelledby="r-title">
+  <div class="q-hero-in">
+    <p class="kicker">Roadmap</p>
+    <h1 id="r-title">Live today.<br><em>Next</em>, in order.</h1>
+    <p class="q-lead">The first list runs today, and each line links to the page or record where you can check it. The second list is the plan: not built, not live, in the order we will build it. A plan moves up only when you can check it too.</p>
+    <dl class="q-live" id="r-live">
+      <div><dt>Signs on record</dt><dd id="r-signs">…</dd></div>
+      <div><dt>Signs anchored on chain</dt><dd id="r-anchored">…</dd></div>
+      <div><dt>Anchors on chain</dt><dd id="r-anchors">…</dd></div>
+      <div><dt>Sources read</dt><dd id="r-sources">…</dd></div>
+      <div><dt>Private asks answered</dt><dd id="r-asks">…</dd></div>
+      <div><dt>Seal reward pool left</dt><dd id="r-pool">…</dd></div>
+    </dl>
+    <p class="r-note" id="r-note" aria-live="polite">Counted from the public API when this page loads.</p>
+    <p class="q-links"><a class="btn btn-solid" href="#next">Read the plan</a><a class="btn btn-ghost" href="https://github.com/auspexagent/auspex/blob/main/CHANGELOG.md" rel="noopener" target="_blank">Changelog on GitHub</a></p>
+  </div>
+</section>
+
+<section class="q-sec" id="live" aria-labelledby="r-live-h">
+  <p class="kicker">01 / Live</p>
+  <h2 id="r-live-h">Running <em>today</em>.</h2>
+  <p class="q-sub">Dates are UTC and follow the public changelog. Each line links to where it runs, or to the record that proves it.</p>
+  <ol class="r-log">
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-06">6 Dec 2026</time><span>Releases 0.1.0 to 0.3.0</span></h3>
+      <ul class="r-rows">
+        <li><div><b>Sign board</b><p>Six public sources read every 15 minutes: BitGo's custody registry, its open pull requests and its OFC list, Chainlink's feed list, contract changes and the trading contract. Every sign keeps its source link.</p></div><a href="/#signs">Newest signs</a></li>
+        <li><div><b>Token timelines</b><p>Every record for one ticker in order, with the time between them. CASHCAT sat in BitGo's registry nine days before its app listing.</p></div><a href="/#tokens">Look up a token</a></li>
+        <li><div><b>Sealed signs</b><p>Seal a hash of what you found and reveal it when you choose. The agent checks whether the public record exists and marks the earliest true seal.</p></div><a href="/seal">Seal a sign</a></li>
+        <li><div><b>Post-quantum records</b><p>Verdicts signed with ML-DSA-65, anchor roots with ML-DSA-65 and SLH-DSA, written to Robinhood Chain each hour there is something new. Your browser checks every signature.</p></div><a href="/quantum#check">Check a signature</a></li>
+        <li><div><b>API, MCP server and alerts</b><p>A free JSON API, an MCP server (nine tools today), webhooks for Discord, Slack or any URL, and an Atom feed.</p></div><a href="/docs">Read the docs</a></li>
+        <li><div><b>Paid calls over x402</b><p>A signed one-call brief for $0.01 and a bulk export for $0.05, paid in USDG on Robinhood Chain. No account needed.</p></div><a href="/x402">Price list</a></li>
+        <li><div><b>Open source</b><p>The code that runs this site, under AGPL-3.0, with its tests run on every change.</p></div><a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">Source on GitHub</a></li>
+      </ul>
+    </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-07">7 Dec 2026</time><span>Release 0.4.0</span></h3>
+      <ul class="r-rows">
+        <li><div><b>Private ask</b><p>Your question is encrypted in your browser to a model inside an Intel TDX enclave. The browser checks the enclave's attestation with its own nonce first, and Auspex forwards only ciphertext.</p></div><a href="/private#ask">Ask privately</a></li>
+        <li><div><b>Private swap</b><p>ETH with USDG or OFFROUTER through OffRouter's PrivateSwap v2. The page rebuilds the order hash and refuses a quote that differs before your wallet signs.</p></div><a href="/private#swap">Open private swap</a></li>
+      </ul>
+    </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-08">8 Dec 2026</time><span>Releases 0.5.0 to 0.6.2</span></h3>
+      <ul class="r-rows">
+        <li><div><b>Accounts</b><p>Sign in with one wallet signature: no gas, no email. An account adds full history, API keys, a watchlist and seals tied to your wallet.</p></div><a href="/account">Open your account</a></li>
+        <li><div><b>Every sign anchored</b><p>Each sign is a leaf in an hourly Merkle root, logged by the AuspexAnchors contract: no owner, no storage, no funds.</p></div><a href="https://robinhoodchain.blockscout.com/address/0x6c9B3B7922Bb79E974152c8Bb6317E7877Aaf9e1" rel="noopener" target="_blank">Read the contract</a></li>
+        <li><div><b>$AUSPEX launched</b><p>On Robinhood Chain at 17:08 UTC. The dev buy, 74,787,972 AUSPEX or 7.48% of supply, went to the dead address at 17:15 UTC.</p></div><a href="https://robinhoodchain.blockscout.com/tx/0x22a640c03c54d2793f566a396734b494aee4373d8623d7d565af7fb64176a134" rel="noopener" target="_blank">Burn transaction</a></li>
+      </ul>
+    </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-09">9 Dec 2026</time><span>Releases 0.6.3 to 0.7.1</span></h3>
+      <ul class="r-rows">
+        <li><div><b>Holder tiers</b><p>A wallet holding 1,000,000 AUSPEX gets 25 private questions and 20,000 API requests a day, and 10 webhook alerts. 10,000,000 gets 100, 100,000 and 25. The balance is read from the chain, and nothing is locked.</p></div><a href="/account">See your tier</a></li>
+        <li><div><b>Merge calls</b><p>Seal that an open BitGo pull request will merge. GitHub's record decides: true only if it merges after your seal. A true call gets a card you can post.</p></div><a href="/seal">Call a merge</a></li>
+        <li><div><b>Leaderboard and seal reward</b><p>Finders ranked by first true seals. The first true seal of a record from a signed-in account is owed 1,000,000 AUSPEX from a pool of 10,000,000, at most five a week, paid by hand with the transaction listed.</p></div><a href="/seal#leaders-h">See the leaderboard</a></li>
+        <li><div><b>Private ask without an account</b><p>Two questions a day for any visitor, through the same encrypted path as signed-in accounts.</p></div><a href="/private#ask">Ask a question</a></li>
+        <li><div><b>Proof for one sign</b><p>Any sign's text, its leaf and the Merkle path to its anchor, checked against the root on chain with one command.</p></div><a href="/v1/signs/1229/proof">Proof of sign 1229</a></li>
+      </ul>
+    </li>
+  </ol>
+</section>
+
+<section class="q-sec" id="next" aria-labelledby="r-next-h">
+  <p class="kicker">02 / Next</p>
+  <h2 id="r-next-h">The plan, in <em>build order</em>.</h2>
+  <p class="q-sub">None of this is live. Each entry says what it does, who it is for, and the public check that moves it to the first list.</p>
+  <ol class="r-plan">
+    <li>
+      <span class="r-n" aria-hidden="true">01</span>
+      <div class="r-head">
+        <h3>Alerts in Telegram and by email</h3>
+        <p class="r-for">For everyone. Holders keep more watches.</p>
+        <span class="st">Planned, not live</span>
+      </div>
+      <div class="r-body">
+        <p>Choose tokens or kinds of sign once. When Auspex reads a new one, it reaches you in Telegram or your inbox with its source link, after the same 15-minute read that feeds the board. Webhooks already do this for people who run a server. This is for everyone else.</p>
+        <p class="r-when"><b>Live when</b>You can link a Telegram chat or an email address on your account page, and a test sign arrives with its source link.</p>
+      </div>
+    </li>
+    <li>
+      <span class="r-n" aria-hidden="true">02</span>
+      <div class="r-head">
+        <h3>A public record for every finder</h3>
+        <p class="r-for">For finders, and for anyone reading their calls.</p>
+        <span class="st">Planned, not live</span>
+      </div>
+      <div class="r-body">
+        <p>Each account that seals gets its own page: every call, its verdict, how long before the merge it was sealed, and the anchor that holds it. One link carries your whole record, and each row passes the same browser check as the quantum page. The leaderboard gains monthly rounds, so a new finder is not ranked against months of history.</p>
+        <p class="r-when"><b>Live when</b>A finder page loads for any account with a revealed seal, and each row on it verifies in the browser.</p>
+      </div>
+    </li>
+    <li>
+      <span class="r-n" aria-hidden="true">03</span>
+      <div class="r-head">
+        <h3>Staked calls</h3>
+        <p class="r-for">For holders and finders.</p>
+        <span class="st">Planned, not live</span>
+      </div>
+      <div class="r-body">
+        <p>Put AUSPEX behind a merge call. A contract on Robinhood Chain holds the stakes. A true call gets its stake back with a share of what false calls lost. A false call loses its stake to that pool. The verdict stays what it is now: GitHub's public merge record, signed by Auspex with ML-DSA-65. No stake is taken until the contract is published, verified and tested in the open.</p>
+        <p class="r-when"><b>Live when</b>The contract is verified on Blockscout with its source and tests in the repository, and the first staked call settles in a transaction anyone can read.</p>
+      </div>
+    </li>
+    <li>
+      <span class="r-n" aria-hidden="true">04</span>
+      <div class="r-head">
+        <h3>A sign verifier on chain</h3>
+        <p class="r-for">For builders and agents.</p>
+        <span class="st">Planned, not live</span>
+      </div>
+      <div class="r-body">
+        <p>Today you check a sign's proof off chain. The next anchor contract keeps every root, so a single call answers whether a sign was anchored. A contract or an agent can then require a proven sign before it acts, without calling the Auspex API.</p>
+        <p class="r-when"><b>Live when</b>The verified contract returns true for a real sign's proof and false for a changed one, and both calls are shown on the quantum page.</p>
+      </div>
+    </li>
+    <li>
+      <span class="r-n" aria-hidden="true">05</span>
+      <div class="r-head">
+        <h3>Paid calls buy and burn AUSPEX</h3>
+        <p class="r-for">For holders.</p>
+        <span class="st">Planned, not live</span>
+      </div>
+      <div class="r-body">
+        <p>A fixed share of what the x402 calls earn buys AUSPEX on the open market and sends it to the dead address. The share is published before the first run and does not change without notice on this page. Each run is listed with what was earned, what was bought and both transactions.</p>
+        <p class="r-when"><b>Live when</b>The rule and the first run are on a public page, and the burned amount matches the burn transaction.</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section class="q-sec" id="later" aria-labelledby="r-later-h">
+  <p class="kicker">03 / Later</p>
+  <h2 id="r-later-h">Further <em>out</em>.</h2>
+  <p class="q-sub">Direction is set, detail is not. Each of these gets a full entry above when the work starts.</p>
+  <div class="q-table r-later" role="table" aria-label="Later plans">
+    <div role="row" class="q-th"><span role="columnheader">Plan</span><span role="columnheader">What it does</span><span role="columnheader">For</span></div>
+    <div role="row"><span role="cell">Sign bounties</span><span role="cell">Propose a new public source with a stake in AUSPEX. If Auspex adds it, the stake comes back and the proposer earns a share of what that sign's paid calls bring in.</span><span role="cell"><span class="st">Finders</span></span></div>
+    <div role="row"><span role="cell">Holder vote</span><span role="cell">Holders choose which source is built next. One wallet signature, no gas, weighted by balance at a published block.</span><span role="cell"><span class="st">Holders</span></span></div>
+    <div role="row"><span role="cell">More kinds of sign</span><span role="cell">Moves by wallets with a public label, such as market makers and treasuries, with the label's source named. App listings read from Robinhood's own announcements, in place of reported listings.</span><span role="cell"><span class="st">Everyone</span></span></div>
+    <div role="row"><span role="cell">Lower prices for holders</span><span role="cell">x402 briefs and exports cost less when the paying wallet holds AUSPEX.</span><span role="cell"><span class="st">Holders</span></span></div>
+    <div role="row"><span role="cell">Agent kit</span><span role="cell">A command-line client and a typed library over the API and the MCP server, and a stream of new signs for agents that should not poll.</span><span role="cell"><span class="st">Builders</span></span></div>
+  </div>
+</section>
+
+<section class="q-sec" id="rules" aria-labelledby="r-rules-h">
+  <p class="kicker">04 / Rules</p>
+  <h2 id="r-rules-h">How this page <em>changes</em>.</h2>
+  <ul class="q-list">
+    <li>Order, not dates. An entry gets a date on the day it ships, and that date is its release in the changelog.</li>
+    <li>A plan moves to the first list only with a public check: a page, an endpoint, a verified contract or a transaction.</li>
+    <li>A plan that is dropped or changed stays on this page with the reason.</li>
+    <li>Every edit to this page is a commit in the public repository. <a href="https://github.com/auspexagent/auspex/commits/main/public/roadmap.html" rel="noopener" target="_blank">Read its history</a>.</li>
+    <li>Rewards, stakes and burns are product rules, not a statement about the price of $AUSPEX. Nothing here is financial advice.</li>
+  </ul>
+  <p class="q-links"><a class="btn btn-solid" href="/seal">Seal a merge call</a><a class="btn btn-ghost" href="https://x.com/AuspexAgent" rel="noopener" target="_blank">Releases on X</a></p>
+  <p class="r-note">Last updated <time datetime="2026-12-09">9 Dec 2026</time>, UTC.</p>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-in wrap">
+    <div class="foot-brand">
+      <a class="mark" href="/"><span class="glyph" aria-hidden="true"></span>AUSPEX</a>
+      <p>Public signs on Robinhood Chain, each linked to its source. Public records only. Not financial advice.</p>
+      <p class="foot-status"><a href="/v1/status" id="foot-status">Source status</a></p>
+    </div>
+    <nav class="foot-col" aria-label="Product">
+      <p>Product</p>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
+    </nav>
+    <nav class="foot-col" aria-label="Trust">
+      <p>Trust</p>
+      <a href="/quantum">Quantum-sealed</a><a href="/private">Private ask and swap</a><a href="/docs">Docs</a><a href="/roadmap">Roadmap</a><a href="/v1/pq">Post-quantum keys</a>
+    </nav>
+    <nav class="foot-col" aria-label="Elsewhere">
+      <p>Elsewhere</p>
+      <a class="foot-ico" href="https://x.com/AuspexAgent" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>@AuspexAgent</span></a><a class="foot-ico" href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a><a href="/feed.xml">Atom feed</a>
+    </nav>
+  </div>
+  <div class="foot-base wrap">
+    <span>Sources: <a href="https://github.com/BitGo/BitGoJS/commits/master/modules/statics/src/coins/hoodethTokens.ts" rel="noopener" target="_blank">BitGo registry history</a>, <a href="https://data.chain.link/" rel="noopener" target="_blank">Chainlink feeds</a>, Robinhood Chain.</span>
+    <span class="built">Built on <a href="https://offrouter.org/agents/0x73a644ad32da9ad02c2b6e7fbda381c3" rel="noopener" target="_blank">OffRouter</a></span>
+  </div>
+</footer>
+</body>
+</html>

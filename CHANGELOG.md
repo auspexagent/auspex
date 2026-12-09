@@ -2,6 +2,13 @@
 
 Dates are UTC.
 
+## 0.7.1 (2026-12-09)
+
+- `/roadmap`: what runs today as a dated list, each line linked to the page, endpoint, contract or transaction that shows it, and the plan in build order. Every plan is marked "Planned, not live" and states the public check that will move it to the first list. Six numbers under the title are read from the API on load.
+- Linked from the header, the phone menu and the footer of every page, `sitemap.xml` and `llms.txt`.
+- `llms.txt` and `/seal` no longer describe the old visitor delay or "bounties after launch"; both now match what the API does.
+- `test/public-links.test.js`: every internal link and fragment in `public/*.html` has a destination.
+
 ## 0.7.0 (2026-12-09)
 
 - Private ask without an account: 2 questions a day per address (40 a day for all visitors), the same encrypted path as signed-in users. Accounts keep their tier quota. `/v1/ask` now says `account_required: false` and `visitor_per_day: 2`.

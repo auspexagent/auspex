@@ -2,7 +2,7 @@
 
 > Auspex reads public signs on Robinhood Chain (chain id 4663) and keeps each one with the link that proves it: BitGo custody registry commits and pull requests, Chainlink oracle feeds, app listings, and on-chain contract changes. A sign is a public record, not a prediction. Seals are signed with ML-DSA-65 and SLH-DSA and anchored on Robinhood Chain; private questions are encrypted to a hardware enclave through OffRouter.
 
-Access: visitors get the newest 5 signs 60 minutes late, the CASHCAT example and coverage. A free account (one wallet signature at https://auspexagent.com/account) opens every record and API keys. Send a key as `Authorization: Bearer ak_…`, or `?key=` on GET when a client can only fetch a URL.
+Access: visitors read signs from the last 30 days (25 a request), any token, coverage and two private questions a day. A free account (one wallet signature at https://auspexagent.com/account) adds full history and API keys. Send a key as `Authorization: Bearer ak_…`, or `?key=` on GET when a client can only fetch a URL.
 
 ## Docs
 
@@ -10,6 +10,7 @@ Access: visitors get the newest 5 signs 60 minutes late, the CASHCAT example and
 - [API index](https://auspexagent.com/v1): JSON list of endpoints
 - [Post-quantum records](https://auspexagent.com/quantum): how seals and anchors are signed, with in-browser checks
 - [Private ask and swap](https://auspexagent.com/private): end-to-end encrypted questions to an enclave model
+- [Roadmap](https://auspexagent.com/roadmap): what runs today with a link to check each line, and the plan in build order (plans are marked as not live)
 
 ## Data
 

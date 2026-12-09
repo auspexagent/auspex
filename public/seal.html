@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=64">
+<link rel="stylesheet" href="/styles.css?v=65">
 <script src="/app.js?v=55" defer></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=6"></script>
@@ -42,6 +42,7 @@
     <a href="/#coverage">Coverage</a>
     <a href="/quantum">Quantum</a>
     <a href="/private">Private</a>
+    <a href="/roadmap">Roadmap</a>
     <a class="nav-m" href="/seal">Seal a sign</a>
     <a class="nav-m" href="/alerts">Alerts and API</a>
     <a class="nav-m" href="/docs">Docs</a>
@@ -72,7 +73,7 @@
     </ol>
     <p class="seal-note"><b>Quantum-sealed.</b> Seal hashes and Merkle roots are SHA-256. Each verdict is signed with ML-DSA-65 (FIPS 204). Within the hour, new seals and verdicts go into one root, signed with ML-DSA-65 and SLH-DSA (FIPS 205), and that root goes on Robinhood Chain. Two signature families, so one broken scheme is not enough to fake a record. Your finder key is ML-DSA-65 too, made in your browser, and only it can open a seal made with it. <a href="/quantum">How it works</a></p>
     <p class="seal-note"><b>Call a merge.</b> See an open BitGo pull request for a Robinhood Chain token? Seal that it will merge. One click: the pull request is public anyway, so the call is sealed and opened at once, then judged when it resolves. True only if it merges after your seal. Open pull requests are listed <a href="/#calls">on the home page</a>. A true call gets a card you can download and post. Revealed seals count on the leaderboard under your wallet's short form (0x1234…abcd).</p>
-    <p class="seal-note">The anchor transaction itself and $AUSPEX are still secured by Robinhood Chain's own keys, like every token there. Bounties in $AUSPEX start after launch; today a seal is a timestamped proof, nothing more. Every check runs in your browser: press verify.</p>
+    <p class="seal-note">The anchor transaction itself and $AUSPEX are still secured by Robinhood Chain's own keys, like every token there. A seal is a timestamped proof; the reward for a first true seal is listed under the leaderboard below. Every check runs in your browser: press verify.</p>
   </div>
 
   <div class="seal-box">
@@ -139,7 +140,7 @@
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>
-      <a href="/quantum">Quantum-sealed</a><a href="/private">Private ask and swap</a><a href="/docs">Docs</a><a href="/v1/pq">Post-quantum keys</a>
+      <a href="/quantum">Quantum-sealed</a><a href="/private">Private ask and swap</a><a href="/docs">Docs</a><a href="/roadmap">Roadmap</a><a href="/v1/pq">Post-quantum keys</a>
     </nav>
     <nav class="foot-col" aria-label="Elsewhere">
       <p>Elsewhere</p>

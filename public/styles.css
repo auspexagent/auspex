@@ -827,3 +827,51 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 .calls .dim { color: var(--dim); }
 @media (max-width: 640px) { .calls li { grid-template-columns: auto 1fr; } .calls li .btn { grid-column: 1 / -1; justify-self: start; } }
 @media (min-width: 901px) { .q-live > div:last-child:nth-child(3n + 2) { grid-column: span 2; } }
+
+/* Roadmap: what runs today as a dated log, then the plan in build order.
+   The log reads like the ledgers elsewhere on the site (mono date, hairlines); the plan is set larger because it is
+   what a reader came for, and its "Live when" line is the one place the ice accent appears in each entry. */
+.r-note { margin-top: .9rem; max-width: 40rem; font-size: .88rem; color: var(--dim); }
+.r-log, .r-rows, .r-plan { list-style: none; margin: 0; padding: 0; }
+.r-log { border-top: 1px solid var(--line); }
+.r-day { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0 2rem; padding: 1.7rem 0; border-bottom: 1px solid var(--line); }
+.r-date { position: sticky; top: 5rem; align-self: start; font: 500 .82rem/1.55 var(--f-mono); letter-spacing: 0; color: var(--bone); }
+.r-date span { display: block; font-weight: 400; color: var(--dim); }
+.r-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 2rem; align-items: baseline; padding: .85rem 0; border-top: 1px solid var(--line-2); }
+.r-rows li:first-child { border-top: 0; padding-top: 0; }
+.r-rows li:last-child { padding-bottom: 0; }
+.r-rows b { display: block; font: 500 1.14rem/1.3 var(--f-display); letter-spacing: -0.008em; }
+.r-rows p { margin-top: .25rem; max-width: 43rem; font-size: .95rem; color: var(--dim); }
+.r-rows a { font: .8rem var(--f-mono); white-space: nowrap; color: var(--bone); }
+.r-rows a:hover { color: var(--ice); }
+
+.r-plan { border-top: 1px solid var(--bone); }
+.r-plan > li { display: grid; grid-template-columns: 3.6rem minmax(0, .85fr) minmax(0, 1.3fr); gap: 1rem 2rem; align-items: start; padding: 2.2rem 0; border-bottom: 1px solid var(--line); }
+.r-n { font: italic 400 2.3rem/1 var(--f-display); color: var(--dim); }
+.r-head h3 { font: 500 clamp(1.45rem, 2.5vw, 1.95rem)/1.12 var(--f-display); letter-spacing: -0.014em; }
+.r-for { margin-top: .6rem; font-size: .94rem; color: var(--dim); }
+.r-head .st { margin-top: .9rem; color: var(--dim); }
+.r-body > p { max-width: 41rem; }
+.r-when { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line-2); font-size: .95rem; color: var(--dim); }
+.r-when b { display: block; margin-bottom: .3rem; font: 500 max(.7rem, 12px) var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ice); }
+.r-later .st { color: var(--dim); }
+.rpage .q-list a { color: var(--bone); }
+.rpage .q-list a:hover { color: var(--ice); }
+.rpage .q-list + .q-links { margin-top: 2rem; }
+
+/* Between phone and desktop the plan keeps its number rail and stacks the two text columns. */
+@media (max-width: 1000px) {
+  .r-plan > li { grid-template-columns: 3rem minmax(0, 1fr); gap: 1rem 1.4rem; }
+  .r-body { grid-column: 2; }
+}
+@media (max-width: 760px) {
+  .r-day { grid-template-columns: 1fr; gap: 1rem; padding: 1.4rem 0; }
+  .r-date { position: static; display: flex; flex-wrap: wrap; gap: 0 .8rem; }
+  .r-rows li { grid-template-columns: 1fr; }
+  .r-rows a { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; }
+}
+@media (max-width: 560px) {
+  .r-plan > li { grid-template-columns: 1fr; gap: .6rem; padding: 1.7rem 0; }
+  .r-n { font-size: 1.7rem; }
+  .r-body { grid-column: 1; margin-top: .4rem; }
+}
