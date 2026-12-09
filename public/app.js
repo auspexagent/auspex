@@ -432,8 +432,11 @@ async function sealLine() {
 async function orbit() {
   const stage = $('#orbit-stage');
   let points;
-  // The orbit is the section's background: if it cannot load, the section simply has none.
-  try { ({ points } = await get('/v1/sky')); } catch { return; }
+  try { ({ points } = await get('/v1/sky')); }
+  catch (e) {
+    if (needs(e)) { stage.classList.add('is-locked'); stage.insertAdjacentHTML('beforeend', `<div class="orbit-core">${locked('The coverage map')}</div>`); return; }
+    stage.insertAdjacentHTML('beforeend', '<p class="state orbit-core">The orbit could not load.</p>'); return;
+  }
 
   const byNew = (a, b) => (b.registry_at || '').localeCompare(a.registry_at || '');
   const tokens = points.filter((p) => p.kind !== 'stock').sort((a, b) => (b.listed_at ? 1 : 0) - (a.listed_at ? 1 : 0) || byNew(a, b));
@@ -441,6 +444,7 @@ async function orbit() {
   const waiting = points.filter((p) => p.kind === 'stock' && !p.has_feed).sort(byNew);
 
   let cards = [];
+  let paused = false;
   let rot = 0;
   let small = null;
 
@@ -458,8 +462,11 @@ async function orbit() {
     ];
     rings.forEach((ring, ri) => {
       ring.list.forEach((p, i) => {
-        const el = document.createElement('span');
+        const el = document.createElement('button');
+        el.type = 'button';
         el.className = `card${p.kind !== 'stock' ? ' tok' : ''}`;
+        el.dataset.sym = p.symbol;
+        el.setAttribute('aria-label', `${p.symbol}, read its signs`);
         el.innerHTML = `<b>${esc(p.symbol)}</b>${ring.sub(p)}`;
         stage.append(el);
         cards.push({ el, r: ring.r, speed: ring.speed, a0: (i / ring.list.length) * Math.PI * 2 + ri * 0.5 });
@@ -477,6 +484,11 @@ async function orbit() {
     }
   }
 
+  stage.addEventListener('pointerenter', () => (paused = true));
+  stage.addEventListener('pointerleave', () => (paused = false));
+  stage.addEventListener('focusin', () => (paused = true));
+  stage.addEventListener('focusout', () => (paused = false));
+  stage.addEventListener('click', (e) => { const b = e.target.closest('[data-sym]'); if (b) lookup(b.dataset.sym, true); });
 
   let visible = false;
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(stage);
@@ -487,7 +499,7 @@ async function orbit() {
   const frame = (t) => {
     const dt = last ? Math.min(t - last, 50) : 16;
     last = t;
-    if (visible && !reduced) { rot += dt * 0.00009; place(); }
+    if (!paused && visible && !reduced) { rot += dt * 0.00009; place(); }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

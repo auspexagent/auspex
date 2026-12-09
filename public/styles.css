@@ -876,20 +876,8 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
   .r-body { grid-column: 1; margin-top: .4rem; }
 }
 
-/* Coverage: the orbit is the section's background, not a boxed figure. It carries no controls and no reading
-   the panels need, so it sits behind them at half strength and fades out at its edge. */
-#coverage { overflow-x: clip; }
-.cov-body { position: relative; }
-.cov-body > .cov-grid, .cov-body > .sources { position: relative; z-index: 1; }
-.cov-bg { position: absolute; z-index: 0; left: 50%; top: -6rem; width: min(64rem, 100%); transform: translateX(-50%); pointer-events: none; opacity: .5;
-  mask-image: radial-gradient(closest-side, #000 62%, transparent 96%); -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 96%); }
-.cov-bg .orbit { width: 100%; }
-.cov-bg .card { pointer-events: none; }
-#coverage .cov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: clamp(2rem, 8vw, 8rem); }
-@media (max-width: 760px) {
-  .cov-bg { width: 46rem; top: -1rem; }
-  #coverage .cov-grid { grid-template-columns: 1fr; margin-top: 2rem; }
-}
+/* Coverage: the orbit keeps its column but loses its box, so it reads as part of the page rather than a card. */
+.orbit-panel { border: 0; background: none; padding: 0; }
 
 /* $AUSPEX page. The tier table marks the two holder rows with the ice edge (the only thing a balance changes);
    the cup leads with its three prizes in large type because the prize is what the section is about. */
