@@ -325,3 +325,62 @@ export async function recheck(env) {
   // Verdicts that were revealed before the key existed get signed once it does.
   for (const r of (await db.prepare('SELECT commit_hash FROM seals WHERE revealed_at IS NOT NULL AND verdict_id IS NULL LIMIT 50').all()).results) await signVerdict(env, r.commit_hash);
 }
+
+// First Find Cup: a race for the first three accounts whose first find is judged true inside the window.
+// Same test as the seal reward (qualifies): a first true merge call sealed at least an hour before the merge,
+// or a first true registry seal Auspex had not recorded yet. One place per account. Paid by hand, like rewards.
+export const CUP = {
+  id: 'first-find-cup-1',
+  name: 'First Find Cup, round 1',
+  opens: '2026-12-10T00:00:00.000Z',
+  closes: '2027-01-31T00:00:00.000Z',
+  prizes: [500000, 300000, 200000],
+  hold_hours: 48,
+  kinds: ['merge', 'registry'],
+  min_lead_s: 3600,
+};
+
+export function cupState(cup, now) {
+  if (now < cup.opens) return 'upcoming';
+  if (now >= cup.closes) return 'closed';
+  return 'open';
+}
+
+/** rows: true first seals with judged_at (time of the true verdict) and address, oldest judgment first. */
+export function cupPlaces(cup, rows, paid = {}, now = new Date().toISOString()) {
+  const places = [];
+  const seen = new Set();
+  const sorted = [...rows].sort((a, b) => a.judged_at.localeCompare(b.judged_at) || a.sealed_at.localeCompare(b.sealed_at));
+  for (const s of sorted) {
+    if (places.length >= cup.prizes.length) break;
+    if (s.sealed_at < cup.opens || s.sealed_at >= cup.closes || s.judged_at >= cup.closes) continue;
+    if (!qualifies({ kinds: cup.kinds, min_lead_s: cup.min_lead_s }, s) || seen.has(s.account_id)) continue;
+    seen.add(s.account_id);
+    const place = places.length + 1;
+    const payable = new Date(Date.parse(s.judged_at) + cup.hold_hours * 3600e3).toISOString();
+    places.push({
+      place, prize: cup.prizes[place - 1], finder: `${s.address.slice(0, 6)}…${s.address.slice(-4)}`, kind: s.kind, ref: s.ref,
+      commit: s.commit_hash, sealed_at: s.sealed_at, judged_at: s.judged_at, payable_at: payable,
+      status: paid[place] ? 'paid' : now < payable ? 'holding' : 'owed', tx_hash: paid[place] ?? null,
+    });
+  }
+  return places;
+}
+
+export async function cup(env, json) {
+  const c = CUP;
+  const rows = (await env.DB.prepare(`SELECT s.commit_hash, s.account_id, s.ref, s.kind, s.status, s.first, s.lead_s, s.new_to_auspex, s.sealed_at,
+      v.created_at AS judged_at, a.address
+    FROM seals s JOIN accounts a ON a.id = s.account_id JOIN verdicts v ON v.id = s.verdict_id
+    WHERE s.status = 'true' AND s.first = 1 AND s.kind IN ('merge', 'registry') AND s.sealed_at >= ? AND s.sealed_at < ?
+    ORDER BY v.created_at LIMIT 200`).bind(c.opens, c.closes).all().catch(() => ({ results: [] }))).results;
+  const paid = Object.fromEntries((await env.DB.prepare('SELECT k, v FROM meta WHERE k LIKE ?').bind(`cup:${c.id}:%`).all().catch(() => ({ results: [] }))).results
+    .map((r) => [Number(r.k.split(':').pop()), r.v]));
+  const now = new Date().toISOString();
+  const places = cupPlaces(c, rows, paid, now);
+  return json({
+    ...c, state: cupState(c, now), total: c.prizes.reduce((a, b) => a + b, 0), token: env.AUSPEX_TOKEN,
+    rule: 'Places go to the first three accounts whose first find is judged true inside the window: a merge call sealed at least an hour before the merge, or a registry seal of a commit Auspex had not recorded yet. One place per account. If an earlier seal of the same record is revealed later, it takes first and the place. Each prize is paid by hand after a 48-hour hold, with the transaction listed here. Places not won when the cup closes are not paid.',
+    places, places_left: c.prizes.length - places.length,
+  }, 200, 60);
+}

@@ -8,6 +8,7 @@
   <a href="https://auspexagent.com/quantum">Quantum</a> ·
   <a href="https://auspexagent.com/private">Private</a> ·
   <a href="https://auspexagent.com/roadmap">Roadmap</a> ·
+  <a href="https://auspexagent.com/token">$AUSPEX</a> ·
   <a href="https://x.com/AuspexAgent">X</a>
 </p>
 
@@ -150,7 +151,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 
 ## Tests
 
-`npm test` runs 86 tests in 18 files in [`test/`](test/) with `node --test`: no network, no secrets. CI ([`verify.yml`](.github/workflows/verify.yml)) runs them on every push and every six hours, then checks the newest live anchor against Robinhood Chain with [`scripts/verify-pq.mjs`](scripts/verify-pq.mjs).
+`npm test` runs 87 tests in 18 files in [`test/`](test/) with `node --test`: no network, no secrets. CI ([`verify.yml`](.github/workflows/verify.yml)) runs them on every push and every six hours, then checks the newest live anchor against Robinhood Chain with [`scripts/verify-pq.mjs`](scripts/verify-pq.mjs).
 
 | Suite | What it checks |
 |---|---|
@@ -158,7 +159,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | [`merkle.test.js`](test/merkle.test.js) | Merkle roots and inclusion proofs; a proof does not fold a different leaf; bad input is refused |
 | [`anchor-signs.test.js`](test/anchor-signs.test.js) | Sign leaves, anchor statements, and the anchor transaction data before and after the contract |
 | [`seals.test.js`](test/seals.test.js) | Which proof link each kind of seal needs (BitGo commit or PR, transaction hash, feed address, http link) |
-| [`merge.test.js`](test/merge.test.js) | Merge calls: true only when the pull request changes the token list and merges after the seal; reward rule (pool, one-hour lead, new finds only); the `call_merge` MCP tool |
+| [`merge.test.js`](test/merge.test.js) | Merge calls: true only when the pull request changes the token list and merges after the seal; reward rule (pool, one-hour lead, new finds only); First Find Cup places; the `call_merge` MCP tool |
 | [`public-syntax.test.js`](test/public-syntax.test.js) | Every browser script in `public/` parses, so a typo cannot reach the site |
 | [`public-links.test.js`](test/public-links.test.js) | Every internal link and `#fragment` in `public/*.html` has a page, file or id behind it; every page loads the same stylesheet version |
 | [`account.test.js`](test/account.test.js) | EIP-4361 sign-in: nonce reuse, wrong domain, wrong chain, expired message, forged signature; API keys |

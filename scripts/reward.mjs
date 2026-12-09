@@ -3,6 +3,7 @@
 //   node scripts/reward.mjs list               pending and paid rewards with the wallet to pay
 //   node scripts/reward.mjs paid <commit> <tx> mark a reward paid after checking the transaction on Robinhood Chain
 //   node scripts/reward.mjs void <commit> <why>
+//   node scripts/reward.mjs cup-paid <place> <tx>  First Find Cup: record the payment for place 1, 2 or 3 (see /v1/cup)
 import { execFileSync } from 'node:child_process';
 
 const d1 = (sql) => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'auspex', '--remote', '--json', '--command', sql], { encoding: 'utf8' }))[0].results;
@@ -21,6 +22,11 @@ if (cmd === 'list') {
 } else if (cmd === 'void' && /^[0-9a-f]{64}$/.test(a ?? '')) {
   d1(`UPDATE rewards SET status = 'void', note = ${q(b || 'voided by hand')} WHERE commit_hash = ${q(a)} AND status = 'pending'`);
   console.log('voided');
+} else if (cmd === 'cup-paid' && /^[1-3]$/.test(a ?? '') && /^0x[0-9a-fA-F]{64}$/.test(b ?? '')) {
+  const r = await fetch('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [b] }) }).then((x) => x.json());
+  if (r.result?.status !== '0x1') { console.error('That transaction is not mined and successful on Robinhood Chain.'); process.exit(1); }
+  d1(`INSERT OR REPLACE INTO meta (k, v) VALUES (${q(`cup:first-find-cup-1:${a}`)}, ${q(b.toLowerCase())})`);
+  console.log(`place ${a} marked paid`);
 } else {
-  console.log('usage: list | paid <commit> <tx> | void <commit> <why>');
+  console.log('usage: list | paid <commit> <tx> | void <commit> <why> | cup-paid <place> <tx>');
 }

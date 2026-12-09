@@ -2,6 +2,12 @@
 
 Dates are UTC.
 
+## 0.7.2 (2026-12-09)
+
+- `/token`: what $AUSPEX does on Auspex. Holder tiers with their daily limits, the seal reward, planned holder features and on-chain facts, with the signed-in wallet's tier.
+- First Find Cup, round 1: 1,000,000 AUSPEX for the first three accounts whose first find is judged true (500,000, 300,000, 200,000), from 10 Dec 2026 00:00 UTC to 31 Jan 2027 00:00 UTC. Same test as the seal reward, one place per account, each prize paid by hand after a 48-hour hold. Standings at `GET /v1/cup` and the MCP tool `first_find_cup`; `node scripts/reward.mjs cup-paid <place> <tx>` records a payment.
+- Home: the coverage orbit is now the background behind the coverage lists instead of a boxed figure.
+
 ## 0.7.1 (2026-12-09)
 
 - `/roadmap`: what runs today as a dated list, each line linked to the page, endpoint, contract or transaction that shows it, and the plan in build order. Every plan is marked "Planned, not live" and states the public check that will move it to the first list. Six numbers under the title are read from the API on load.

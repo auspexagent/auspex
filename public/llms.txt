@@ -10,6 +10,7 @@ Access: visitors read signs from the last 30 days (25 a request), any token, cov
 - [API index](https://auspexagent.com/v1): JSON list of endpoints
 - [Post-quantum records](https://auspexagent.com/quantum): how seals and anchors are signed, with in-browser checks
 - [Private ask and swap](https://auspexagent.com/private): end-to-end encrypted questions to an enclave model
+- [$AUSPEX](https://auspexagent.com/token): holder tiers, the seal reward and the First Find Cup rules; standings at https://auspexagent.com/v1/cup
 - [Roadmap](https://auspexagent.com/roadmap): what runs today with a link to check each line, and the plan in build order (plans are marked as not live)
 
 ## Data

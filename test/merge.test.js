@@ -58,3 +58,28 @@ test('reward needs pool, an hour of lead for merge calls, and a new find for reg
   assert.equal(qualifies(r, { ...base, kind: 'merge', lead_s: 9999, account_id: null }), false);
   assert.equal(qualifies(r, { ...base, kind: 'merge', lead_s: 9999, first: 0 }), false);
 });
+
+import { CUP, cupState, cupPlaces } from '../worker/seals.js';
+
+test('First Find Cup: window, one place per account, judged order, hold and payment', () => {
+  assert.equal(cupState(CUP, '2026-12-09T23:59:59.000Z'), 'upcoming');
+  assert.equal(cupState(CUP, CUP.opens), 'open');
+  assert.equal(cupState(CUP, CUP.closes), 'closed');
+  const row = (o) => ({ status: 'true', first: 1, new_to_auspex: 1, kind: 'registry', lead_s: null, address: '0x' + 'ab'.repeat(20), ref: 'r', commit_hash: 'c', ...o });
+  const rows = [
+    row({ account_id: 1, sealed_at: '2026-12-11T00:00:00.000Z', judged_at: '2026-12-11T00:00:01.000Z' }),
+    row({ account_id: 1, sealed_at: '2026-12-11T01:00:00.000Z', judged_at: '2026-12-11T01:00:01.000Z' }), // same account: no second place
+    row({ account_id: 2, kind: 'merge', lead_s: 600, sealed_at: '2026-12-12T00:00:00.000Z', judged_at: '2026-12-12T02:00:00.000Z' }), // under an hour
+    row({ account_id: 3, new_to_auspex: 0, sealed_at: '2026-12-12T00:00:00.000Z', judged_at: '2026-12-12T00:00:01.000Z' }), // Auspex had it
+    row({ account_id: 4, sealed_at: '2026-12-09T00:00:00.000Z', judged_at: '2026-12-10T01:00:00.000Z' }), // sealed before the cup
+    row({ account_id: 5, kind: 'merge', lead_s: 7200, sealed_at: '2026-12-10T00:00:00.000Z', judged_at: '2026-12-13T00:00:00.000Z' }),
+    row({ account_id: 6, kind: 'wallet', sealed_at: '2026-12-10T00:00:00.000Z', judged_at: '2026-12-10T00:00:01.000Z' }), // kind not in the cup
+    row({ account_id: 7, sealed_at: '2026-12-14T00:00:00.000Z', judged_at: '2026-12-14T00:00:01.000Z' }),
+    row({ account_id: 8, sealed_at: '2026-12-15T00:00:00.000Z', judged_at: '2026-12-15T00:00:01.000Z' }), // fourth: no place left
+  ];
+  const p = cupPlaces(CUP, rows, { 1: '0x' + '1'.repeat(64) }, '2026-12-15T12:00:00.000Z');
+  assert.deepEqual(p.map((x) => x.prize), [500000, 300000, 200000]);
+  assert.deepEqual(p.map((x) => x.judged_at), ['2026-12-11T00:00:01.000Z', '2026-12-13T00:00:00.000Z', '2026-12-14T00:00:01.000Z']);
+  assert.deepEqual(p.map((x) => x.status), ['paid', 'owed', 'holding']);
+  assert.equal(CUP.prizes.reduce((a, b) => a + b, 0), 1000000);
+});

@@ -24,8 +24,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=65">
-<script src="/app.js?v=55" defer></script>
+<link rel="stylesheet" href="/styles.css?v=67">
+<script src="/app.js?v=56" defer></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=6"></script>
 </head>
@@ -44,6 +44,7 @@
     <a href="/quantum">Quantum</a>
     <a href="/private">Private</a>
     <a href="/roadmap">Roadmap</a>
+    <a href="/token">$AUSPEX</a>
     <a class="nav-m" href="/seal">Seal a sign</a>
     <a class="nav-m" href="/alerts">Alerts and API</a>
     <a class="nav-m" href="/docs">Docs</a>
@@ -162,29 +163,21 @@
     <div>
       <p class="label">Coverage</p>
       <h2 id="cov-title">Registry against oracle feeds</h2>
-      <p class="sub">Stock tokens BitGo can hold, set against the Chainlink feeds live on Robinhood Chain. A token on one list and not the other is a gap worth watching.</p>
+      <p class="sub">Stock tokens BitGo can hold, set against the Chainlink feeds live on Robinhood Chain. A token on one list and not the other is a gap worth watching. Behind the lists, the newest tokens circle: listed tokens inside, stock tokens with a feed in the middle, stock tokens waiting for one outside.</p>
     </div>
   </div>
-  <div class="cov-grid">
-    <div class="panel orbit-panel">
-      <div class="orbit" id="orbit-stage" aria-label="Newest tokens by how far their signs have gone">
-        <div class="ring r-in"></div><div class="ring r-mid"></div><div class="ring r-out"></div>
-      </div>
-      <ul class="legend">
-        <li><span class="lg lg-in" aria-hidden="true"></span>Inner: newest tokens, listed ones first</li>
-        <li><span class="lg lg-mid" aria-hidden="true"></span>Middle: newest stock tokens with a feed</li>
-        <li><span class="lg lg-out" aria-hidden="true"></span>Outer: newest stock tokens waiting for a feed</li>
-      </ul>
+  <div class="cov-body">
+  <div class="cov-bg" aria-hidden="true">
+    <div class="orbit" id="orbit-stage"><div class="ring r-in"></div><div class="ring r-mid"></div><div class="ring r-out"></div></div>
+  </div>
+  <div class="cov-grid" id="gaps">
+    <div class="panel">
+      <h3><span class="n" id="gap-a-n">…</span> in the registry, no Chainlink feed yet</h3>
+      <ul class="chips" id="gap-a"></ul>
     </div>
-    <div class="side" id="gaps">
-      <div class="panel">
-        <h3><span class="n" id="gap-a-n">…</span> in the registry, no Chainlink feed yet</h3>
-        <ul class="chips" id="gap-a"></ul>
-      </div>
-      <div class="panel">
-        <h3><span class="n" id="gap-b-n">…</span> with a feed, not in the registry</h3>
-        <ul class="chips" id="gap-b"></ul>
-      </div>
+    <div class="panel">
+      <h3><span class="n" id="gap-b-n">…</span> with a feed, not in the registry</h3>
+      <ul class="chips" id="gap-b"></ul>
     </div>
   </div>
   <div class="panel sources">
@@ -201,6 +194,7 @@
         <tr><td>Trading contract</td><td>The first time contract <code>0x51C7…2a7F</code>, which held CASHCAT before its listing, holds a registry token</td><td data-src="trading_contract">reading</td></tr>
       </tbody>
     </table>
+  </div>
   </div>
 </section>
 
@@ -248,7 +242,7 @@
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>
-      <a href="/quantum">Quantum-sealed</a><a href="/private">Private ask and swap</a><a href="/docs">Docs</a><a href="/roadmap">Roadmap</a><a href="/v1/pq">Post-quantum keys</a>
+      <a href="/quantum">Quantum-sealed</a><a href="/private">Private ask and swap</a><a href="/docs">Docs</a><a href="/roadmap">Roadmap</a><a href="/token">$AUSPEX</a><a href="/v1/pq">Post-quantum keys</a>
     </nav>
     <nav class="foot-col" aria-label="Elsewhere">
       <p>Elsewhere</p>
