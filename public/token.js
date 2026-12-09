@@ -68,7 +68,7 @@ get('/v1/cup').then((c) => {
   const list = $('#t-cup');
   list.textContent = '';
   if (!c.places.length) {
-    list.append(el('li', 'state', c.state === 'closed' ? 'The cup closed with no place won.' : 'No place won yet. The first true first find takes 500,000 AUSPEX.'));
+    list.append(el('li', 'state', c.state === 'closed' ? 'The cup closed with no place won.' : 'No place won yet. The first true first find takes 2,000,000 AUSPEX.'));
     return;
   }
   for (const p of c.places) {

@@ -2,10 +2,14 @@
 
 Dates are UTC.
 
+## 0.7.3 (2026-12-09)
+
+- First Find Cup, round 1: prizes raised to 2,000,000, 1,000,000 and 500,000 AUSPEX (3,500,000 in all); the cup now closes 31 Dec 2026, 23:59 UTC.
+
 ## 0.7.2 (2026-12-09)
 
 - `/token`: what $AUSPEX does on Auspex. Holder tiers with their daily limits, the seal reward, planned holder features and on-chain facts, with the signed-in wallet's tier.
-- First Find Cup, round 1: 1,000,000 AUSPEX for the first three accounts whose first find is judged true (500,000, 300,000, 200,000), from 10 Dec 2026 00:00 UTC to 31 Jan 2027 00:00 UTC. Same test as the seal reward, one place per account, each prize paid by hand after a 48-hour hold. Standings at `GET /v1/cup` and the MCP tool `first_find_cup`; `node scripts/reward.mjs cup-paid <place> <tx>` records a payment.
+- First Find Cup, round 1: AUSPEX prizes for the first three accounts whose first find is judged true, opening 10 Dec 2026 00:00 UTC (amounts and close as changed in 0.7.3). Same test as the seal reward, one place per account, each prize paid by hand after a 48-hour hold. Standings at `GET /v1/cup` and the MCP tool `first_find_cup`; `node scripts/reward.mjs cup-paid <place> <tx>` records a payment.
 - Home: the coverage orbit keeps its place beside the lists, without the box around it.
 
 ## 0.7.1 (2026-12-09)

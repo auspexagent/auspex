@@ -25,7 +25,7 @@ export const TOOLS = [
   { ...tool('call_merge', 'Seal a call that an open BitGo/BitGoJS pull request will merge into the Robinhood Chain token list. Needs an API key (free at https://auspexagent.com/account). Sealed and revealed at once; the verdict is true only if the pull request merges after the seal, false if it closes or merged before, and stays "review" while open. Returns the seal and its receipt. One call per account per pull request.',
     { url: str('https://github.com/BitGo/BitGoJS/pull/<number>'), note: str('Optional, up to 280 characters, sealed with the call') }, ['url'],
     (a) => ({ post: '/v1/calls', body: { url: a.url, note: a.note ?? '' } })), annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } },
-  tool('first_find_cup', 'First Find Cup standings: 1,000,000 AUSPEX for the first three accounts whose first find (merge call or new registry commit) is judged true inside the window, with the rule, places and payment transactions.', {}, [], () => '/v1/cup'),
+  tool('first_find_cup', 'First Find Cup standings: 3,500,000 AUSPEX (2,000,000 / 1,000,000 / 500,000) for the first three accounts whose first find (merge call or new registry commit) is judged true inside the window, with the rule, places and payment transactions.', {}, [], () => '/v1/cup'),
   tool('anchors', 'Post-quantum anchors: new seals and verdicts go into a Merkle root within the hour, signed with ML-DSA-65 and SLH-DSA and written to Robinhood Chain. An hour with nothing new adds no anchor.', {}, [], () => '/v1/anchors'),
 ];
 

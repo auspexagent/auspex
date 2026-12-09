@@ -78,8 +78,8 @@ test('First Find Cup: window, one place per account, judged order, hold and paym
     row({ account_id: 8, sealed_at: '2026-12-15T00:00:00.000Z', judged_at: '2026-12-15T00:00:01.000Z' }), // fourth: no place left
   ];
   const p = cupPlaces(CUP, rows, { 1: '0x' + '1'.repeat(64) }, '2026-12-15T12:00:00.000Z');
-  assert.deepEqual(p.map((x) => x.prize), [500000, 300000, 200000]);
+  assert.deepEqual(p.map((x) => x.prize), [2000000, 1000000, 500000]);
   assert.deepEqual(p.map((x) => x.judged_at), ['2026-12-11T00:00:01.000Z', '2026-12-13T00:00:00.000Z', '2026-12-14T00:00:01.000Z']);
   assert.deepEqual(p.map((x) => x.status), ['paid', 'owed', 'holding']);
-  assert.equal(CUP.prizes.reduce((a, b) => a + b, 0), 1000000);
+  assert.equal(CUP.prizes.reduce((a, b) => a + b, 0), 3500000);
 });
