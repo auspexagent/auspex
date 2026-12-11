@@ -168,7 +168,8 @@ main { position: relative; }
 .tk-hey dt { font-size: .78rem; color: var(--dim); }
 .tk-hey dd { margin: .2rem 0 0; font-size: .92rem; color: var(--bone); overflow-wrap: anywhere; }
 .tk-hey dd span { display: block; font-size: .8rem; color: var(--dim); margin-top: .15rem; }
-.tk-hey-f { margin-top: .8rem; font-size: .8rem; color: var(--dim); }
+.tk-hey-src { margin-top: .9rem; font-size: .88rem; color: var(--bone); }
+.tk-hey-f { margin-top: .35rem; font-size: .8rem; color: var(--dim); }
 .path { list-style: none; margin: 1.6rem 0 0; padding: 0; }
 .path li { position: relative; padding: 0 0 1.3rem 1.6rem; }
 .path li::before { content: ""; position: absolute; left: 0; top: .45rem; width: 9px; height: 9px; border: 1px solid var(--bone); transform: rotate(45deg); }

@@ -4,7 +4,7 @@ Dates are UTC.
 
 ## Unreleased
 
-- Token lookup: project tokens (not stock tokens) now show builder context read from HEY Research Lab's public API: HEY's status, latest ship with its evidence link, ships in 30 days, and a link to the project on HEY. Credited to HEY, shown as HEY wrote it, cached 6 hours; `builder` in `/v1/tokens/{symbol}` is null when HEY has no project for the contract or does not answer within 3.5 s.
+- Token lookup: project tokens (not stock tokens) now show builder context read from HEY Research Lab's public API: HEY's status, latest ship with its evidence link, ships in 30 days, credited as "Source: HEY Research Lab" with a link to the project on HEY, shown as HEY wrote it, cached 6 hours; `builder` in `/v1/tokens/{symbol}` is null when HEY has no project for the contract or does not answer within 3.5 s.
 - `examples/sign-watcher`: an example agent on the MCP server. It reads new signs with `latest_signs`, recomputes each leaf from the sign text, folds the Merkle proof to the anchor root and reads the anchor transaction from a Robinhood Chain RPC before it reports anything. Signs not anchored yet are held for a later pass; a sign that fails a check is logged and not reported. Optional ticker and kind filters, Discord or Slack webhook. One file, no dependencies.
 
 ## 0.7.3 (2026-12-09)

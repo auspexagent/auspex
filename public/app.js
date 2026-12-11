@@ -609,8 +609,8 @@ function heyBlock(b) {
   if (b.latest_ship) rows.push(`<div><dt>Latest ship</dt><dd>${b.latest_ship.url ? `<a href="${esc(b.latest_ship.url)}" rel="noopener" target="_blank">${esc(b.latest_ship.title)}</a>` : esc(b.latest_ship.title)}${b.latest_ship.at ? `<span>${esc(day(b.latest_ship.at))}</span>` : ''}</dd></div>`);
   if (b.ships_30d != null) rows.push(`<div><dt>Ships in 30 days</dt><dd>${b.ships_30d}</dd></div>`);
   if (b.verified_builder) rows.push('<div><dt>Builder</dt><dd>Verified on HEY</dd></div>');
-  return `<section class="tk-hey" aria-label="Builder context from HEY Research Lab"><p class="tk-hey-h">Builder context <span>from HEY Research Lab</span></p>` +
-    `<dl>${rows.join('')}</dl><p class="tk-hey-f">${esc(b.note)}${b.as_of ? ` Read ${esc(day(b.as_of))}.` : ''} ${b.url ? `<a href="${esc(b.url)}" rel="noopener" target="_blank">${esc(b.project)} on HEY</a>` : ''}</p></section>`;
+  return `<section class="tk-hey" aria-label="Builder context from HEY Research Lab"><p class="tk-hey-h">Builder context</p>` +
+    `<dl>${rows.join('')}</dl><p class="tk-hey-src">Source: ${b.url ? `<a href="${esc(b.url)}" rel="noopener" target="_blank">HEY Research Lab</a>` : 'HEY Research Lab'}${b.as_of ? `, read ${esc(day(b.as_of))}` : ''}</p><p class="tk-hey-f">${esc(b.note)}</p></section>`;
 }
 
 async function lookup(sym, scroll) {
