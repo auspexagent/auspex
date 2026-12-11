@@ -11,7 +11,7 @@ export const TOOLS = [
   tool('latest_signs', 'Newest public signs on Robinhood Chain, newest first, each with its UTC time and source link. A sign is a public record, not a prediction.',
     { kind: { type: 'string', enum: ['registry', 'ofc', 'proposed', 'oracle', 'listing', 'contract', 'trading_contract'], description: 'Only this kind' }, limit: { type: 'integer', minimum: 1, maximum: 50, description: 'How many (default 20)' } }, [],
     (a) => `/v1/signs?limit=${Math.min(Math.max(Number(a.limit) || 20, 1), 50)}${a.kind ? `&kind=${encodeURIComponent(a.kind)}` : ''}`),
-  tool('token', 'One token: its BitGo registry entry, its Chainlink feed if any, and every sign in order.',
+  tool('token', 'One token: its BitGo registry entry, its Chainlink feed if any, every sign in order, and for project tokens the builder context read from HEY Research Lab (credited, null when HEY has none).',
     { symbol: str('Ticker, e.g. CASHCAT or AAPL') }, ['symbol'], (a) => `/v1/tokens/${encodeURIComponent(String(a.symbol).toUpperCase())}`),
   tool('lead_times', 'Measured time between signs (pull request opened, merged, Chainlink feed, app listing) for one token or as medians over all tokens.',
     { symbol: str('Optional ticker; without it only the summary per pair is returned') }, [],

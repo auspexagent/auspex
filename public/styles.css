@@ -160,6 +160,15 @@ main { position: relative; }
 .tk-name { font: 600 clamp(2rem, 4vw, 3rem)/1 var(--f-display); letter-spacing: -0.03em; }
 .tk-sub { margin-top: .4rem; font-size: .9rem; color: var(--dim); overflow-wrap: anywhere; }
 .tk-sub code { color: var(--bone); }
+/* Builder context from HEY, under a token's signs: a quiet credited block, not part of Auspex's own record. */
+.tk-hey { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.tk-hey-h { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--bone); }
+.tk-hey-h span { color: var(--dim); text-transform: none; letter-spacing: 0; font-size: .85rem; margin-left: .4rem; }
+.tk-hey dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .8rem 1.4rem; margin: .8rem 0 0; }
+.tk-hey dt { font-size: .78rem; color: var(--dim); }
+.tk-hey dd { margin: .2rem 0 0; font-size: .92rem; color: var(--bone); overflow-wrap: anywhere; }
+.tk-hey dd span { display: block; font-size: .8rem; color: var(--dim); margin-top: .15rem; }
+.tk-hey-f { margin-top: .8rem; font-size: .8rem; color: var(--dim); }
 .path { list-style: none; margin: 1.6rem 0 0; padding: 0; }
 .path li { position: relative; padding: 0 0 1.3rem 1.6rem; }
 .path li::before { content: ""; position: absolute; left: 0; top: .45rem; width: 9px; height: 9px; border: 1px solid var(--bone); transform: rotate(45deg); }

@@ -601,6 +601,18 @@ const span = (a, b) => {
   return `${Math.round(h / 24)} days`;
 };
 
+// Builder context read from HEY Research Lab, credited to HEY. Auspex shows it as HEY wrote it and adds no judgement.
+function heyBlock(b) {
+  if (!b) return '';
+  const rows = [];
+  if (b.status_label) rows.push(`<div><dt>Status</dt><dd>${esc(b.status_label)}${b.status_help ? `<span>${esc(b.status_help)}</span>` : ''}</dd></div>`);
+  if (b.latest_ship) rows.push(`<div><dt>Latest ship</dt><dd>${b.latest_ship.url ? `<a href="${esc(b.latest_ship.url)}" rel="noopener" target="_blank">${esc(b.latest_ship.title)}</a>` : esc(b.latest_ship.title)}${b.latest_ship.at ? `<span>${esc(day(b.latest_ship.at))}</span>` : ''}</dd></div>`);
+  if (b.ships_30d != null) rows.push(`<div><dt>Ships in 30 days</dt><dd>${b.ships_30d}</dd></div>`);
+  if (b.verified_builder) rows.push('<div><dt>Builder</dt><dd>Verified on HEY</dd></div>');
+  return `<section class="tk-hey" aria-label="Builder context from HEY Research Lab"><p class="tk-hey-h">Builder context <span>from HEY Research Lab</span></p>` +
+    `<dl>${rows.join('')}</dl><p class="tk-hey-f">${esc(b.note)}${b.as_of ? ` Read ${esc(day(b.as_of))}.` : ''} ${b.url ? `<a href="${esc(b.url)}" rel="noopener" target="_blank">${esc(b.project)} on HEY</a>` : ''}</p></section>`;
+}
+
 async function lookup(sym, scroll) {
   const out = $('#lookup-out');
   const input = $('#lookup-in');
@@ -610,7 +622,7 @@ async function lookup(sym, scroll) {
   if (scroll) $('#lookup').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   out.innerHTML = `<p class="state">Reading ${esc(sym)}…</p>`;
   try {
-    const { token, feed, signs, lead } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
+    const { token, feed, signs, lead, builder } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
     const steps = signs.map((s) => ({ k: KIND[s.kind] || s.kind, at: s.at, note: s.kind === 'registry' || s.kind === 'ofc' ? `Commit ${s.ref}: ${s.note}` : s.kind === 'proposed' ? `Pull request ${s.ref} opened: ${s.note}` : s.note, url: s.source_url }));
     const merged = lead?.milestones?.merged;
     if (merged) steps.push({ k: 'Merged', at: merged, note: 'The pull request was merged into BitGo\'s master branch.', url: signs.find((s) => s.kind === 'proposed')?.source_url ?? '#' });
@@ -630,7 +642,7 @@ async function lookup(sym, scroll) {
     const kindLabel = token ? { stock: 'Stock token', token: 'Token', stable: 'Stablecoin' }[token.kind] : 'Chainlink feed only';
     out.innerHTML = `<p class="tk-name">${esc(sym)}</p>` +
       `<p class="tk-sub">${esc(token?.name || feed?.name || '')} · ${esc(kindLabel)}${token ? ` · <code>${esc(token.address)}</code>` : ''}</p>` +
-      `<ol class="path">${items}</ol>`;
+      `<ol class="path">${items}</ol>` + heyBlock(builder);
   } catch (e) {
     out.innerHTML = needs(e) ? `<p class="tk-name">${esc(sym)}</p>${locked('Every token\'s history')}<p class="state">Without an account, try the <button type="button" class="link-btn" data-try="CASHCAT">CASHCAT</button> example.</p>`
       : e.status === 404

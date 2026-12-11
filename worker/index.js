@@ -9,6 +9,7 @@ import * as pq from './pq.js';
 import * as askAi from './ask.js';
 import * as account from './account.js';
 import { fetchRetry } from './net.js';
+import * as hey from './hey.js';
 
 const RPC = src.RPC;
 const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract'];
@@ -209,8 +210,12 @@ async function api(url, env, w = null) {
     const key = token?.key ?? `hoodeth:${sym.toLowerCase()}`;
     const signs = await db.prepare(`${SIGN_SELECT} WHERE (s.token_key = ? OR s.ticker = ?) ORDER BY s.at ASC`).bind(key, sym).all();
     if (!token && !feed && !signs.results.length) return json({ error: 'not_found', symbol: sym }, 404);
-    const lead = token ? leads.compute(await leads.load(db, sym)).tokens[0] ?? null : null;
-    return json({ token, feed, signs: signs.results, lead });
+    // Builder context from HEY for project tokens (not stock tokens, which HEY does not cover), read in parallel.
+    const [lead, builder] = await Promise.all([
+      token ? leads.load(db, sym).then((l) => leads.compute(l).tokens[0] ?? null) : null,
+      token && token.kind !== 'stock' ? hey.builder(token.address) : null,
+    ]);
+    return json({ token, feed, signs: signs.results, lead, builder });
   }
 
   if (p === '/v1/gaps') {
