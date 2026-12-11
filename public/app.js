@@ -794,7 +794,12 @@ if (has('#hero-find')) heroFind();
 if (has('#orbit-stage')) orbit();
 if (has('#feed')) feed();
 if (has('#calls')) calls();
-if (has('#lookup-form')) { lookupUI(); lookup('CASHCAT', false); }
+// /?t=SYMBOL opens that token's lookup (links from posts); otherwise the CASHCAT example, which needs no account.
+if (has('#lookup-form')) {
+  lookupUI();
+  const t = new URLSearchParams(location.search).get('t');
+  if (t && /^\$?[A-Za-z0-9.]{1,24}$/.test(t)) lookup(t, true); else lookup('CASHCAT', false);
+}
 if (has('#lead-pairs')) leadUI();
 if (has('#gap-a')) gaps();
 if (has('#foot-status')) sourceStatus();
