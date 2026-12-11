@@ -32,7 +32,7 @@ export async function builder(address, { fetcher = fetch, cache = globalThis.cac
   try {
     const hit = cache && await cache.match(key);
     if (hit) return shape(await hit.json());
-    const r = await fetchRetry(url, { headers: { accept: 'application/json', 'x-hey-integration': 'auspex' } }, { tries: 1, timeout: 3500, fetcher });
+    const r = await fetchRetry(url, { headers: { accept: 'application/json', 'x-hey-integration': 'auspex/0.7.4' } }, { tries: 1, timeout: 3500, fetcher });
     if (!r.ok) return null;
     const d = await r.json();
     if (cache) await cache.put(key, new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json', 'cache-control': `max-age=${TTL}` } }));
