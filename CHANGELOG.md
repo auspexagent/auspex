@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## Unreleased
+
+- `examples/sign-watcher`: an example agent on the MCP server. It reads new signs with `latest_signs`, recomputes each leaf from the sign text, folds the Merkle proof to the anchor root and reads the anchor transaction from a Robinhood Chain RPC before it reports anything. Signs not anchored yet are held for a later pass; a sign that fails a check is logged and not reported. Optional ticker and kind filters, Discord or Slack webhook. One file, no dependencies.
+
 ## 0.7.3 (2026-12-09)
 
 - First Find Cup, round 1: prizes raised to 2,000,000, 1,000,000 and 500,000 AUSPEX (3,500,000 in all); the cup now closes 31 Dec 2026, 23:59 UTC.

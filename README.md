@@ -95,7 +95,7 @@ An account is a wallet address. Sign in at [auspexagent.com/account](https://aus
 | `GET /v1/gaps` | Registry stock tokens without a Chainlink feed, and the reverse |
 | `GET /v1/status` | When each source was last read, and the last error |
 | `POST /v1/watch` · `/feed.xml` | Webhook alerts (HMAC-signed, or Discord/Slack) and an Atom feed |
-| `POST /mcp` | MCP server over Streamable HTTP: `claude mcp add --transport http auspex https://auspexagent.com/mcp` |
+| `POST /mcp` | MCP server over Streamable HTTP: `claude mcp add --transport http auspex https://auspexagent.com/mcp`. Example agent: [`examples/sign-watcher`](examples/sign-watcher) |
 | `GET /v1/stats` · `/v1/sky` · `/v1/head` | Counts, one point per token, the latest block |
 | `POST /v1/seal` · `POST /v1/reveal` | Seal a find, then open it |
 | `GET /v1/seals` · `/v1/seals/{commit}` · `/v1/finders/{fp}` | Seals with their signed verdicts and Merkle proofs |
@@ -147,6 +147,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `contracts/` | `AuspexAnchors.sol`, its standard JSON input and ABI for explorer verification |
 | `migrations/` | D1 schema and the seed built from public history |
 | `scripts/` | `verify-pq.mjs`, `verify-brief.mjs`, `x402-pay.mjs`, the two seed builders, and the two key scripts |
+| `examples/sign-watcher/` | A small agent on the MCP server: reports each new sign only after checking its leaf, Merkle proof and anchor transaction itself. One file, no dependencies |
 | `test/` | `node --test` suites (see [Tests](#tests)): the Merkle tree, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP, x402 payments with real EIP-3009 signatures |
 
 ## Tests
