@@ -196,7 +196,7 @@ async function api(url, env, w = null) {
     if (kinds.length) { where.push(`s.kind IN (${kinds.map(() => '?').join(', ')})`); args.push(...kinds); }
     if (before) { where.push('s.at < ?'); args.push(before); }
     if (sinceId) { where.push('s.id > ?'); args.push(sinceId); }
-    if (sym) { where.push("(t.symbol = ? OR s.ticker = ? OR s.token_key = ?)"); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
+    if (sym) { where.push("(t.symbol = ? OR (s.ticker = ? AND s.kind = 'oracle') OR s.token_key = ?)"); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
     const rows = await db.prepare(`${SIGN_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.at DESC, s.id DESC LIMIT ?`)
       .bind(...args, member ? limit : Math.min(limit, account.LIMITS.anon.signs_max)).all();
     if (!member) return json({ signs: rows.results, limited: true, window_days: account.LIMITS.anon.history_days, max_per_request: account.LIMITS.anon.signs_max, hint: SIGN_IN }, 200, 60);
@@ -209,7 +209,7 @@ async function api(url, env, w = null) {
     const token = await db.prepare('SELECT * FROM tokens WHERE symbol = ?').bind(sym).first();
     const feed = await db.prepare('SELECT * FROM feeds WHERE ticker = ?').bind(sym).first();
     const key = token?.key ?? `hoodeth:${sym.toLowerCase()}`;
-    const signs = await db.prepare(`${SIGN_SELECT} WHERE (s.token_key = ? OR s.ticker = ?) ORDER BY s.at ASC`).bind(key, sym).all();
+    const signs = await db.prepare(`${SIGN_SELECT} WHERE (s.token_key = ? OR (s.ticker = ? AND s.kind = 'oracle')) ORDER BY s.at ASC`).bind(key, sym).all();
     if (!token && !feed && !signs.results.length) return json({ error: 'not_found', symbol: sym }, 404);
     // Builder context from HEY for project tokens (not stock tokens, which HEY does not cover), read in parallel.
     const [lead, builder] = await Promise.all([
@@ -299,7 +299,7 @@ async function exportSigns(url, env) {
   const kinds = (url.searchParams.get('kind') ?? '').split(',').map((k) => k.trim()).filter((k) => /^[a-z_]{2,20}$/.test(k)).slice(0, 10);
   if (kinds.length) { where.push(`s.kind IN (${kinds.map(() => '?').join(', ')})`); args.push(...kinds); }
   const sym = url.searchParams.get('symbol')?.toUpperCase();
-  if (sym) { if (!/^[A-Z0-9.]{1,24}$/.test(sym)) return { status: 400, body: { error: 'bad_symbol' } }; where.push('(t.symbol = ? OR s.ticker = ? OR s.token_key = ?)'); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
+  if (sym) { if (!/^[A-Z0-9.]{1,24}$/.test(sym)) return { status: 400, body: { error: 'bad_symbol' } }; where.push("(t.symbol = ? OR (s.ticker = ? AND s.kind = 'oracle') OR s.token_key = ?)"); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
   const rows = (await env.DB.prepare(`${SIGN_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.id ASC LIMIT 1000`).bind(...args).all()).results;
   return { status: 200, body: { since_id: sinceId, count: rows.length, next_since_id: rows.length === 1000 ? rows.at(-1).id : null, signs: rows } };
 }

@@ -29,7 +29,7 @@ Auspex reads public signs on Robinhood Chain and keeps each one with the link th
 - **Listing:** a token Robinhood made tradable in the app, added from a public report.
 - **Contract change:** a registry token's proxy implementation or beacon changes, or the token is paused or unpaused.
 - **Trading contract:** contract `0x51C7…2a7F`, which held CASHCAT before its listing, holds a registry token for the first time.
-- **HoodLock:** a lock, burn or vesting schedule made on [HoodLock](https://hoodlock.tech) for a registry token, read from HoodLock's contracts on Robinhood Chain, dated by the block it was created in and linked to HoodLock's proof page.
+- **HoodLock:** every lock, burn and vesting schedule made on [HoodLock](https://hoodlock.tech), read from HoodLock's contracts on Robinhood Chain, dated by the block it was created in and linked to HoodLock's proof page. Tokens outside the registry are named by contract address.
 
 Every source except listings is read every 15 minutes. `/v1/leads` measures the time between signs from the stored records. A sign is a public record, not a prediction.
 
@@ -134,7 +134,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | --- | --- |
 | `worker/index.js` | The Cloudflare Worker: API, the 15-minute poll, Atom feed, redirects |
 | `worker/sources.js` | Each source read: registry, OFC list, pull requests, Chainlink feeds, contract state, trading contract; health per source |
-| `worker/hoodlock.js` | HoodLock locks, burns and vesting schedules for registry tokens, read from HoodLock's contracts |
+| `worker/hoodlock.js` | HoodLock locks, burns and vesting schedules, read from HoodLock's contracts |
 | `worker/parse.js` | Reads `hoodethTokens.ts`, `ofcHoodethTokens.ts`, pull request diffs and the Chainlink feed list |
 | `worker/leads.js` | Time between signs from stored records |
 | `worker/watch.js` | Webhook watches: URL checks, filters, signed deliveries |

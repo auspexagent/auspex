@@ -939,3 +939,7 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
   .t-prizes li { display: grid; grid-template-columns: 3rem 1fr; align-items: baseline; gap: 0 .8rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
   .t-prizes .t-pw { grid-column: 2; margin-top: 0; }
 }
+
+/* HoodLock signs: their logo beside the kind, and a plain symbol for tokens outside the registry */
+.f-logo { width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+.f-sym-plain { color: var(--dim); }

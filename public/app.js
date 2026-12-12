@@ -1,9 +1,9 @@
 const $ = (s, el = document) => el.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock record' };
+const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock' };
 // "All" leaves out the OFC list: BitGo adds an OFC entry in the same commit as the registry entry, so it would
 // repeat every registry sign. It stays in the API and in each token's history.
-const FEED_ALL = 'proposed,registry,oracle,listing,contract,trading_contract,lock';
+const FEED_ALL = 'proposed,registry,oracle,listing,contract,trading_contract';
 
 const dtf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 const df = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -541,8 +541,12 @@ async function loadFeed(reset) {
     for (const s of signs) {
       const li = document.createElement('li');
       const tok = s.token_kind === 'token' || s.kind === 'listing';
-      li.innerHTML = `<span class="f-at">${esc(when(s.at))}</span><span class="f-kind">${esc(KIND[s.kind] || s.kind)}</span>` +
-        `<button type="button" class="f-sym link-btn${tok ? ' tok' : ''}" data-sym="${esc(s.symbol)}">${esc(s.symbol)}</button>` +
+      // A HoodLock record for a token outside the registry: its symbol is the token's own claim, so it is shown
+      // plain (no lookup) and the note carries the contract address.
+      const loose = s.kind === 'lock' && !s.token_kind;
+      const kindLabel = s.kind === 'lock' ? `<img class="f-logo" src="/assets/hoodlock-64.png" alt="" width="14" height="14">${esc(KIND.lock)}` : esc(KIND[s.kind] || s.kind);
+      li.innerHTML = `<span class="f-at">${esc(when(s.at))}</span><span class="f-kind">${kindLabel}</span>` +
+        (loose ? `<span class="f-sym f-sym-plain">${esc(s.symbol || '?')}</span>` : `<button type="button" class="f-sym link-btn${tok ? ' tok' : ''}" data-sym="${esc(s.symbol)}">${esc(s.symbol)}</button>`) +
         `<span class="f-note">${signNote(s)}</span>${proof(s)}`;
       list.append(li);
     }
