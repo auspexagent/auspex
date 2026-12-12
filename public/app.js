@@ -1,9 +1,9 @@
 const $ = (s, el = document) => el.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract' };
+const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock record' };
 // "All" leaves out the OFC list: BitGo adds an OFC entry in the same commit as the registry entry, so it would
 // repeat every registry sign. It stays in the API and in each token's history.
-const FEED_ALL = 'proposed,registry,oracle,listing,contract,trading_contract';
+const FEED_ALL = 'proposed,registry,oracle,listing,contract,trading_contract,lock';
 
 const dtf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 const df = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });

@@ -145,6 +145,7 @@
     <div role="row"><span role="cell"><code>listing</code></span><span role="cell">Robinhood made the token tradable in the app</span><span role="cell">The announcement or report</span></div>
     <div role="row"><span role="cell"><code>contract</code></span><span role="cell">A registry token's proxy implementation or beacon changed, a beacon was upgraded, or the token was paused or unpaused. Read from chain state each poll, so <code>ref</code> is the block where the change was first seen</span><span role="cell">The contract on Blockscout</span></div>
     <div role="row"><span role="cell"><code>trading_contract</code></span><span role="cell">Contract <code>0x51C7…2a7F</code>, which held CASHCAT before its listing, holds a registry token for the first time. It has no public owner label</span><span role="cell">The token's holder page on Blockscout</span></div>
+    <div role="row"><span role="cell"><code>lock</code></span><span role="cell">A <a href="https://hoodlock.tech" rel="noopener" target="_blank">HoodLock</a> lock, burn or vesting schedule for a registry token, read from HoodLock's contract events. Dated by its block</span><span role="cell">HoodLock's proof page for that record</span></div>
   </div>
 
   <article class="d-end" id="get-signs">
@@ -194,7 +195,7 @@
 
   <article class="d-end" id="get-status">
     <h3><span class="d-m">GET</span> <code>/v1/status</code></h3>
-    <p>Each source (<code>registry</code>, <code>ofc</code>, <code>proposals</code>, <code>feeds</code>, <code>contracts</code>, <code>trading_contract</code>) with <code>ok_at</code>, the last good read, and <code>err</code>, the last error if it is newer. A source is <code>ok</code> when it was read in the last two polls.</p>
+    <p>Each source (<code>registry</code>, <code>ofc</code>, <code>proposals</code>, <code>feeds</code>, <code>contracts</code>, <code>trading_contract</code>, <code>hoodlock</code>) with <code>ok_at</code>, the last good read, and <code>err</code>, the last error if it is newer. A source is <code>ok</code> when it was read in the last two polls.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/status">Run <code>/v1/status</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 

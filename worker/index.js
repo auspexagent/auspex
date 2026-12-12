@@ -1,6 +1,7 @@
 import * as seals from './seals.js';
 import * as anchor from './anchor.js';
 import * as src from './sources.js';
+import * as hoodlock from './hoodlock.js';
 import * as leads from './leads.js';
 import * as watch from './watch.js';
 import * as mcp from './mcp.js';
@@ -12,7 +13,7 @@ import { fetchRetry } from './net.js';
 import * as hey from './hey.js';
 
 const RPC = src.RPC;
-const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract'];
+const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract', 'hoodlock'];
 const POLL_MINUTES = 15;
 
 const json = (data, status = 200, maxAge = 30) =>
@@ -313,6 +314,7 @@ async function poll(env) {
     feeds: await src.run(env, 'feeds', src.feeds),
     contracts: await src.run(env, 'contracts', src.contracts),
     trading_contract: await src.run(env, 'trading_contract', src.tradingContract),
+    hoodlock: await src.run(env, 'hoodlock', (e) => hoodlock.run(e)),
   };
   await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('last_poll', ?)").bind(new Date().toISOString()).run();
   report.watch = await watch.deliver(env, async (afterId, limit) =>
