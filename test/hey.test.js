@@ -30,3 +30,10 @@ test('builder never throws and skips bad addresses', async () => {
   const ok = async () => new Response(JSON.stringify(CARD), { status: 200 });
   assert.equal((await builder('0x' + 'a'.repeat(40), { cache: null, fetcher: ok })).project, 'Auspex Agent');
 });
+
+test('builder identifies itself to HEY with the agreed integration header', async () => {
+  let sent;
+  const spy = async (url, init) => { sent = new Headers(init?.headers); return new Response(JSON.stringify(CARD), { status: 200 }); };
+  await builder('0x' + 'a'.repeat(40), { cache: null, fetcher: spy });
+  assert.equal(sent.get('x-hey-integration'), 'auspex/1');
+});

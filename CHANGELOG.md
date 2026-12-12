@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## Unreleased
+
+- HEY Research Lab reads now send `x-hey-integration: auspex/1`, the integration header HEY asked for, so HEY can see and credit Auspex as a builder on its API.
+
 ## 0.7.4 (2026-12-11)
 
 - Token lookup: project tokens (not stock tokens) now show builder context read from HEY Research Lab's public API: HEY's status, latest ship with its evidence link, ships in 30 days, credited as "Source: HEY Research Lab" with a link to the project on HEY, shown as HEY wrote it, cached 6 hours; `builder` in `/v1/tokens/{symbol}` is null when HEY has no project for the contract or does not answer within 3.5 s.
