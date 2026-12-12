@@ -4,6 +4,8 @@ Dates are UTC.
 
 ## Unreleased
 
+- New sign kind `lock`: a HoodLock lock, burn or vesting schedule for a registry token. Read from HoodLock's three contracts on Robinhood Chain: new record ids from `totalLocks()`/`totalBurns()`/`totalSchedules()` and their getters (multicall), then for each record on a registry token the block it was created in (binary search on archive state) and that block's `Locked`/`Burned`/`VestingCreated` event for the transaction and amounts. Dated by the block, linked to `hoodlock.tech/proof/<type>/<id>`, at most 6 records dated a poll. Shown under the Locks filter, in alerts, in `latest_signs` and `/v1/signs?kind=lock`; source health as `hoodlock` in `/v1/status`.
+- Seals: the link on an `other` seal is opened only when it is a public https host (the webhook rule), never through a redirect, with a 5 s cap.
 - Partner tier: a signed-in wallet that holds a partner project's token, and no $AUSPEX tier, gets 10 private questions, 5,000 API requests and 5 webhook alerts a day. Partners come from `PARTNERS` in `wrangler.jsonc`; the first is Paparazzi (1,000,000 PAPA, 0.1% of supply). The balance is read from Robinhood Chain and kept for 10 minutes, like the $AUSPEX balance. Migration `0015_partner_tier.sql`.
 - HEY Research Lab reads now send `x-hey-integration: auspex/1`, the integration header HEY asked for, so HEY can see and credit Auspex as a builder on its API.
 
