@@ -43,7 +43,7 @@ export function info(env) {
     e2ee: { version: '2', model: E2EE_MODEL },
     max_tokens: MODELS[0].max_tokens,
     models: MODELS.map((m) => ({ id: m.id, e2ee: { version: m.version, model: m.e2ee }, max_tokens: m.max_tokens })),
-    limits: { per_ip_hour: PER_IP_HOUR, per_day: PER_DAY, visitor_per_day: VISITOR_PER_DAY, per_account_day: { free: 5, holder: 25, pro: 100 } },
+    limits: { per_ip_hour: PER_IP_HOUR, per_day: PER_DAY, visitor_per_day: VISITOR_PER_DAY, per_account_day: { free: 5, partner: 10, holder: 25, pro: 100 } },
     account_required: false,
     ready: Boolean(env.OFFROUTER_KEY),
     attestation: `${OFFROUTER}/v1/private/attestation?model=<model id>&nonce=<32 random bytes, hex>`,

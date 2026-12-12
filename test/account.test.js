@@ -77,3 +77,24 @@ test('an API key in ?key= works on GET only', async () => {
   assert.equal(await who(post, env, new URL(post.url)), null);
   assert.equal(seen.length, 1);
 });
+
+test('partner tier: a wallet with enough of a partner token and no AUSPEX tier gets the partner limits', async () => {
+  const { partnerOf, partners } = await import('../worker/account.js');
+  const PAPA = '0x8adB88F79c991d572D82144aE6CA8516df2420FC';
+  const env = { PARTNERS: JSON.stringify([{ id: 'papa', name: 'Paparazzi', symbol: 'PAPA', token: PAPA, decimals: 18, min: '1000000' }, { id: 'BAD', token: 'x', min: '1' }]) };
+  assert.deepEqual(partners(env).map((p) => p.id), ['papa']);
+  assert.deepEqual(partners({ PARTNERS: 'not json' }), []);
+  const wei = (n) => (BigInt(n) * 10n ** 18n).toString();
+  const acct = () => ({ id: 1, address: '0x' + '1'.repeat(40) });
+  let asked;
+  const enough = async (_e, _a, token) => { asked = token; return wei(1_000_000); };
+  assert.equal((await partnerOf(env, acct(), enough))?.symbol, 'PAPA');
+  assert.equal(asked, PAPA);
+  assert.equal(await partnerOf(env, acct(), async () => wei(999_999)), null);
+  // A fresh cached answer is used without reading the chain again.
+  const cached = { ...acct(), partner: 'papa', partner_at: new Date().toISOString() };
+  assert.equal((await partnerOf(env, cached, async () => { throw new Error('should not read'); }))?.id, 'papa');
+  assert.equal(await partnerOf({}, acct(), enough), null);
+  assert.ok(LIMITS.partner.ask_per_day > LIMITS.free.ask_per_day && LIMITS.partner.ask_per_day < LIMITS.holder.ask_per_day);
+  assert.ok(LIMITS.partner.watches > LIMITS.free.watches && LIMITS.partner.watches < LIMITS.holder.watches);
+});

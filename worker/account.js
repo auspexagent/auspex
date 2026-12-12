@@ -6,7 +6,9 @@
 // Tiers: visitors read summaries and the last 30 days without a key; a free account gets full history, a watchlist,
 // API keys and a small private-ask quota. Holder tiers read the $AUSPEX balance of the signed-in wallet. They stay
 // off until AUSPEX_TOKEN (the token contract) is set; the thresholds come from TIER_HOLDER_MIN and TIER_PRO_MIN
-// (whole tokens).
+// (whole tokens). Partner tiers work the same way for a partner project's token: PARTNERS in the environment
+// lists each one ({ id, name, symbol, token, decimals, min }), and a wallet that holds at least `min` whole tokens
+// of one of them, and no AUSPEX tier, gets the partner limits.
 import { createPublicClient, defineChain, getAddress, http, recoverMessageAddress } from 'viem';
 import { createSiweMessage, parseSiweMessage } from 'viem/siwe';
 import { fetchRetry } from './net.js';
@@ -20,6 +22,7 @@ const MAX_KEYS = 3;
 export const LIMITS = {
   anon: { label: 'Visitor', signs_delay_minutes: 0, signs_max: 25, history_days: 30, per_minute: 60, ask_per_day: 0, api_per_day: 0, watches: 0 },
   free: { label: 'Free account', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 5, api_per_day: 2000, watches: 3 },
+  partner: { label: 'Partner', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 10, api_per_day: 5000, watches: 5 },
   holder: { label: 'Holder', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 25, api_per_day: 20000, watches: 10 },
   pro: { label: 'Large holder', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 100, api_per_day: 100000, watches: 25 },
 };
@@ -48,9 +51,9 @@ function hintCookie(url, on, maxAge) {
 /** Holder tiers are off until the token contract is set. */
 export const holderTiersOn = (env) => /^0x[0-9a-fA-F]{40}$/.test(env.AUSPEX_TOKEN ?? '');
 
-async function readBalance(env, address) {
+async function readBalance(env, address, token = env.AUSPEX_TOKEN) {
   const data = '0x70a08231' + address.slice(2).toLowerCase().padStart(64, '0');
-  const r = await fetchRetry(env.RPC_URL || 'https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: env.AUSPEX_TOKEN, data }, 'latest'] }) });
+  const r = await fetchRetry(env.RPC_URL || 'https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: token, data }, 'latest'] }) });
   const j = await r.json();
   if (!j.result) throw new Error('balance_unreadable');
   return BigInt(j.result).toString();
@@ -71,7 +74,35 @@ export async function tierOf(env, acct) {
   const pro = BigInt(env.TIER_PRO_MIN ?? '0'), holder = BigInt(env.TIER_HOLDER_MIN ?? '0');
   if (pro > 0n && whole >= pro) return 'pro';
   if (holder > 0n && whole >= holder) return 'holder';
-  return 'free';
+  return (await partnerOf(env, acct)) ? 'partner' : 'free';
+}
+
+/** The partner projects from PARTNERS, with bad entries left out. */
+export function partners(env) {
+  let list = [];
+  try { list = typeof env.PARTNERS === 'string' ? JSON.parse(env.PARTNERS) : (env.PARTNERS ?? []); } catch { return []; }
+  return (Array.isArray(list) ? list : []).filter((p) => p && /^[a-z0-9-]{1,24}$/.test(p.id) && /^0x[0-9a-fA-F]{40}$/.test(p.token) && /^[1-9][0-9]*$/.test(String(p.min)));
+}
+
+/** The partner this wallet qualifies through, or null. Cached on the account for 10 minutes, like the AUSPEX balance. */
+export async function partnerOf(env, acct, read = readBalance) {
+  const list = partners(env);
+  if (!list.length) return null;
+  const fresh = acct.partner_at && Date.now() - Date.parse(acct.partner_at) <= 600e3;
+  let id = acct.partner ?? '';
+  if (!fresh) {
+    id = '';
+    try {
+      for (const p of list) {
+        const whole = BigInt(await read(env, acct.address, p.token)) / 10n ** BigInt(Number(p.decimals ?? 18));
+        if (whole >= BigInt(p.min)) { id = p.id; break; }
+      }
+      await env.DB?.prepare('UPDATE accounts SET partner = ?, partner_at = ? WHERE id = ?').bind(id, now(), acct.id).run();
+      acct.partner = id;
+      acct.partner_at = now();
+    } catch { id = acct.partner ?? ''; }
+  }
+  return list.find((p) => p.id === id) ?? null;
 }
 
 /**
@@ -199,11 +230,13 @@ export async function me(env, w, json) {
     db.prepare('SELECT COALESCE(SUM(u.n), 0) n FROM api_usage u JOIN api_keys k ON k.id = u.key_id WHERE k.account_id = ? AND u.day = ?').bind(id, now().slice(0, 10)).first(),
   ]);
   const L = LIMITS[w.tier];
+  const partner = w.tier === 'partner' ? partners(env).find((p) => p.id === w.account.partner) : null;
   return json({
     address: w.account.address,
     created_at: w.account.created_at,
     tier: w.tier,
-    tier_label: L.label,
+    tier_label: w.tier === 'partner' && partner ? `Partner · ${partner.symbol} holder` : L.label,
+    partner: w.tier === 'partner' && partner ? { id: partner.id, name: partner.name, symbol: partner.symbol, token: partner.token, min: String(partner.min) } : null,
     holder_tiers: holderTiersOn(env) ? { token: env.AUSPEX_TOKEN, holder_min: env.TIER_HOLDER_MIN ?? null, pro_min: env.TIER_PRO_MIN ?? null } : null,
     limits: L,
     usage: { asks_24h: asks?.n ?? 0, api_today: usage?.n ?? 0, watches: watches?.n ?? 0 },

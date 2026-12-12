@@ -4,6 +4,7 @@ Dates are UTC.
 
 ## Unreleased
 
+- Partner tier: a signed-in wallet that holds a partner project's token, and no $AUSPEX tier, gets 10 private questions, 5,000 API requests and 5 webhook alerts a day. Partners come from `PARTNERS` in `wrangler.jsonc`; the first is Paparazzi (1,000,000 PAPA, 0.1% of supply). The balance is read from Robinhood Chain and kept for 10 minutes, like the $AUSPEX balance. Migration `0015_partner_tier.sql`.
 - HEY Research Lab reads now send `x-hey-integration: auspex/1`, the integration header HEY asked for, so HEY can see and credit Auspex as a builder on its API.
 
 ## 0.7.4 (2026-12-11)
