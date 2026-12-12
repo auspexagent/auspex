@@ -2,6 +2,7 @@
 // On reveal the agent checks one condition: does the public record exist?
 import * as pq from './pq.js';
 import { fetchRetry } from './net.js';
+import { checkUrl } from './watch.js';
 
 const REPO = 'BitGo/BitGoJS';
 const PATH = 'modules/statics/src/coins/hoodethTokens.ts';
@@ -124,8 +125,17 @@ async function check(kind, proof, env, sealedAt) {
       ? { status: 'true', ref: `proxy:${proof.id}`, detail: `Chainlink feed ${f.name}.` }
       : { status: 'review', ref: `proxy:${proof.id}`, detail: 'Not in the Chainlink Robinhood list Auspex holds yet; checked again on the next poll.' };
   }
-  const r = await fetch(proof.id, { method: 'GET', redirect: 'follow' }).catch(() => null);
-  return { status: 'review', ref: `url:${proof.id}`, detail: r && r.ok ? 'Link opens. A person checks what it shows.' : 'Link did not open.' };
+  return { status: 'review', ref: `url:${proof.id}`, detail: await probeLink(proof.id) };
+}
+
+// An 'other' seal only gets a reachability note; a person judges it. The link is opened once, and only if it is a
+// public https host (same rule as webhooks): no IPs, no internal names, no redirects followed, 5 s cap.
+export async function probeLink(url, fetcher = fetch) {
+  try { checkUrl(url); } catch { return 'Not opened: only public https links are checked. A person checks it.'; }
+  const r = await fetcher(url, { method: 'GET', redirect: 'manual', headers: { 'user-agent': 'auspex-seal-check' }, signal: AbortSignal.timeout(5000) }).catch(() => null);
+  if (!r) return 'Link did not open.';
+  if (r.status >= 300 && r.status < 400) return 'Link redirects; not followed. A person checks it.';
+  return r.ok ? 'Link opens. A person checks what it shows.' : 'Link did not open.';
 }
 
 export async function reveal(req, env, json) {

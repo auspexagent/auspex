@@ -26,3 +26,17 @@ test('other signs need an http(s) link', () => {
   assert.ok(proofOf('other', 'javascript:alert(1)').err);
   assert.ok(proofOf('other', 'not a link').err);
 });
+
+test('probeLink: other-kind links open only on public https, never follow redirects', async () => {
+  const { probeLink } = await import('../worker/seals.js');
+  const calls = [];
+  const fetcher = async (u, init) => { calls.push([u, init.redirect]); return { ok: false, status: 302 }; };
+  for (const bad of ['http://10.0.0.1/', 'http://httpbin.org/get', 'https://127.0.0.1/', 'https://[::1]/', 'https://metadata.internal/', 'https://x.localhost/']) {
+    assert.match(await probeLink(bad, fetcher), /^Not opened/);
+  }
+  assert.equal(calls.length, 0);
+  assert.match(await probeLink('https://httpbin.org/redirect-to?url=x', fetcher), /redirects; not followed/);
+  assert.deepEqual(calls, [['https://httpbin.org/redirect-to?url=x', 'manual']]);
+  assert.match(await probeLink('https://example.org/', async () => ({ ok: true, status: 200 })), /^Link opens/);
+  assert.match(await probeLink('https://example.org/', async () => { throw new Error('x'); }), /did not open/);
+});
