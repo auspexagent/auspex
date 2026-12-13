@@ -16,9 +16,6 @@ const FRESH_MS = 24 * 3600e3; // a contract's code does not change; once a day i
 const RETRY_MS = 3600e3; // after a network error
 const PER_POLL = 4; // a scan takes about 20 s; four per 15-minute poll cover the project tokens in under an hour
 const DAILY_CAP = 150; // our own ceiling under the 200 a day
-// Registry tokens checked before this time were already listed when checks began: their first check is a baseline
-// sign (shown, never sent as an alert).
-const START = '2026-12-13T03:00:00Z';
 
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -105,9 +102,8 @@ export async function run(env, { fetcher = fetch, now = Date.now(), perPoll = PE
     ];
     // A sign on the first result and whenever the outcome changes.
     if (c.status !== 'error' && c.status !== t.shown) {
-      const baseline = !t.shown && (!t.registry_at || t.registry_at < START) ? 1 : 0;
       stmts.push(db.prepare('INSERT OR IGNORE INTO signs (kind, token_key, ticker, at, source_url, ref, note, baseline, uniq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind('check', t.key, '', c.at, RERUN, c.contract ? `Kestrel · ${c.contract}` : 'Kestrel', signNote(t.symbol, t.address, c), baseline, `enclaus:${t.address}:${c.at}`));
+        .bind('check', t.key, '', c.at, RERUN, c.contract ? `Kestrel · ${c.contract}` : 'Kestrel', signNote(t.symbol, t.address, c), 0, `enclaus:${t.address}:${c.at}`));
     }
     await db.batch(stmts);
     out.checked.push(`${t.symbol} ${c.status}`);

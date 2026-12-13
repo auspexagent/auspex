@@ -56,14 +56,14 @@ test('signNote: never says safe or audited', () => {
   assert.equal(signNote('CASHCAT', CAT, shape(200, clean, 'x')), 'Contract check by Enclaus: no exploit found in 20 tries on CASHCAT (0x020b…18b4). Not an audit.');
 });
 
-test('run: checks project tokens only, signs the first result, baseline for tokens listed before checks began', async () => {
+test('run: checks project tokens only, signs the first result as a new record', async () => {
   const DB = d1(); seed(DB);
   const now = Date.parse('2026-12-14T06:00:00Z');
   const f = fetcher({ [CAT]: [200, clean], [NEW]: [422, { error: 'Not verified on the explorer' }] });
   const r = await run({ DB, ENCLAUS_KEY: 'k' }, { fetcher: f, now });
   assert.deepEqual(r.checked.sort(), ['CASHCAT none-found', 'NEW could-not-check']);
   const signs = DB.raw.prepare("SELECT token_key, baseline, source_url, note FROM signs WHERE kind = 'check' ORDER BY token_key").all().map((x) => ({ ...x }));
-  assert.deepEqual(signs.map((s) => [s.token_key, s.baseline, s.source_url]), [['hoodeth:cashcat', 1, RERUN], ['hoodeth:new', 0, RERUN]]);
+  assert.deepEqual(signs.map((s) => [s.token_key, s.baseline, s.source_url]), [['hoodeth:cashcat', 0, RERUN], ['hoodeth:new', 0, RERUN]]);
   // Nothing is due again within a day, and the same result a day later makes no new sign.
   assert.equal((await due(DB, now + 3600e3)).length, 0);
   await run({ DB, ENCLAUS_KEY: 'k' }, { fetcher: f, now: now + 25 * 3600e3 });
