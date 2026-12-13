@@ -1,9 +1,9 @@
 const $ = (s, el = document) => el.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock' };
+const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock', check: 'Enclaus check' };
 // "All" leaves out the OFC list: BitGo adds an OFC entry in the same commit as the registry entry, so it would
 // repeat every registry sign. It stays in the API and in each token's history.
-const FEED_ALL = 'proposed,registry,oracle,listing,contract,trading_contract';
+const FEED_ALL = 'proposed,registry,oracle,listing,contract,trading_contract,check';
 
 const dtf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 const df = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -544,7 +544,8 @@ async function loadFeed(reset) {
       // A HoodLock record for a token outside the registry: its symbol is the token's own claim, so it is shown
       // plain (no lookup) and the note carries the contract address.
       const loose = s.kind === 'lock' && !s.token_kind;
-      const kindLabel = s.kind === 'lock' ? `<img class="f-logo" src="/assets/hoodlock-64.png" alt="" width="14" height="14">${esc(KIND.lock)}` : esc(KIND[s.kind] || s.kind);
+      const LOGO = { lock: '/assets/hoodlock-64.png', check: '/assets/enclaus-64.png' };
+      const kindLabel = LOGO[s.kind] ? `<img class="f-logo" src="${LOGO[s.kind]}" alt="" width="14" height="14">${esc(KIND[s.kind])}` : esc(KIND[s.kind] || s.kind);
       li.innerHTML = `<span class="f-at">${esc(when(s.at))}</span><span class="f-kind">${kindLabel}</span>` +
         (loose ? `<span class="f-sym f-sym-plain">${esc(s.symbol || '?')}</span>` : `<button type="button" class="f-sym link-btn${tok ? ' tok' : ''}" data-sym="${esc(s.symbol)}">${esc(s.symbol)}</button>`) +
         `<span class="f-note">${signNote(s)}</span>${proof(s)}`;
@@ -627,6 +628,20 @@ function heyBlock(b) {
     `<dl>${rows.join('')}</dl><p class="tk-hey-src">Source: ${b.url ? `<a href="${esc(b.url)}" rel="noopener" target="_blank">HEY Research Lab</a>` : 'HEY Research Lab'}${b.as_of ? `, read ${esc(day(b.as_of))}` : ''}</p><p class="tk-hey-f">${esc(b.note)}</p></section>`;
 }
 
+// Contract check by Enclaus, in its own box: Enclaus's result as it returned it, never read as a verdict on the token.
+// Wording as Enclaus asks: never "safe" or "audited".
+function checkBlock(c) {
+  if (!c) return '';
+  const rows = [`<div><dt>Result</dt><dd>${esc(c.headline)}${c.status === 'could-not-check' && c.summary ? `<span>${esc(c.summary)}</span>` : ''}</dd></div>`];
+  if (c.tried != null) rows.push(`<div><dt>Exploits tried</dt><dd>${c.tried} on a fresh chain${c.conditions ? `<span>${c.conditions} ways to break it checked</span>` : ''}</dd></div>`);
+  if (c.contract) rows.push(`<div><dt>Contract</dt><dd>${esc(c.contract)}</dd></div>`);
+  rows.push(`<div><dt>Checked</dt><dd>${esc(when(c.at))}<span>Rechecked once a day</span></dd></div>`);
+  if (c.per_day) rows.push(`<div><dt>Limits</dt><dd>${c.left_today} of ${c.per_day} checks left today<span>Auspex's partner quota at Enclaus</span></dd></div>`);
+  return `<section class="tk-hey tk-chk${c.status === 'exploit-found' ? ' tk-chk-x' : ''}" aria-label="Contract check by Enclaus"><p class="tk-hey-h"><img class="f-logo" src="/assets/enclaus-64.png" alt="" width="14" height="14">Contract check by Enclaus</p>` +
+    `<dl>${rows.join('')}</dl>${c.status === 'exploit-found' && c.summary ? `<p class="tk-hey-src">${esc(c.summary)}</p>` : ''}` +
+    `<p class="tk-hey-src">Source: <a href="https://enclaus.dev" rel="noopener" target="_blank">Enclaus</a> Kestrel scanner. Enclaus keeps no scan by address: <a href="${esc(c.rerun)}" rel="noopener" target="_blank">rerun it on this address</a>.</p><p class="tk-hey-f">${esc(c.note)}</p></section>`;
+}
+
 async function lookup(sym, scroll) {
   const out = $('#lookup-out');
   const input = $('#lookup-in');
@@ -636,7 +651,7 @@ async function lookup(sym, scroll) {
   if (scroll) $('#lookup').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   out.innerHTML = `<p class="state">Reading ${esc(sym)}…</p>`;
   try {
-    const { token, feed, signs, lead, builder } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
+    const { token, feed, signs, lead, builder, contract_check } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
     const steps = signs.map((s) => ({ k: KIND[s.kind] || s.kind, at: s.at, note: s.kind === 'registry' || s.kind === 'ofc' ? `Commit ${s.ref}: ${s.note}` : s.kind === 'proposed' ? `Pull request ${s.ref} opened: ${s.note}` : s.note, url: s.source_url }));
     const merged = lead?.milestones?.merged;
     if (merged) steps.push({ k: 'Merged', at: merged, note: 'The pull request was merged into BitGo\'s master branch.', url: signs.find((s) => s.kind === 'proposed')?.source_url ?? '#' });
@@ -656,7 +671,7 @@ async function lookup(sym, scroll) {
     const kindLabel = token ? { stock: 'Stock token', token: 'Token', stable: 'Stablecoin' }[token.kind] : 'Chainlink feed only';
     out.innerHTML = `<p class="tk-name">${esc(sym)}</p>` +
       `<p class="tk-sub">${esc(token?.name || feed?.name || '')} · ${esc(kindLabel)}${token ? ` · <code>${esc(token.address)}</code>` : ''}</p>` +
-      `<ol class="path">${items}</ol>` + heyBlock(builder);
+      `<ol class="path">${items}</ol>` + heyBlock(builder) + checkBlock(contract_check);
   } catch (e) {
     out.innerHTML = needs(e) ? `<p class="tk-name">${esc(sym)}</p>${locked('Every token\'s history')}<p class="state">Without an account, try the <button type="button" class="link-btn" data-try="CASHCAT">CASHCAT</button> example.</p>`
       : e.status === 404

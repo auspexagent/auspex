@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=71">
+<link rel="stylesheet" href="/styles.css?v=72">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=6"></script>
 </head>
@@ -146,6 +146,7 @@
     <div role="row"><span role="cell"><code>contract</code></span><span role="cell">A registry token's proxy implementation or beacon changed, a beacon was upgraded, or the token was paused or unpaused. Read from chain state each poll, so <code>ref</code> is the block where the change was first seen</span><span role="cell">The contract on Blockscout</span></div>
     <div role="row"><span role="cell"><code>trading_contract</code></span><span role="cell">Contract <code>0x51C7…2a7F</code>, which held CASHCAT before its listing, holds a registry token for the first time. It has no public owner label</span><span role="cell">The token's holder page on Blockscout</span></div>
     <div role="row"><span role="cell"><code>lock</code></span><span role="cell">A <a href="https://hoodlock.tech" rel="noopener" target="_blank">HoodLock</a> lock, burn or vesting schedule, for any token, read from HoodLock's contracts and dated by the block it was created in. A token outside the BitGo registry has its own symbol in <code>symbol</code> and its contract address in the note; it never joins a registry token's lookup</span><span role="cell">HoodLock's proof page for that record</span></div>
+    <div role="row"><span role="cell"><code>check</code></span><span role="cell">A contract check by <a href="https://enclaus.dev" rel="noopener" target="_blank">Enclaus</a> of a registry token that is not a stock token: its first result, and any later result that differs. Kestrel deploys the verified contract on a fresh chain and tries known exploits. The note says no exploit found, an exploit found, or could not check. Not an audit</span><span role="cell">Enclaus's scanner, where the same check can be rerun on the address</span></div>
   </div>
 
   <article class="d-end" id="get-signs">
@@ -164,7 +165,7 @@
 
   <article class="d-end" id="get-token">
     <h3><span class="d-m">GET</span> <code>/v1/tokens/{symbol}</code></h3>
-    <p>One token: its registry entry, its Chainlink feed if there is one, every sign in time order, and <code>lead</code>: its milestones and the hours between them (see <code>/v1/leads</code>). The symbol is not case sensitive. <code>404 not_found</code> if Auspex has no record of it.</p>
+    <p>One token: its registry entry, its Chainlink feed if there is one, every sign in time order, and <code>lead</code>: its milestones and the hours between them (see <code>/v1/leads</code>). A project token also carries <code>builder</code> (HEY Research Lab) and <code>contract_check</code>: the latest contract check by Enclaus, with <code>status</code> (<code>none-found</code>, <code>exploit-found</code> or <code>could-not-check</code>), <code>tried</code>, <code>at</code>, the partner limits Enclaus returned, and <code>rerun</code>, where anyone can run the same check. It is not an audit. The symbol is not case sensitive. <code>404 not_found</code> if Auspex has no record of it.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/tokens/CASHCAT">Run <code>/v1/tokens/CASHCAT</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 
@@ -195,7 +196,7 @@
 
   <article class="d-end" id="get-status">
     <h3><span class="d-m">GET</span> <code>/v1/status</code></h3>
-    <p>Each source (<code>registry</code>, <code>ofc</code>, <code>proposals</code>, <code>feeds</code>, <code>contracts</code>, <code>trading_contract</code>, <code>hoodlock</code>) with <code>ok_at</code>, the last good read, and <code>err</code>, the last error if it is newer. A source is <code>ok</code> when it was read in the last two polls.</p>
+    <p>Each source (<code>registry</code>, <code>ofc</code>, <code>proposals</code>, <code>feeds</code>, <code>contracts</code>, <code>trading_contract</code>, <code>hoodlock</code>, <code>enclaus</code>) with <code>ok_at</code>, the last good read, and <code>err</code>, the last error if it is newer. A source is <code>ok</code> when it was read in the last two polls.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/status">Run <code>/v1/status</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 

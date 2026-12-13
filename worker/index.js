@@ -11,9 +11,10 @@ import * as askAi from './ask.js';
 import * as account from './account.js';
 import { fetchRetry } from './net.js';
 import * as hey from './hey.js';
+import * as enclaus from './enclaus.js';
 
 const RPC = src.RPC;
-const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract', 'hoodlock'];
+const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract', 'hoodlock', 'enclaus'];
 const POLL_MINUTES = 15;
 
 const json = (data, status = 200, maxAge = 30) =>
@@ -216,7 +217,9 @@ async function api(url, env, w = null) {
       token ? leads.load(db, sym).then((l) => leads.compute(l).tokens[0] ?? null) : null,
       token && token.kind !== 'stock' ? hey.builder(token.address) : null,
     ]);
-    return json({ token, feed, signs: signs.results, lead, builder });
+    // Contract check by Enclaus, for project tokens; its own field, never mixed into the signs' reading.
+    const contract_check = token && token.kind === 'token' ? await enclaus.latest(db, token.address).catch(() => null) : null;
+    return json({ token, feed, signs: signs.results, lead, builder, contract_check });
   }
 
   if (p === '/v1/gaps') {
@@ -315,6 +318,7 @@ async function poll(env) {
     contracts: await src.run(env, 'contracts', src.contracts),
     trading_contract: await src.run(env, 'trading_contract', src.tradingContract),
     hoodlock: await src.run(env, 'hoodlock', (e) => hoodlock.run(e)),
+    enclaus: await src.run(env, 'enclaus', (e) => enclaus.run(e)),
   };
   await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('last_poll', ?)").bind(new Date().toISOString()).run();
   report.watch = await watch.deliver(env, async (afterId, limit) =>

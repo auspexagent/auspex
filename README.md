@@ -30,6 +30,7 @@ Auspex reads public signs on Robinhood Chain and keeps each one with the link th
 - **Contract change:** a registry token's proxy implementation or beacon changes, or the token is paused or unpaused.
 - **Trading contract:** contract `0x51C7…2a7F`, which held CASHCAT before its listing, holds a registry token for the first time.
 - **HoodLock:** every lock, burn and vesting schedule made on [HoodLock](https://hoodlock.tech), read from HoodLock's contracts on Robinhood Chain, dated by the block it was created in and linked to HoodLock's proof page. Tokens outside the registry are named by contract address.
+- **Contract check (Enclaus):** once a day, every registry token that is not a stock token goes through [Enclaus](https://enclaus.dev)'s Kestrel scanner, which deploys the verified contract on a fresh chain and tries known exploits. The result is shown on the token lookup as Enclaus returns it (no exploit found, exploit found, or could not check); a first result, or one that changes, is a sign. Not an audit.
 
 Every source except listings is read every 15 minutes. `/v1/leads` measures the time between signs from the stored records. A sign is a public record, not a prediction.
 
@@ -135,6 +136,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `worker/index.js` | The Cloudflare Worker: API, the 15-minute poll, Atom feed, redirects |
 | `worker/sources.js` | Each source read: registry, OFC list, pull requests, Chainlink feeds, contract state, trading contract; health per source |
 | `worker/hoodlock.js` | HoodLock locks, burns and vesting schedules, read from HoodLock's contracts |
+| `worker/enclaus.js` | Contract checks by Enclaus (Kestrel) for project tokens, once a day, with a partner key |
 | `worker/parse.js` | Reads `hoodethTokens.ts`, `ofcHoodethTokens.ts`, pull request diffs and the Chainlink feed list |
 | `worker/leads.js` | Time between signs from stored records |
 | `worker/watch.js` | Webhook watches: URL checks, filters, signed deliveries |

@@ -170,6 +170,7 @@ main { position: relative; }
 .tk-hey dd span { display: block; font-size: .8rem; color: var(--dim); margin-top: .15rem; }
 .tk-hey-src { margin-top: .9rem; font-size: .88rem; color: var(--bone); }
 .tk-hey-f { margin-top: .35rem; font-size: .8rem; color: var(--dim); }
+.tk-chk-x .tk-hey-h, .tk-chk-x dd:first-child { color: #ff8a7a; }
 .path { list-style: none; margin: 1.6rem 0 0; padding: 0; }
 .path li { position: relative; padding: 0 0 1.3rem 1.6rem; }
 .path li::before { content: ""; position: absolute; left: 0; top: .45rem; width: 9px; height: 9px; border: 1px solid var(--bone); transform: rotate(45deg); }
