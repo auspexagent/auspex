@@ -570,11 +570,21 @@ async function loadFeed(reset) {
 }
 
 function feed() {
-  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  const press = (b) => {
     document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     feedState.kind = b.dataset.kind;
+  };
+  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    press(b);
+    // Keep the filter in the address, so /?feed=lock#signs opens the feed on it.
+    const u = new URL(location.href);
+    if (b.dataset.kind) u.searchParams.set('feed', b.dataset.kind); else u.searchParams.delete('feed');
+    history.replaceState(null, '', u);
     loadFeed(true);
   }));
+  const pick = new URLSearchParams(location.search).get('feed');
+  const start = pick && [...document.querySelectorAll('.seg button')].find((b) => b.dataset.kind === pick);
+  if (start) { press(start); requestAnimationFrame(() => $('#signs')?.scrollIntoView()); }
   $('#feed-more').addEventListener('click', () => loadFeed(false));
   $('#feed').addEventListener('click', (e) => { const b = e.target.closest('[data-sym]'); if (b) lookup(b.dataset.sym, true); });
   loadFeed(true);
