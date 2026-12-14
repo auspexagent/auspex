@@ -50,7 +50,7 @@ test('reward needs pool, an hour of lead for merge calls, and a new find for reg
   assert.equal(rewardRule({ REWARD_FIRST: '1000000', REWARD_POOL: '0' }).on, false, 'no pool, no reward');
   const r = rewardRule({ REWARD_FIRST: '1000000', REWARD_POOL: '1000000', REWARD_WEEKLY_CAP: '5' });
   assert.equal(r.on, true);
-  const base = { status: 'true', first: 1, account_id: 7 };
+  const base = { sealed_at: '2026-12-11T00:00:00.000Z', status: 'true', first: 1, account_id: 7 };
   assert.equal(qualifies(r, { ...base, kind: 'merge', lead_s: 3600 }), true);
   assert.equal(qualifies(r, { ...base, kind: 'merge', lead_s: 600 }), false);
   assert.equal(qualifies(r, { ...base, kind: 'registry', new_to_auspex: 1 }), true);

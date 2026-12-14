@@ -320,7 +320,7 @@ const commit = [...new Uint8Array(buf)].map((b) =&gt; b.toString(16).padStart(2,
     <p>Body <code>{ "commit", "salt", "body" }</code>, the same three values. Auspex rebuilds the hash, reads the proof link and returns <code>{ seal }</code> with its <code>status</code> and <code>detail</code>.</p>
     <div class="q-table d-kinds" role="table" aria-label="What each kind needs">
       <div role="row" class="q-th"><span role="columnheader">kind</span><span role="columnheader">url must hold</span><span role="columnheader">True when</span></div>
-      <div role="row"><span role="cell"><code>registry</code></span><span role="cell">a github.com/BitGo/BitGoJS commit or pull request</span><span role="cell">it changes the Robinhood Chain token list</span></div>
+      <div role="row"><span role="cell"><code>registry</code></span><span role="cell">a github.com/BitGo/BitGoJS commit or pull request</span><span role="cell">it changes the Robinhood Chain token list; a commit must also be in BitGo's master branch</span></div>
       <div role="row"><span role="cell"><code>wallet</code></span><span role="cell">a Robinhood Chain transaction hash</span><span role="cell">the transaction was mined and did not revert</span></div>
       <div role="row"><span role="cell"><code>oracle</code></span><span role="cell">a Chainlink feed proxy address</span><span role="cell">it is in Chainlink's Robinhood Chain feed list</span></div>
       <div role="row"><span role="cell"><code>other</code></span><span role="cell">any http(s) link</span><span role="cell">a person checks it; stays <code>review</code> until then</span></div>

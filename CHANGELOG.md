@@ -4,6 +4,9 @@ Dates are UTC.
 
 ## Unreleased
 
+- Rule change, First Find Cup and seal reward, for registry seals made from 14 Dec 2026, 06:30 UTC: the commit must have been made after 10 Dec 2026, 00:00 UTC. Earlier seals keep the rule they were made under. First place was won on 13 Dec with a commit from 29 Sep that Auspex had no sign for; it stays on the board, and its prize and that account's three seal rewards are on hold (`HELD` in `worker/seals.js`) while the team reviews them.
+- A registry seal of a commit is true only when BitGo's master branch contains it. GitHub also serves commits that exist only in forks under BitGo's repository address, so the check now compares the commit with master.
+- A registry seal judged on a later check, because GitHub did not answer at reveal, now records whether Auspex already had the commit. Before, it never counted as new. Migration `0018_seal_commit_at.sql`, tests in `test/cup-rule.test.js`.
 - Telegram and email alerts, the code (`worker/alerts.js`, migration `0017_alerts.sql`). Not switched on at auspexagent.com yet: each channel stays off, and hidden on the account page, until its bot or sending domain is set up. A Telegram chat is linked with a one-time link (15 minutes, stored as a hash); an email address gets one confirmation message and nothing more until its button is pressed. `/stop`, blocking the bot, the unsubscribe link or Remove deletes the chat id or address. Alerts share the account's alert limit with webhooks.
 - Webhook alerts can be filtered to HoodLock records (`lock`) and Enclaus checks (`check`). The form offered both, but the API dropped them, so ticking only those two followed every kind.
 - The header no longer runs past the right edge on windows between 981 and 1060 px wide.

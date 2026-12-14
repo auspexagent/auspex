@@ -24,7 +24,7 @@
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
 <link rel="stylesheet" href="/styles.css?v=73">
-<script src="/token.js?v=2" type="module"></script>
+<script src="/token.js?v=3" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=6"></script>
 </head>
@@ -104,7 +104,7 @@
       <p class="t-unit">AUSPEX for each first true seal</p>
     </div>
     <ul class="q-list">
-      <li>Seal a merge call at least an hour before the BitGo pull request merges, or seal a registry commit before Auspex records it.</li>
+      <li>Seal a merge call at least an hour before the BitGo pull request merges, or seal a registry commit before Auspex records it. The commit has to be in BitGo's master branch and made after 10 Dec 2026, 00:00 UTC.</li>
       <li>The first true seal of each record, from a signed-in account, is owed 1,000,000: enough for the Holder tier on its own.</li>
       <li>Paid from a pool of 10,000,000, at most five a UTC week. <span id="t-pool">The pool left is shown on the leaderboard.</span></li>
       <li>Paid by hand from the team wallet. Each payment is listed with its transaction under the <a href="/seal#leaders-h">leaderboard</a>.</li>
@@ -144,7 +144,7 @@
       <h3>What counts</h3>
       <ul class="q-list">
         <li>A merge call sealed at least one hour before the merge, on a pull request that changes the Robinhood Chain token list.</li>
-        <li>A registry seal of a commit Auspex had not recorded yet.</li>
+        <li>A registry seal of a commit Auspex had not recorded yet. The commit has to be in BitGo's master branch, not only in a fork, and made after the cup opened.</li>
         <li>It must be the first true seal of that record, sealed and judged inside the window, from a signed-in account.</li>
         <li>One place per account. Wallet, oracle and other seals do not count.</li>
       </ul>
@@ -154,10 +154,11 @@
   <h3 class="t-sub">Fair play</h3>
   <ul class="q-list t-fair">
     <li>Places go by the time of the true verdict, signed with ML-DSA-65 and anchored on Robinhood Chain. Anyone can check them on <a href="/quantum#check">/quantum</a>.</li>
-    <li>If an earlier seal of the same record is revealed later, it takes first, and the place moves with it. That is why each prize waits 48 hours after the verdict.</li>
+    <li>If an earlier seal of the same record is revealed later, it takes first, and the place moves with it. That is why each prize waits at least 48 hours after the verdict.</li>
     <li>Prizes are sent by hand from the team wallet to the wallet that sealed. Each transaction is listed below and at <a href="/v1/cup">/v1/cup</a>.</li>
     <li>Places not won by the close are not paid. A new round, if any, is announced on this page and on X.</li>
     <li>Auspex staff wallets do not enter.</li>
+    <li>Rule change, <time datetime="2026-12-14T06:30Z">14 Dec 2026, 06:30 UTC</time>: registry seals made from then on need a commit in BitGo's master branch, made after the cup opened. First place was won before that with an older commit. It keeps its place, and its prize is on hold while the team reviews it.</li>
   </ul>
 
   <div class="ledger">

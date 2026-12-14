@@ -79,6 +79,7 @@ get('/v1/cup').then((c) => {
     li.append(seal);
     const st = el('span');
     if (p.status === 'paid') { const a = el('a', null, 'Paid'); a.href = TX + p.tx_hash; a.rel = 'noopener'; a.target = '_blank'; st.append(a); }
+    else if (p.status === 'on hold') { st.textContent = 'On hold, under review'; st.title = p.note; }
     else st.textContent = p.status === 'holding' ? `Judged ${when(p.judged_at)}, payable ${when(p.payable_at)}` : `Owed since ${when(p.payable_at)}`;
     li.append(st);
     list.append(li);
