@@ -23,8 +23,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=74">
-<script src="/token.js?v=4" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=75">
+<script src="/token.js?v=5" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -123,6 +123,7 @@
       <li><span class="t-pl">2nd</span><b>1,000,000</b><span class="t-pw" data-place="2">Open</span></li>
       <li><span class="t-pl">3rd</span><b>500,000</b><span class="t-pw" data-place="3">Open</span></li>
     </ol>
+    <div class="t-claims" id="t-claims" aria-live="polite" hidden></div>
     <dl class="t-when">
       <div><dt>Opens</dt><dd><time datetime="2026-12-10T00:00Z">10 Dec 2026, 00:00 UTC</time></dd></div>
       <div><dt>Closes</dt><dd><time datetime="2026-12-31T23:59Z">31 Dec 2026, 23:59 UTC</time>, or when all three places are won</dd></div>
@@ -138,7 +139,7 @@
         <li>Watch BitGo's <a href="https://github.com/BitGo/BitGoJS/pulls?q=is%3Apr+is%3Aopen+hoodethTokens" rel="noopener" target="_blank">open pull requests</a> and the <a href="https://github.com/BitGo/BitGoJS/commits/master/modules/statics/src/coins/hoodethTokens.ts" rel="noopener" target="_blank">registry file's history</a>. Open pull requests also appear <a href="/#calls">on the home page</a>.</li>
         <li>Seal on <a href="/seal">/seal</a>: a merge call on an open pull request that adds Robinhood Chain tokens, or a registry commit the moment it lands.</li>
         <li>Wait for the verdict. A merge call is judged when the pull request merges; a registry seal when you reveal it.</li>
-        <li>Won a place? Claim it in the standings below with the wallet that sealed.</li>
+        <li>Won a place? Claim it under the prizes above with the wallet that sealed.</li>
       </ol>
     </div>
     <div>

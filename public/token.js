@@ -38,9 +38,59 @@ $('#ca-chip')?.addEventListener('click', async (e) => {
   setTimeout(() => { ok.textContent = ''; b.classList.remove('ok'); }, 2000);
 });
 
+// Under the prizes: each won place with its state. While a place is unclaimed, a visitor gets a sign-in button and the
+// winning wallet a Claim button. The server asks for a sign-in from the last hour.
+const ORD = ['1st', '2nd', '3rd'];
+let places = [];
+function stateOf(p) {
+  if (p.status === 'paid') { const a = el('a', null, 'Paid'); a.href = TX + p.tx_hash; a.rel = 'noopener'; a.target = '_blank'; return a; }
+  return el('span', null, {
+    unclaimed: `Not claimed yet. Claim by ${when(p.claim_by)}`,
+    lapsed: `Not claimed by ${when(p.claim_by)}, not paid`,
+    holding: `Claimed. Payable ${when(p.payable_at)}`,
+    owed: `Claimed. Payment due since ${when(p.payable_at)}`,
+  }[p.status] ?? p.status);
+}
+function claims() {
+  const box = $('#t-claims'), m = window.auspexMe;
+  box.textContent = '';
+  box.hidden = !places.length;
+  for (const p of places) {
+    const row = el('div', 't-claim');
+    const line = el('p', null, `${ORD[p.place - 1]} · ${p.finder} · `);
+    line.append(stateOf(p));
+    row.append(line);
+    box.append(row);
+    if (p.status !== 'unclaimed') continue;
+    if (!m) { const b = el('button', 'btn btn-solid btn-sm', 'Your wallet? Sign in to claim'); b.type = 'button'; b.dataset.signIn = ''; row.append(b); continue; }
+    if (p.finder === `${m.address.slice(0, 6)}…${m.address.slice(-4)}`) claimButton(row);
+  }
+}
+function claimButton(row) {
+  const go = el('button', 'btn btn-solid btn-sm', 'Claim your place'), msg = el('p', 't-claim-msg');
+  go.type = 'button';
+  msg.setAttribute('role', 'status');
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    const r = await fetch('/v1/me/cup/claim', { method: 'POST' }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    if (r?.ok) {
+      msg.textContent = `The prize is sent by hand to this wallet after ${when(j.place.payable_at)}, and the transaction is listed here.`;
+      row.querySelector('p > span').replaceWith(stateOf(j.place));
+      document.querySelector(`#t-cup [data-place="${j.place.place}"]`)?.replaceChildren(stateOf(j.place));
+      go.remove();
+      return;
+    }
+    msg.textContent = j?.hint || 'The claim did not go through. Try again.';
+    go.disabled = false;
+    if (j?.error === 'sign_in_again') { const again = el('button', 'btn btn-solid btn-sm', 'Sign in again'); again.type = 'button'; again.dataset.signIn = ''; go.replaceWith(again); }
+  });
+  row.append(go, msg);
+}
+
 // Your tier: auth.js tells every page who is signed in.
 function me(m) {
-  claimButton();
+  claims();
   const dd = $('#t-me');
   dd.textContent = '';
   if (!m) { const a = el('a', null, 'Sign in to see it'); a.href = '/account'; dd.append(a); return; }
@@ -48,28 +98,6 @@ function me(m) {
 }
 if ('auspexMe' in window) me(window.auspexMe);
 document.addEventListener('auspex:me', (e) => me(e.detail));
-
-// The winner sees a Claim button on their own place. The server asks for a sign-in from the last hour.
-function claimButton() {
-  const m = window.auspexMe;
-  document.querySelectorAll('#t-cup .t-claim').forEach((x) => x.remove());
-  const li = m && document.querySelector(`#t-cup li[data-finder="${m.address.slice(0, 6)}…${m.address.slice(-4)}"]`);
-  if (!li) return;
-  const box = el('div', 't-claim'), go = el('button', 'btn btn-solid btn-sm', 'Claim your place'), msg = el('p');
-  go.type = 'button';
-  msg.setAttribute('role', 'status');
-  go.addEventListener('click', async () => {
-    go.disabled = true;
-    const r = await fetch('/v1/me/cup/claim', { method: 'POST' }).catch(() => null);
-    const j = await r?.json().catch(() => ({}));
-    if (r?.ok) { msg.textContent = `Claimed. The prize is sent by hand to this wallet after ${when(j.place.payable_at)}, and the transaction is listed here.`; go.remove(); li.querySelector('.t-claim-by').textContent = 'Claimed'; return; }
-    msg.textContent = j?.hint || 'The claim did not go through. Try again.';
-    go.disabled = false;
-    if (j?.error === 'sign_in_again') { const again = el('button', 'btn btn-solid btn-sm', 'Sign in again'); again.type = 'button'; again.dataset.signIn = ''; go.replaceWith(again); }
-  });
-  box.append(go, msg);
-  li.append(box);
-}
 
 // Seal reward pool.
 get('/v1/seals/leaders').then(({ rewards: r }) => {
@@ -84,6 +112,8 @@ get('/v1/cup').then((c) => {
   $('#t-cup-short').textContent = `${num(c.total)} AUSPEX · ${STATE[c.state]}`;
   $('#t-cup-state').textContent = status;
   $('#t-cup-n').textContent = `${c.places.length} of ${c.prizes.length} places won`;
+  places = c.places;
+  claims();
   for (const p of c.places) {
     const w = document.querySelector(`.t-pw[data-place="${p.place}"]`);
     if (w) { w.textContent = p.finder; w.classList.add('won'); }
@@ -96,19 +126,16 @@ get('/v1/cup').then((c) => {
   }
   for (const p of c.places) {
     const li = el('li');
-    li.append(el('span', null, `${['1st', '2nd', '3rd'][p.place - 1]} · ${num(p.prize)}`));
+    li.append(el('span', null, `${ORD[p.place - 1]} · ${num(p.prize)}`));
     li.append(el('code', null, p.finder));
     const seal = el('a', null, `${p.kind} ${p.ref}`); seal.href = `/v1/seals/${p.commit}`;
     li.append(seal);
     const st = el('span');
-    if (p.status === 'paid') { const a = el('a', null, 'Paid'); a.href = TX + p.tx_hash; a.rel = 'noopener'; a.target = '_blank'; st.append(a); }
-    else if (p.status === 'unclaimed') { st.className = 't-claim-by'; st.textContent = `Claim by ${when(p.claim_by)}`; li.dataset.finder = p.finder; }
-    else if (p.status === 'lapsed') st.textContent = `Not claimed by ${when(p.claim_by)}, not paid`;
-    else st.textContent = p.status === 'holding' ? `Claimed, payable ${when(p.payable_at)}` : `Owed since ${when(p.payable_at)}`;
+    st.dataset.place = p.place;
+    st.append(stateOf(p));
     li.append(st);
     list.append(li);
   }
-  claimButton();
 }).catch(() => {
   $('#t-cup-short').textContent = 'Could not load';
   $('#t-cup-state').textContent = 'Could not load. Reload the page.';

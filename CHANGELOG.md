@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## Unreleased
+
+- First Find Cup: each won place's claim state, and the sign-in and Claim buttons, now sit directly under the prizes on `/token#cup`. They were only in the standings at the end of the section, and a signed-out winner saw no button.
+
 ## 0.8.0 (2026-12-14)
 
 - First Find Cup places are claimed before they are paid: the winner signs in with the wallet that sealed (a sign-in from the last hour) and presses Claim on `/token#cup`, or calls `POST /v1/me/cup/claim`. The claim is open until the cup closes, or 7 days after the verdict if that is later; an unclaimed place is not paid and does not move. The three seal rewards owed to the first winner are paid with the same claim. `/v1/cup` shows `claim_by`, `claimed_at` and the states `unclaimed` and `lapsed`; `scripts/reward.mjs` records a payment only for a claimed place.
