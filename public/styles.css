@@ -927,6 +927,8 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 .tpage .ledger { margin-top: 3rem; }
 .t-standings li { grid-template-columns: 10rem 9rem minmax(0, 1fr) minmax(0, 1fr); }
 .t-standings a { color: var(--bone); overflow-wrap: anywhere; }
+.t-claim { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding-top: .4rem; }
+.t-claim p { margin: 0; color: var(--dim); }
 @media (max-width: 900px) {
   .t-tiers .t-th { display: none; }
   .t-tiers > div { grid-template-columns: 1fr 1fr; gap: .35rem 1rem; padding: 1rem .8rem; }

@@ -40,6 +40,7 @@ $('#ca-chip')?.addEventListener('click', async (e) => {
 
 // Your tier: auth.js tells every page who is signed in.
 function me(m) {
+  claimButton();
   const dd = $('#t-me');
   dd.textContent = '';
   if (!m) { const a = el('a', null, 'Sign in to see it'); a.href = '/account'; dd.append(a); return; }
@@ -47,6 +48,28 @@ function me(m) {
 }
 if ('auspexMe' in window) me(window.auspexMe);
 document.addEventListener('auspex:me', (e) => me(e.detail));
+
+// The winner sees a Claim button on their own place. The server asks for a sign-in from the last hour.
+function claimButton() {
+  const m = window.auspexMe;
+  document.querySelectorAll('#t-cup .t-claim').forEach((x) => x.remove());
+  const li = m && document.querySelector(`#t-cup li[data-finder="${m.address.slice(0, 6)}…${m.address.slice(-4)}"]`);
+  if (!li) return;
+  const box = el('div', 't-claim'), go = el('button', 'btn btn-solid btn-sm', 'Claim your place'), msg = el('p');
+  go.type = 'button';
+  msg.setAttribute('role', 'status');
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    const r = await fetch('/v1/me/cup/claim', { method: 'POST' }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    if (r?.ok) { msg.textContent = `Claimed. The prize is sent by hand to this wallet after ${when(j.place.payable_at)}, and the transaction is listed here.`; go.remove(); li.querySelector('.t-claim-by').textContent = 'Claimed'; return; }
+    msg.textContent = j?.hint || 'The claim did not go through. Try again.';
+    go.disabled = false;
+    if (j?.error === 'sign_in_again') { const again = el('button', 'btn btn-solid btn-sm', 'Sign in again'); again.type = 'button'; again.dataset.signIn = ''; go.replaceWith(again); }
+  });
+  box.append(go, msg);
+  li.append(box);
+}
 
 // Seal reward pool.
 get('/v1/seals/leaders').then(({ rewards: r }) => {
@@ -79,11 +102,13 @@ get('/v1/cup').then((c) => {
     li.append(seal);
     const st = el('span');
     if (p.status === 'paid') { const a = el('a', null, 'Paid'); a.href = TX + p.tx_hash; a.rel = 'noopener'; a.target = '_blank'; st.append(a); }
-    else if (p.status === 'on hold') { st.textContent = 'On hold, under review'; st.title = p.note; }
-    else st.textContent = p.status === 'holding' ? `Judged ${when(p.judged_at)}, payable ${when(p.payable_at)}` : `Owed since ${when(p.payable_at)}`;
+    else if (p.status === 'unclaimed') { st.className = 't-claim-by'; st.textContent = `Claim by ${when(p.claim_by)}`; li.dataset.finder = p.finder; }
+    else if (p.status === 'lapsed') st.textContent = `Not claimed by ${when(p.claim_by)}, not paid`;
+    else st.textContent = p.status === 'holding' ? `Claimed, payable ${when(p.payable_at)}` : `Owed since ${when(p.payable_at)}`;
     li.append(st);
     list.append(li);
   }
+  claimButton();
 }).catch(() => {
   $('#t-cup-short').textContent = 'Could not load';
   $('#t-cup-state').textContent = 'Could not load. Reload the page.';

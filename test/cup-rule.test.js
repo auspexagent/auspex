@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
-import { addedTokens, CUP, COMMITS_FROM, RULE_FROM, HELD, cupPlaces, leaders, onMaster, qualifies, reveal, recheck } from '../worker/seals.js';
+import { addedTokens, CLAIM_WITH, CUP, COMMITS_FROM, RULE_FROM, claim, cup, leaders, onMaster, qualifies, reveal, recheck } from '../worker/seals.js';
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const SHA = 'a'.repeat(40);
@@ -92,17 +92,43 @@ test('the date rule starts at RULE_FROM; earlier seals keep the rule they were m
   for (const n of [0, null, undefined]) assert.equal(qualifies(r, { ...s, sealed_at: RULE_FROM, commit_at: COMMITS_FROM, adds_token: n }), false);
 });
 
-test('a held place stays on the board, unpaid, past the 48 hours', async (t) => {
-  const c = Object.keys(HELD)[0];
-  const s = { status: 'true', first: 1, new_to_auspex: 1, kind: 'registry', account_id: 34, address: '0x' + 'ab'.repeat(20), ref: 'r', commit_hash: c, sealed_at: '2026-12-13T10:05:11.447Z', judged_at: '2026-12-13T10:05:15.109Z' };
-  const [p] = cupPlaces(CUP, [s], {}, '2026-12-20T00:00:00.000Z');
-  assert.deepEqual([p.place, p.status, p.tx_hash], [1, 'on hold', null]); assert.equal(p.note, HELD[c]);
-  const w = world(t);
-  w.env.DB.raw.exec(`INSERT INTO accounts (id, address, created_at) VALUES (34, '${s.address}', 'x')`);
-  w.env.DB.raw.prepare("INSERT INTO rewards (commit_hash, account_id, ref, amount, created_at) VALUES (?, 34, 'r', '1000000', 'x')").run(c);
-  const l = await (await leaders(w.env, json)).json();
-  assert.equal(l.rewards.list[0].status, 'on hold');
-  assert.equal(l.rewards.pool_left, 9000000, 'a held reward still counts against the pool');
+const WIN = Object.values(CLAIM_WITH)[0];
+function won(t, { session = null, judged = '2026-12-13T10:05:15.109Z' } = {}) {
+  const w = world(t), db = w.env.DB.raw;
+  db.exec(`INSERT INTO accounts (id, address, created_at) VALUES (34, '0x${'ab'.repeat(20)}', 'x'), (35, '0x${'cd'.repeat(20)}', 'x')`);
+  db.prepare("INSERT INTO seals (commit_hash, sealed_at, ip_hash, account_id, kind, ref, status, first, new_to_auspex, verdict_id) VALUES (?, '2026-12-13T10:05:11.447Z', 'x', 34, 'registry', 'r', 'true', 1, 1, 1)").run(WIN);
+  db.prepare("INSERT INTO verdicts (id, commit_hash, statement, hash, sig_ml, created_at) VALUES (1, ?, 's', 'h', 'm', ?)").run(WIN, judged);
+  for (const c of Object.keys(CLAIM_WITH)) db.prepare("INSERT INTO rewards (commit_hash, account_id, ref, amount, created_at) VALUES (?, 34, ?, '1000000', 'x')").run(c, c);
+  if (session) db.prepare("INSERT INTO sessions (hash, account_id, created_at, expires_at) VALUES ('h', 34, ?, '2099-01-01')").run(session);
+  const out = async (p) => { const r = await p; return { status: r.status, ...(await r.json()) }; };
+  return { claim: (id = 34) => out(claim(w.env, { account: { id } }, json)), cup: () => out(cup(w.env, json)), list: async () => (await out(leaders(w.env, json))).rewards.list.map((r) => r.status) };
+}
+const mins = (n) => new Date(Date.now() - n * 60e3).toISOString();
+
+test('claim: needs a sign-in from the last hour, then place and rewards are payable', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-16T12:00:00Z') });
+  const stale = won(t, { session: mins(61) });
+  assert.equal((await stale.claim()).error, 'sign_in_again');
+  assert.equal((await won(t).claim()).error, 'sign_in_again');
+  const w = won(t, { session: mins(5) });
+  assert.equal((await w.cup()).places[0].status, 'unclaimed');
+  assert.deepEqual(await w.list(), ['unclaimed', 'unclaimed', 'unclaimed']);
+  assert.equal((await w.claim(35)).error, 'no_place', 'another wallet cannot claim it');
+  const a = await w.claim();
+  assert.equal(a.place.status, 'owed'); assert.equal(a.place.claimed_at, '2026-12-16T12:00:00.000Z');
+  t.mock.timers.tick(60e3);
+  assert.equal((await w.claim()).place.claimed_at, a.place.claimed_at, 'a second claim changes nothing');
+  assert.deepEqual(await w.list(), ['pending', 'pending', 'pending']);
+});
+
+test('claim: closes with the cup, the place does not move, and a late winner still gets 7 days', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-01T00:00:00Z') });
+  const w = won(t, { session: mins(5) });
+  assert.equal((await w.claim()).error, 'claim_closed');
+  assert.deepEqual([(await w.cup()).places[0].status, (await w.cup()).places_left], ['lapsed', 2]);
+  assert.deepEqual(await w.list(), ['lapsed', 'lapsed', 'lapsed']);
+  const late = won(t, { session: mins(5), judged: '2026-12-31T23:00:00.000Z' });
+  assert.equal((await late.claim()).place.claim_by, '2027-01-07T23:00:00.000Z');
 });
 
 test('addedTokens: a rename, a decimals fix and a removal add nothing', () => {

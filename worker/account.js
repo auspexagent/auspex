@@ -13,6 +13,7 @@ import { createPublicClient, defineChain, getAddress, http, recoverMessageAddres
 import { createSiweMessage, parseSiweMessage } from 'viem/siwe';
 import { fetchRetry } from './net.js';
 import * as alerts from './alerts.js';
+import { claim } from './seals.js';
 import { KINDS, used } from './watch.js';
 
 export const CHAIN_ID = 4663;
@@ -296,6 +297,7 @@ export async function route(req, env, url, json, selectRecent) {
   const km = /^\/v1\/me\/keys\/([0-9a-f]{12})$/.exec(p);
   if (km && req.method === 'DELETE') return revokeKey(env, w, km[1], pj);
   if (p === '/v1/me/seals' && req.method === 'GET') return mySeals(env, w, pj);
+  if (p === '/v1/me/cup/claim' && req.method === 'POST') return claim(env, w, pj);
   const al = await alerts.manage(req, env, url, w, LIMITS[w.tier], pj, selectRecent);
   if (al) return al;
   return pj({ error: 'not_found' }, 404);

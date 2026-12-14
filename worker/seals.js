@@ -236,12 +236,13 @@ export async function reveal(req, env, json) {
 export const COMMITS_FROM = '2026-12-10T00:00:00.000Z';
 export const RULE_FROM = '2026-12-14T06:30:00.000Z';
 
-// Finds the team is reviewing. Nothing is paid for them until the hold is lifted here; they keep their place.
-const REVIEW = 'Won under the first wording of the rule, with a BitGo commit from before the cup opened. The team is reviewing it.';
-export const HELD = {
-  d14bea8feb4caa1ae3873ff8f2f0013dfd1611e31230b075d1c5e796cc080ddc: REVIEW,
-  '1f5036aab488c5acba74865204291a63f047b1b0d0c6ced5866169916f045451': REVIEW,
-  '46fc0ca2181470568fde64b3f0200f151f9dd66bfba59b1a7819ca549ac14ddf': REVIEW,
+// Seal rewards owed to the first cup winner under the first wording of the rule: they are paid once that cup place is
+// claimed. Reward seal -> the seal that holds the place.
+const PLACE_1 = 'd14bea8feb4caa1ae3873ff8f2f0013dfd1611e31230b075d1c5e796cc080ddc';
+export const CLAIM_WITH = {
+  [PLACE_1]: PLACE_1,
+  '1f5036aab488c5acba74865204291a63f047b1b0d0c6ced5866169916f045451': PLACE_1,
+  '46fc0ca2181470568fde64b3f0200f151f9dd66bfba59b1a7819ca549ac14ddf': PLACE_1,
 };
 
 export const rewardRule = (env) => ({
@@ -310,11 +311,12 @@ export async function leaders(env, json) {
   const spent = await env.DB.prepare("SELECT COALESCE(SUM(CAST(amount AS INTEGER)), 0) s FROM rewards WHERE status != 'void'").first().catch(() => ({ s: 0 }));
   const paid = (await env.DB.prepare(`SELECT r.commit_hash, r.ref, r.amount, r.status, r.paid_at, r.tx_hash, a.address FROM rewards r JOIN accounts a ON a.id = r.account_id
     WHERE r.status != 'void' ORDER BY r.created_at DESC LIMIT 50`).all().catch(() => ({ results: [] }))).results;
+  const claims = await claimsOf(env.DB);
   const short = (x) => `${x.slice(0, 6)}…${x.slice(-4)}`;
   return json({
     leaders: rows.map((r, i) => ({ rank: i + 1, finder: short(r.address), first: r.first_n, true: r.true_n, false: r.false_n, open: r.open_n, last_at: r.last_at })),
     rule: 'Revealed seals only. Each record counts once per account. Ranked by first, then true, then fewer false.',
-    rewards: { ...rewardRule(env), pool_left: Math.max(0, rewardRule(env).pool - spent.s), token: env.AUSPEX_TOKEN, list: paid.map((p) => ({ ...p, address: short(p.address), ...(p.status === 'pending' && HELD[p.commit_hash] ? { status: 'on hold', note: HELD[p.commit_hash] } : {}) })) },
+    rewards: { ...rewardRule(env), pool_left: Math.max(0, rewardRule(env).pool - spent.s), token: env.AUSPEX_TOKEN, list: paid.map((p) => ({ ...p, address: short(p.address), ...owedWithClaim(p, claims) })) },
   }, 200, 60);
 }
 
@@ -399,7 +401,22 @@ export const CUP = {
   hold_hours: 48,
   kinds: ['merge', 'registry'],
   min_lead_s: 3600,
+  claim_days: 7,
 };
+
+// A place is paid only after its wallet claims it, which shows that someone still holds the key. The claim is open
+// until the cup closes, or for claim_days after the verdict when that is later.
+const claimBy = (cup, judgedAt) => [cup.closes, new Date(Date.parse(judgedAt) + cup.claim_days * 86400e3).toISOString()].sort()[1];
+const CLAIM_FRESH_MIN = 60;
+const claimKey = (cup, commit) => `cupclaim:${cup.id}:${commit}`;
+const claimsOf = async (db) => Object.fromEntries((await db.prepare('SELECT k, v FROM meta WHERE k LIKE ?').bind(`cupclaim:${CUP.id}:%`).all().catch(() => ({ results: [] }))).results
+  .map((r) => [r.k.split(':').pop(), r.v]));
+
+function owedWithClaim(p, claims, now = new Date().toISOString()) {
+  const place = CLAIM_WITH[p.commit_hash];
+  if (p.status !== 'pending' || !place || claims[place]) return {};
+  return { status: now < CUP.closes ? 'unclaimed' : 'lapsed', note: 'Paid once this wallet claims its First Find Cup place.' };
+}
 
 export function cupState(cup, now) {
   if (now < cup.opens) return 'upcoming';
@@ -408,7 +425,7 @@ export function cupState(cup, now) {
 }
 
 /** rows: true first seals with judged_at (time of the true verdict) and address, oldest judgment first. */
-export function cupPlaces(cup, rows, paid = {}, now = new Date().toISOString()) {
+export function cupPlaces(cup, rows, paid = {}, now = new Date().toISOString(), claims = {}) {
   const places = [];
   const seen = new Set();
   const sorted = [...rows].sort((a, b) => a.judged_at.localeCompare(b.judged_at) || a.sealed_at.localeCompare(b.sealed_at));
@@ -422,14 +439,14 @@ export function cupPlaces(cup, rows, paid = {}, now = new Date().toISOString()) 
     places.push({
       place, prize: cup.prizes[place - 1], finder: `${s.address.slice(0, 6)}…${s.address.slice(-4)}`, kind: s.kind, ref: s.ref,
       commit: s.commit_hash, sealed_at: s.sealed_at, judged_at: s.judged_at, payable_at: payable,
-      status: paid[place] ? 'paid' : HELD[s.commit_hash] ? 'on hold' : now < payable ? 'holding' : 'owed', tx_hash: paid[place] ?? null,
-      ...(HELD[s.commit_hash] && !paid[place] ? { note: HELD[s.commit_hash] } : {}),
+      claim_by: claimBy(cup, s.judged_at), claimed_at: claims[s.commit_hash] ?? null,
+      status: paid[place] ? 'paid' : !claims[s.commit_hash] ? (now < claimBy(cup, s.judged_at) ? 'unclaimed' : 'lapsed') : now < payable ? 'holding' : 'owed', tx_hash: paid[place] ?? null,
     });
   }
   return places;
 }
 
-export async function cup(env, json) {
+async function places(env, now) {
   const c = CUP;
   const rows = (await env.DB.prepare(`SELECT s.commit_hash, s.account_id, s.ref, s.kind, s.status, s.first, s.lead_s, s.new_to_auspex, s.sealed_at, s.commit_at, s.adds_token,
       v.created_at AS judged_at, a.address
@@ -438,11 +455,30 @@ export async function cup(env, json) {
     ORDER BY v.created_at LIMIT 200`).bind(c.opens, c.closes).all().catch(() => ({ results: [] }))).results;
   const paid = Object.fromEntries((await env.DB.prepare('SELECT k, v FROM meta WHERE k LIKE ?').bind(`cup:${c.id}:%`).all().catch(() => ({ results: [] }))).results
     .map((r) => [Number(r.k.split(':').pop()), r.v]));
-  const now = new Date().toISOString();
-  const places = cupPlaces(c, rows, paid, now);
+  return { rows, places: cupPlaces(c, rows, paid, now, await claimsOf(env.DB)) };
+}
+
+/** POST /v1/me/cup/claim, signed-in session only. The wallet must have signed in within the last hour. */
+export async function claim(env, w, json) {
+  const db = env.DB, now = new Date().toISOString();
+  const { rows, places: list } = await places(env, now);
+  const mine = list.find((p) => rows.some((r) => r.commit_hash === p.commit && r.account_id === w.account.id));
+  if (!mine) return json({ error: 'no_place', hint: 'This wallet holds no First Find Cup place.' }, 404);
+  if (mine.claimed_at || mine.status === 'paid') return json({ place: mine });
+  if (mine.status === 'lapsed') return json({ error: 'claim_closed', hint: `The claim closed ${mine.claim_by.slice(0, 16).replace('T', ' ')} UTC.` }, 410);
+  const last = await db.prepare('SELECT MAX(created_at) t FROM sessions WHERE account_id = ?').bind(w.account.id).first();
+  const since = new Date(Date.now() - CLAIM_FRESH_MIN * 60e3).toISOString();
+  if (!last?.t || last.t < since || last.t < mine.judged_at) return json({ error: 'sign_in_again', hint: 'Sign in once more with this wallet, then claim. The signature shows you still hold the key.' }, 401);
+  await db.prepare('INSERT OR IGNORE INTO meta (k, v) VALUES (?, ?)').bind(claimKey(CUP, mine.commit), now).run();
+  return json({ place: (await places(env, now)).places.find((p) => p.commit === mine.commit) });
+}
+
+export async function cup(env, json) {
+  const c = CUP, now = new Date().toISOString();
+  const { places: list } = await places(env, now);
   return json({
     ...c, state: cupState(c, now), total: c.prizes.reduce((a, b) => a + b, 0), token: env.AUSPEX_TOKEN,
-    rule: 'Places go to the first three accounts whose first find is judged true inside the window: a merge call sealed at least an hour before the merge, or a registry seal of a commit that is in BitGo\'s master branch, was made after the cup opened, and adds a token Auspex had not recorded yet. One place per account. If an earlier seal of the same record is revealed later, it takes first and the place. Each prize is paid by hand after a 48-hour hold, with the transaction listed here; a place can stay on hold longer while the team reviews it. Places not won when the cup closes are not paid.',
-    rule_changed_at: RULE_FROM, places, places_left: c.prizes.length - places.length,
+    rule: 'Places go to the first three accounts whose first find is judged true inside the window: a merge call sealed at least an hour before the merge, or a registry seal of a commit that is in BitGo\'s master branch, was made after the cup opened, and adds a token Auspex had not recorded yet. One place per account. If an earlier seal of the same record is revealed later, it takes first and the place. A winner claims the place by signing in at https://auspexagent.com/token#cup with the wallet that sealed and pressing Claim, before the cup closes or within 7 days of the verdict, whichever is later; an unclaimed place is not paid and does not move to anyone else. A claimed prize is paid by hand, no sooner than 48 hours after the verdict, with the transaction listed here. Places not won when the cup closes are not paid.',
+    rule_changed_at: RULE_FROM, places: list, places_left: c.prizes.length - list.length,
   }, 200, 60);
 }

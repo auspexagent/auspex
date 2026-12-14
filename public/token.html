@@ -23,10 +23,10 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=73">
-<script src="/token.js?v=3" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=74">
+<script src="/token.js?v=4" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
-<script type="module" src="/auth.js?v=6"></script>
+<script type="module" src="/auth.js?v=7"></script>
 </head>
 <body class="qpage tpage">
 
@@ -138,6 +138,7 @@
         <li>Watch BitGo's <a href="https://github.com/BitGo/BitGoJS/pulls?q=is%3Apr+is%3Aopen+hoodethTokens" rel="noopener" target="_blank">open pull requests</a> and the <a href="https://github.com/BitGo/BitGoJS/commits/master/modules/statics/src/coins/hoodethTokens.ts" rel="noopener" target="_blank">registry file's history</a>. Open pull requests also appear <a href="/#calls">on the home page</a>.</li>
         <li>Seal on <a href="/seal">/seal</a>: a merge call on an open pull request that adds Robinhood Chain tokens, or a registry commit the moment it lands.</li>
         <li>Wait for the verdict. A merge call is judged when the pull request merges; a registry seal when you reveal it.</li>
+        <li>Won a place? Claim it in the standings below with the wallet that sealed.</li>
       </ol>
     </div>
     <div>
@@ -154,11 +155,12 @@
   <h3 class="t-sub">Fair play</h3>
   <ul class="q-list t-fair">
     <li>Places go by the time of the true verdict, signed with ML-DSA-65 and anchored on Robinhood Chain. Anyone can check them on <a href="/quantum#check">/quantum</a>.</li>
-    <li>If an earlier seal of the same record is revealed later, it takes first, and the place moves with it. That is why each prize waits at least 48 hours after the verdict.</li>
+    <li>If an earlier seal of the same record is revealed later, it takes first, and the place moves with it. That is why no prize is paid sooner than 48 hours after the verdict.</li>
     <li>Prizes are sent by hand from the team wallet to the wallet that sealed. Each transaction is listed below and at <a href="/v1/cup">/v1/cup</a>.</li>
+    <li>A winner claims the place: sign in again with the wallet that sealed and press Claim. The signature shows someone still holds the key, so a prize is not sent to a lost wallet. Claim before the cup closes, or within 7 days of the verdict if that is later. An unclaimed place is not paid and does not move to anyone else.</li>
     <li>Places not won by the close are not paid. A new round, if any, is announced on this page and on X.</li>
     <li>Auspex staff wallets do not enter.</li>
-    <li>Rule change, <time datetime="2026-12-14T06:30Z">14 Dec 2026, 06:30 UTC</time>: registry seals made from then on need a commit in BitGo's master branch, made after the cup opened, that adds a new token. First place was won before that with an older commit that added none. It keeps its place, and its prize is on hold while the team reviews it.</li>
+    <li>Rule change, <time datetime="2026-12-14T06:30Z">14 Dec 2026, 06:30 UTC</time>: registry seals made from then on need a commit in BitGo's master branch, made after the cup opened, that adds a new token. First place was won before that with an older commit that added none. It keeps its place under the rule it was won by. Its prize, and the 3,000,000 AUSPEX in seal rewards owed to the same wallet, are paid once the place is claimed.</li>
   </ul>
 
   <div class="ledger">
