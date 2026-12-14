@@ -4,6 +4,7 @@ import * as src from './sources.js';
 import * as hoodlock from './hoodlock.js';
 import * as leads from './leads.js';
 import * as watch from './watch.js';
+import * as alerts from './alerts.js';
 import * as mcp from './mcp.js';
 import * as x402 from './x402.js';
 import * as pq from './pq.js';
@@ -31,6 +32,10 @@ const SIGN_SELECT = `
   SELECT s.id, s.kind, s.at, s.source_url, s.ref, s.note,
          COALESCE(t.symbol, NULLIF(s.ticker, ''), NULLIF(UPPER(SUBSTR(s.token_key, 9)), '')) AS symbol, t.name, t.kind AS token_kind, t.address
   FROM signs s LEFT JOIN tokens t ON t.key = s.token_key`;
+
+// Signs after an id, oldest first (deliveries), and the newest ones (test alerts).
+const signsAfter = (db) => async (afterId, limit) => (await db.prepare(`${SIGN_SELECT} WHERE s.baseline = 0 AND s.id > ? ORDER BY s.id ASC LIMIT ?`).bind(afterId, limit).all()).results;
+const signsRecent = (db) => async (limit) => (await db.prepare(`${SIGN_SELECT} WHERE s.baseline = 0 ORDER BY s.at DESC, s.id DESC LIMIT ?`).bind(limit).all()).results;
 
 async function stats(db) {
   const [kinds, feeds, signs, last, poll, prs] = await Promise.all([
@@ -321,8 +326,8 @@ async function poll(env) {
     enclaus: await src.run(env, 'enclaus', (e) => enclaus.run(e)),
   };
   await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('last_poll', ?)").bind(new Date().toISOString()).run();
-  report.watch = await watch.deliver(env, async (afterId, limit) =>
-    (await db.prepare(`${SIGN_SELECT} WHERE s.baseline = 0 AND s.id > ? ORDER BY s.id ASC LIMIT ?`).bind(afterId, limit).all()).results).catch((e) => ({ error: String(e.message) }));
+  report.watch = await watch.deliver(env, signsAfter(db)).catch((e) => ({ error: String(e.message) }));
+  report.alerts = await alerts.deliver(env, signsAfter(db)).catch((e) => ({ error: String(e.message) }));
   await seals.recheck(env).catch(() => {});
   await anchor.run(env).catch(() => {});
   return report;
@@ -342,7 +347,10 @@ export default {
     }
     if (req.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT, DELETE', 'access-control-allow-headers': 'content-type, authorization, x-api-key, x-auspex-secret, x-e2ee-version, x-client-pub-key, x-model-pub-key, x-e2ee-nonce, x-e2ee-timestamp, x-e2ee-encap, mcp-protocol-version, mcp-session-id, payment-signature, x-payment', 'access-control-expose-headers': 'payment-required, payment-response' } });
     if (url.pathname.startsWith('/v1/auth/') || url.pathname === '/v1/me' || url.pathname.startsWith('/v1/me/')) {
-      try { const r = await account.route(req, env, url, json); if (r) return r; } catch { return json({ error: 'server_error' }, 500, 0); }
+      try { const r = await account.route(req, env, url, json, signsRecent(env.DB)); if (r) return r; } catch { return json({ error: 'server_error' }, 500, 0); }
+    }
+    if (url.pathname === '/v1/telegram' || url.pathname === '/v1/alerts/confirm' || url.pathname === '/v1/alerts/stop') {
+      try { return await alerts.open(req, env, url, signsRecent(env.DB)); } catch { return new Response('Something went wrong. Try again in a minute.', { status: 500 }); }
     }
     // Account (session cookie or API key) for everything below. A bad key is an error, not anonymous.
     const gated = url.pathname === '/mcp' || url.pathname === '/feed.xml' || url.pathname.startsWith('/v1');

@@ -23,8 +23,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=72">
-<script type="module" src="/account.js?v=6"></script>
+<link rel="stylesheet" href="/styles.css?v=73">
+<script type="module" src="/account.js?v=7"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=6"></script>
 </head>
@@ -88,6 +88,38 @@
       </form>
       <p class="acct-msg" id="wl-msg" aria-live="polite"></p>
       <ol class="feed acct-feed" id="wl-feed"></ol>
+    </div>
+
+    <div class="panel acct-card" id="alerts" hidden>
+      <p class="label">Alerts</p>
+      <p class="acct-help">New signs in a chat or your inbox, each with its source link, after every 15-minute read. Auspex keeps the chat id or address only while the alert exists.</p>
+      <form id="al-form">
+        <fieldset class="watch-kinds">
+          <legend class="seal-l">Send to</legend>
+          <label><input type="radio" name="channel" value="telegram" checked> Telegram</label>
+          <label><input type="radio" name="channel" value="email"> Email</label>
+        </fieldset>
+        <div id="al-mail" hidden>
+          <label class="seal-l" for="al-email">Email address</label>
+          <input class="seal-in" id="al-email" name="email" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com">
+        </div>
+        <label class="seal-l" for="al-syms">Tickers <small>(optional, comma separated)</small></label>
+        <input class="seal-in" id="al-syms" name="symbols" maxlength="600" autocomplete="off" spellcheck="false" placeholder="CASHCAT, NVDA">
+        <fieldset class="watch-kinds">
+          <legend class="seal-l">Kinds <small>(none ticked: all but HoodLock)</small></legend>
+          <label><input type="checkbox" name="kinds" value="proposed"> Pull request</label>
+          <label><input type="checkbox" name="kinds" value="registry"> Registry</label>
+          <label><input type="checkbox" name="kinds" value="oracle"> Oracle</label>
+          <label><input type="checkbox" name="kinds" value="listing"> Listing</label>
+          <label><input type="checkbox" name="kinds" value="contract"> Contract</label>
+          <label><input type="checkbox" name="kinds" value="trading_contract"> Trading</label>
+          <label><input type="checkbox" name="kinds" value="lock"> HoodLock</label>
+          <label><input type="checkbox" name="kinds" value="check"> Enclaus contract check</label>
+        </fieldset>
+        <button type="submit" class="btn btn-solid btn-sm" id="al-go">Link Telegram</button>
+      </form>
+      <div class="acct-msg" id="al-msg" aria-live="polite"></div>
+      <ul class="acct-keys" id="al-list"></ul>
     </div>
 
     <div class="panel acct-card">

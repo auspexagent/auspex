@@ -3,7 +3,7 @@
 // signed with HMAC-SHA256 over the raw body (header X-Auspex-Signature: sha256=<hex>), keyed by the secret that
 // was returned once, when the watch was made. The same secret deletes the watch.
 
-export const KINDS = ['registry', 'ofc', 'proposed', 'oracle', 'listing', 'contract', 'trading_contract'];
+export const KINDS = ['registry', 'ofc', 'proposed', 'oracle', 'listing', 'contract', 'trading_contract', 'lock', 'check'];
 const MAX_PER_IP_HOUR = 5;
 const MAX_ACTIVE_PER_IP = 10;
 const MAX_FAILS = 5;
@@ -48,7 +48,7 @@ export function matches(w, s) {
   return true;
 }
 
-const LABEL = { registry: 'Custody registry', ofc: 'BitGo OFC list', proposed: 'BitGo pull request', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract' };
+export const LABEL = { registry: 'Custody registry', ofc: 'BitGo OFC list', proposed: 'BitGo pull request', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock', check: 'Enclaus check' };
 export const line = (s) => `${LABEL[s.kind] ?? s.kind} · ${s.symbol ?? 'Robinhood Chain'} · ${s.at.slice(0, 16).replace('T', ' ')} UTC · ${s.note ?? ''} · ${s.source_url}`;
 
 /** Body for one delivery, shaped for the receiving host. */
@@ -58,6 +58,12 @@ export function payload(url, signs) {
   if (h === 'discord.com' || h === 'discordapp.com') return { content: text };
   if (h === 'hooks.slack.com') return { text };
   return { type: 'auspex.signs', sent_at: new Date().toISOString(), signs };
+}
+
+/** Alerts in use on an account: live webhooks plus Telegram and email alerts that have not been stopped. */
+export async function used(db, accountId) {
+  const r = await db.prepare("SELECT (SELECT COUNT(*) FROM watches WHERE account_id = ?1 AND disabled = 0) + (SELECT COUNT(*) FROM alerts WHERE account_id = ?1 AND status != 'stopped') AS n").bind(accountId).first();
+  return r?.n ?? 0;
 }
 
 export async function create(req, env, json, w = null, limits = null) {
@@ -76,8 +82,7 @@ export async function create(req, env, json, w = null, limits = null) {
   if (recent.n >= MAX_PER_IP_HOUR) return json({ error: 'rate_limited', hint: `${MAX_PER_IP_HOUR} watches per hour` }, 429, 0);
   if (active.n >= MAX_ACTIVE_PER_IP) return json({ error: 'too_many_watches', hint: `${MAX_ACTIVE_PER_IP} active per address` }, 429, 0);
   const cap = limits?.watches ?? 3;
-  const mineN = await db.prepare('SELECT COUNT(*) n FROM watches WHERE account_id = ? AND disabled = 0').bind(w.account.id).first();
-  if (mineN.n >= cap) return json({ error: 'too_many_watches', hint: `${cap} active watches on this account` }, 429, 0);
+  if ((await used(db, w.account.id)) >= cap) return json({ error: 'too_many_watches', hint: `${cap} alerts on this account, Telegram and email included` }, 429, 0);
   const id = rand(8), secret = rand(24);
   const last = (await db.prepare('SELECT COALESCE(MAX(id), 0) m FROM signs').first()).m;
   await db.prepare('INSERT INTO watches (id, url, secret, symbols, kinds, created_at, ip_hash, last_sign_id, account_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')

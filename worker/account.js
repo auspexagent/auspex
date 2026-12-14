@@ -12,6 +12,8 @@
 import { createPublicClient, defineChain, getAddress, http, recoverMessageAddress } from 'viem';
 import { createSiweMessage, parseSiweMessage } from 'viem/siwe';
 import { fetchRetry } from './net.js';
+import * as alerts from './alerts.js';
+import { KINDS, used } from './watch.js';
 
 export const CHAIN_ID = 4663;
 const COOKIE = 'auspex_s';
@@ -226,7 +228,7 @@ export async function me(env, w, json) {
     db.prepare('SELECT id, prefix, name, created_at, last_used_at FROM api_keys WHERE account_id = ? AND revoked = 0 ORDER BY created_at').bind(id).all(),
     db.prepare('SELECT COUNT(*) n FROM asks WHERE account_id = ? AND at > ? AND status < 500').bind(id, dayAgo()).first(),
     db.prepare("SELECT COUNT(*) n, SUM(status = 'true') t, SUM(first) f FROM seals WHERE account_id = ?").bind(id).first(),
-    db.prepare('SELECT COUNT(*) n FROM watches WHERE account_id = ? AND disabled = 0').bind(id).first(),
+    used(db, id),
     db.prepare('SELECT COALESCE(SUM(u.n), 0) n FROM api_usage u JOIN api_keys k ON k.id = u.key_id WHERE k.account_id = ? AND u.day = ?').bind(id, now().slice(0, 10)).first(),
   ]);
   const L = LIMITS[w.tier];
@@ -239,14 +241,12 @@ export async function me(env, w, json) {
     partner: w.tier === 'partner' && partner ? { id: partner.id, name: partner.name, symbol: partner.symbol, token: partner.token, min: String(partner.min) } : null,
     holder_tiers: holderTiersOn(env) ? { token: env.AUSPEX_TOKEN, holder_min: env.TIER_HOLDER_MIN ?? null, pro_min: env.TIER_PRO_MIN ?? null } : null,
     limits: L,
-    usage: { asks_24h: asks?.n ?? 0, api_today: usage?.n ?? 0, watches: watches?.n ?? 0 },
+    usage: { asks_24h: asks?.n ?? 0, api_today: usage?.n ?? 0, watches },
     seals: { total: seals?.n ?? 0, true: seals?.t ?? 0, first: seals?.f ?? 0 },
     watchlist: wl ? { symbols: JSON.parse(wl.symbols), kinds: JSON.parse(wl.kinds), updated_at: wl.updated_at } : { symbols: [], kinds: [], updated_at: null },
     keys: keys.results,
   });
 }
-
-const KINDS = ['proposed', 'registry', 'ofc', 'oracle', 'listing', 'contract', 'trading_contract'];
 
 async function saveWatchlist(req, env, w, json) {
   const b = await req.json().catch(() => null);
@@ -281,7 +281,7 @@ async function mySeals(env, w, json) {
 }
 
 /** /v1/auth/* and /v1/me/*. Returns null when the path is not one of these. */
-export async function route(req, env, url, json) {
+export async function route(req, env, url, json, selectRecent) {
   const p = url.pathname;
   const pj = priv(json);
   if (p === '/v1/auth/nonce' && req.method === 'GET') return nonce(env, url, pj);
@@ -296,5 +296,7 @@ export async function route(req, env, url, json) {
   const km = /^\/v1\/me\/keys\/([0-9a-f]{12})$/.exec(p);
   if (km && req.method === 'DELETE') return revokeKey(env, w, km[1], pj);
   if (p === '/v1/me/seals' && req.method === 'GET') return mySeals(env, w, pj);
+  const al = await alerts.manage(req, env, url, w, LIMITS[w.tier], pj, selectRecent);
+  if (al) return al;
   return pj({ error: 'not_found' }, 404);
 }

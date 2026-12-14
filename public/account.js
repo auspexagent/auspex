@@ -43,13 +43,14 @@ function paint(me) {
   $('#acct-use').innerHTML = [
     ['Private questions, last 24 h', `${num(U.asks_24h)} of ${num(L.ask_per_day)}`],
     ['API requests today (UTC)', `${num(U.api_today)} of ${num(L.api_per_day)}`],
-    ['Webhook alerts', `${num(U.watches)} of ${num(L.watches)}`],
+    ['Alerts in use', `${num(U.watches)} of ${num(L.watches)}`],
     ['Seals', `${num(me.seals.total)} · ${num(me.seals.true || 0)} true · ${num(me.seals.first || 0)} first`],
   ].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#wl-in').value = me.watchlist.symbols.join(', ');
   keys(me.keys);
   watchFeed(me.watchlist.symbols);
   mySeals();
+  alerts();
 }
 
 function keys(list) {
@@ -102,6 +103,77 @@ $('#key-form').addEventListener('submit', async (e) => {
     $('#key-name').value = '';
     keys((await call('/v1/me')).keys);
   } catch (err) { msg.textContent = `No key made: ${err.message}`; }
+});
+
+const CHANNEL = { telegram: 'Telegram', email: 'Email' };
+const ALERT_STATE = { active: 'on', pending: 'waiting for you to confirm', stopped: 'stopped: messages did not arrive' };
+let alertPoll = 0, jumped = false;
+
+// The panel stays hidden on a deployment with no channel set up.
+async function alerts() {
+  const panel = $('#alerts'), out = $('#al-list');
+  let r;
+  try { r = await call('/v1/me/alerts'); } catch { if (!panel.hidden) out.innerHTML = '<li class="acct-dim">Your alerts could not load. Reload the page to try again.</li>'; return null; }
+  const on = Object.keys(CHANNEL).filter((c) => r.available[c]);
+  panel.hidden = !on.length && !r.channels.length;
+  $('#al-form').hidden = !on.length;
+  document.querySelectorAll('#al-form [name="channel"]').forEach((i) => { i.disabled = !on.includes(i.value); i.closest('label').hidden = i.disabled; });
+  const pick = document.querySelector('#al-form [name="channel"]:checked:not(:disabled)') || document.querySelector('#al-form [name="channel"]:not(:disabled)');
+  if (pick) { pick.checked = true; channelUI(); }
+  out.innerHTML = r.channels.length
+    ? r.channels.map((a) => `<li><b>${esc(CHANNEL[a.channel])}</b> <span>${esc(a.to || 'not linked yet')}</span> <span class="acct-dim">${esc(ALERT_STATE[a.status])} · ${esc(a.symbols.join(', ') || 'every token')} · ${esc(a.kinds.map((k) => KIND[k] || k).join(', ') || 'every kind except HoodLock')}</span> ${a.status === 'pending' ? '' : `<button type="button" class="link-btn" data-test="${esc(a.id)}">Send a test</button>`} <button type="button" class="link-btn" data-drop="${esc(a.id)}">Remove</button></li>`).join('')
+    : '<li class="acct-dim">No alerts yet.</li>';
+  if (!jumped && !panel.hidden && location.hash === '#alerts') { jumped = true; panel.scrollIntoView(); }
+  return r.channels;
+}
+
+function channelUI() {
+  const c = document.querySelector('#al-form [name="channel"]:checked')?.value;
+  $('#al-mail').hidden = c !== 'email';
+  $('#al-email').required = c === 'email';
+  $('#al-go').textContent = c === 'email' ? 'Send confirmation' : 'Link Telegram';
+}
+
+// After a link is made, look for the confirmation every 4 seconds for up to 3 minutes.
+function waitFor(id) {
+  clearInterval(alertPoll);
+  let n = 0;
+  alertPoll = setInterval(async () => {
+    const list = await alerts();
+    const done = list?.find((a) => a.id === id)?.status === 'active';
+    if (done) $('#al-msg').textContent = 'Linked. A test sign is on its way.';
+    if (done || ++n >= 45) clearInterval(alertPoll);
+  }, 4000);
+}
+
+$('#al-form').addEventListener('change', (e) => { if (e.target.name === 'channel') channelUI(); });
+
+$('#al-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target), msg = $('#al-msg'), go = $('#al-go');
+  const channel = f.get('channel');
+  const symbols = String(f.get('symbols') || '').split(/[\s,]+/).map((x) => x.replace(/^\$/, '')).filter(Boolean);
+  go.disabled = true;
+  msg.textContent = 'Saving…';
+  try {
+    const r = await call('/v1/me/alerts', { method: 'POST', body: JSON.stringify({ channel, email: f.get('email'), symbols, kinds: f.getAll('kinds') }) });
+    if (channel === 'telegram') msg.innerHTML = `<p><a class="btn btn-solid btn-sm" href="${esc(r.link)}" rel="noopener" target="_blank">Open Telegram</a></p><p>Press Start in the chat. The link works once, for 15 minutes.</p>`;
+    else msg.textContent = 'Check your inbox and press the button in the message. It works for 24 hours.';
+    waitFor(r.id);
+    alerts();
+  } catch (err) { msg.textContent = `Not saved: ${err.message}`; }
+  finally { go.disabled = false; }
+});
+
+$('#al-list').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-test], [data-drop]');
+  if (!b) return;
+  const msg = $('#al-msg');
+  b.disabled = true;
+  try {
+    if (b.dataset.test) { await call(`/v1/me/alerts/${b.dataset.test}/test`, { method: 'POST' }); msg.textContent = 'Test sent.'; b.disabled = false; }
+    else { await call(`/v1/me/alerts/${b.dataset.drop}`, { method: 'DELETE' }); msg.textContent = 'Removed. Auspex has deleted the chat or address.'; await alerts(); }
+  } catch (err) { b.disabled = false; msg.textContent = err.message; }
 });
 
 $('#key-list').addEventListener('click', async (e) => {

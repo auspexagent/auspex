@@ -96,6 +96,7 @@ An account is a wallet address. Sign in at [auspexagent.com/account](https://aus
 | `GET /v1/leads` | Measured time between signs, per token and as medians |
 | `GET /v1/gaps` | Registry stock tokens without a Chainlink feed, and the reverse |
 | `GET /v1/status` | When each source was last read, and the last error |
+| `GET · POST /v1/me/alerts`, `DELETE /v1/me/alerts/{id}`, `POST /v1/me/alerts/{id}/test` | Telegram and email alerts of the signed-in account (session only). A channel answers `channel_off` until it is configured on the deployment |
 | `POST /v1/watch` · `/feed.xml` | Webhook alerts (HMAC-signed, or Discord/Slack) and an Atom feed |
 | `POST /mcp` | MCP server over Streamable HTTP: `claude mcp add --transport http auspex https://auspexagent.com/mcp`. Example agent: [`examples/sign-watcher`](examples/sign-watcher) |
 | `GET /v1/stats` · `/v1/sky` · `/v1/head` | Counts, one point per token, the latest block |
@@ -139,6 +140,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `worker/enclaus.js` | Contract checks by Enclaus (Kestrel) for project tokens, once a day, with a partner key |
 | `worker/parse.js` | Reads `hoodethTokens.ts`, `ofcHoodethTokens.ts`, pull request diffs and the Chainlink feed list |
 | `worker/leads.js` | Time between signs from stored records |
+| `worker/alerts.js` | Telegram and email alerts: one-time link or confirmation, test sign, daily limits, deliveries, /stop and unsubscribe (both delete the chat id or address) |
 | `worker/watch.js` | Webhook watches: URL checks, filters, signed deliveries |
 | `worker/mcp.js` | The MCP server and its tools |
 | `worker/x402.js` | Paid calls: quotes, payment checks, facilitator verify and settle, replay lock |
@@ -172,6 +174,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | [`net.test.js`](test/net.test.js) | Upstream reads: retry on 5xx and network errors, no retry on 404, timeouts, backoff |
 | [`sources.test.js`](test/sources.test.js), [`parse.test.js`](test/parse.test.js) | BitGo registry and feed parsers against fixtures |
 | [`gaps.test.js`](test/gaps.test.js), [`leads.test.js`](test/leads.test.js) | Listing against registry, lead times |
+| [`alerts.test.js`](test/alerts.test.js) | Telegram linking and /stop, email double opt-in and unsubscribe, sending limits, delivery cursor |
 | [`watch.test.js`](test/watch.test.js), [`mcp.test.js`](test/mcp.test.js), [`ask.test.js`](test/ask.test.js), [`swap.test.js`](test/swap.test.js) | Webhook payloads and HMAC, MCP tools, the encrypted-only ask path, swap quote checks |
 
 ## Run it locally
