@@ -306,19 +306,29 @@ async function verifySeal(c) {
   return out;
 }
 
-async function leaders() {
+const monthName = (m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const finderLink = (r, name) => (r ? `<a href="/finder/${esc(r)}"><code>${esc(name)}</code></a>` : `<code>${esc(name)}</code>`);
+
+async function leaders(round = new Date().toISOString().slice(0, 7)) {
   const el = $('#leaders');
   if (!el) return;
+  const pick = $('#lb-round');
   try {
-    const { leaders: rows, rewards } = await get('/v1/seals/leaders');
+    const { leaders: rows, rewards, rounds } = await get(`/v1/seals/leaders?round=${encodeURIComponent(round)}`);
+    if (!pick.dataset.ready) {
+      pick.dataset.ready = '1';
+      pick.innerHTML = [...new Set([round, ...rounds])].map((m) => `<option value="${esc(m)}">${esc(monthName(m))}</option>`).join('') + '<option value="all">All time</option>';
+      pick.value = round;
+      pick.addEventListener('change', () => leaders(pick.value));
+    }
     el.innerHTML = rows.length
-      ? rows.slice(0, 10).map((r) => `<li><span>#${r.rank}</span><code>${esc(r.finder)}</code><span>${r.first ? `<span class="st st-first">${r.first} first</span>` : ''}<span class="st st-true">${r.true} true</span>${r.false ? `<span class="st st-false">${r.false} false</span>` : ''}${r.open ? `<span class="st">${r.open} open</span>` : ''}</span><span class="what">last reveal ${esc(when(r.last_at))}</span></li>`).join('')
-      : '<li class="state">No revealed seal from a signed-in account yet; the first seal in the ledger was made before sign-in existed. The first true call takes the top line.</li>';
+      ? rows.slice(0, 10).map((r) => `<li><span>#${r.rank}</span>${finderLink(r.record, r.finder)}<span>${r.first ? `<span class="st st-first">${r.first} first</span>` : ''}<span class="st st-true">${r.true} true</span>${r.false ? `<span class="st st-false">${r.false} false</span>` : ''}${r.open ? `<span class="st">${r.open} open</span>` : ''}</span><span class="what">last reveal ${esc(when(r.last_at))}</span></li>`).join('')
+      : `<li class="state">${round === 'all' ? 'No revealed seal from a signed-in account yet.' : `No verdict in ${esc(monthName(round))} yet.`} The first true call takes the top line.</li>`;
     const rw = $('#rewards');
     if (rewards.on) {
       rw.hidden = false;
       rw.innerHTML = `<b>Reward: ${num(rewards.amount)} $AUSPEX</b>, enough for the Holder tier, for the first true seal of a record from a signed-in account: a merge call sealed at least an hour before the merge, or a registry commit that adds a token Auspex had not recorded yet, in BitGo's master branch and made after 10 Dec 2026. Paid by hand from the team wallet on Robinhood Chain, at most ${rewards.weekly_cap} a UTC week. Pool: ${num(rewards.pool_left)} of ${num(rewards.pool)} $AUSPEX left; when it is spent the reward ends. Each reward is listed here with its payment transaction.`
-        + (rewards.list.length ? `<ul>${rewards.list.map((p) => `<li><code>${esc(p.address)}</code> ${num(Number(p.amount))} $AUSPEX · ${esc(p.ref)} · ${p.status === 'paid' && p.tx_hash ? `<a href="${TX}${esc(p.tx_hash)}" rel="noopener" target="_blank">paid</a>` : esc(p.status)}</li>`).join('')}</ul>` : '');
+        + (rewards.list.length ? `<ul>${rewards.list.map((p) => `<li>${finderLink(p.record, p.address)} ${num(Number(p.amount))} $AUSPEX · ${esc(p.ref)} · ${p.status === 'paid' && p.tx_hash ? `<a href="${TX}${esc(p.tx_hash)}" rel="noopener" target="_blank">paid</a>` : esc(p.status)}</li>`).join('')}</ul>` : '');
     } else rw.hidden = true;
   } catch { el.innerHTML = '<li class="state">The leaderboard did not load.</li>'; }
 }

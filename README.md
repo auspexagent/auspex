@@ -167,6 +167,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | [`anchor-signs.test.js`](test/anchor-signs.test.js) | Sign leaves, anchor statements, and the anchor transaction data before and after the contract |
 | [`seals.test.js`](test/seals.test.js) | Which proof link each kind of seal needs (BitGo commit or PR, transaction hash, feed address, http link) |
 | [`cup-rule.test.js`](test/cup-rule.test.js) | Registry seals: commit in BitGo's master branch, made after the cup opened, adding a new token; later checks; claiming a cup place |
+| [`finder.test.js`](test/finder.test.js) | Finder records: revealed seals only, no wallet address or private field, same 404 for closed-only and unknown ids; monthly leaderboard rounds |
 | [`merge.test.js`](test/merge.test.js) | Merge calls: true only when the pull request changes the token list and merges after the seal; reward rule (pool, one-hour lead, new finds only); First Find Cup places; the `call_merge` MCP tool |
 | [`public-syntax.test.js`](test/public-syntax.test.js) | Every browser script in `public/` parses, so a typo cannot reach the site |
 | [`public-links.test.js`](test/public-links.test.js) | Every internal link and `#fragment` in `public/*.html` has a page, file or id behind it; every page loads the same stylesheet version |

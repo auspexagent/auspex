@@ -298,26 +298,61 @@ export async function callMerge(req, env, json, w) {
   return json({ ...r, receipt: { v: 1, app: 'auspex', commit, salt, body }, judged: 'when the pull request is merged or closed; checked every 15 minutes' }, 201, 0);
 }
 
-// Leaderboard over revealed seals, per account. Accounts show as a short wallet address; only revealed seals count,
-// and each record (ref) counts once per account.
-export async function leaders(env, json) {
-  const rows = (await env.DB.prepare(`SELECT a.address, COUNT(DISTINCT CASE WHEN s.status = 'true' THEN s.ref END) AS true_n,
+const shortOf = (x) => `${x.slice(0, 6)}…${x.slice(-4)}`;
+// A round is a UTC month. A seal belongs to the month of its current verdict, so it moves only if the verdict does.
+const JUDGED = 'COALESCE(v.created_at, s.revealed_at)';
+const ROUND = /^20\d\d-(0[1-9]|1[0-2])$/;
+const TALLY = `COUNT(DISTINCT CASE WHEN s.status = 'true' THEN s.ref END) AS true_n,
       COUNT(DISTINCT CASE WHEN s.status = 'true' AND s.first = 1 THEN s.ref END) AS first_n,
-      COUNT(DISTINCT CASE WHEN s.status = 'false' THEN s.ref END) AS false_n,
-      COUNT(DISTINCT CASE WHEN s.status = 'review' THEN s.ref END) AS open_n,
-      MAX(s.revealed_at) AS last_at
-    FROM seals s JOIN accounts a ON a.id = s.account_id WHERE s.revealed_at IS NOT NULL
-    GROUP BY s.account_id ORDER BY first_n DESC, true_n DESC, false_n ASC, last_at ASC LIMIT 50`).all()).results;
+      COUNT(DISTINCT CASE WHEN s.status = 'false' THEN COALESCE(s.ref, s.commit_hash) END) AS false_n,
+      COUNT(DISTINCT CASE WHEN s.status = 'review' THEN COALESCE(s.ref, s.commit_hash) END) AS open_n`;
+
+// Leaderboard over revealed seals, per account: all time, or one monthly round (?round=YYYY-MM). Accounts show as a
+// short wallet address; only revealed seals count, and each record (ref) counts once per account.
+export async function leaders(env, json, round = null) {
+  if (round === 'all') round = null;
+  if (round && !ROUND.test(round)) return json({ error: 'bad_round', hint: 'round is a UTC month, YYYY-MM, or all' }, 400, 0);
+  const rows = (await env.DB.prepare(`SELECT a.address, a.record_id, ${TALLY}, MAX(s.revealed_at) AS last_at
+    FROM seals s JOIN accounts a ON a.id = s.account_id LEFT JOIN verdicts v ON v.id = s.verdict_id
+    WHERE s.revealed_at IS NOT NULL ${round ? `AND substr(${JUDGED}, 1, 7) = ?` : ''}
+    GROUP BY s.account_id ORDER BY first_n DESC, true_n DESC, false_n ASC, last_at ASC LIMIT 50`).bind(...(round ? [round] : [])).all()).results;
+  const rounds = (await env.DB.prepare(`SELECT DISTINCT substr(${JUDGED}, 1, 7) AS m FROM seals s LEFT JOIN verdicts v ON v.id = s.verdict_id
+    WHERE s.revealed_at IS NOT NULL AND s.account_id IS NOT NULL ORDER BY m DESC`).all()).results.map((r) => r.m);
   const spent = await env.DB.prepare("SELECT COALESCE(SUM(CAST(amount AS INTEGER)), 0) s FROM rewards WHERE status != 'void'").first().catch(() => ({ s: 0 }));
-  const paid = (await env.DB.prepare(`SELECT r.commit_hash, r.ref, r.amount, r.status, r.paid_at, r.tx_hash, a.address FROM rewards r JOIN accounts a ON a.id = r.account_id
+  const paid = (await env.DB.prepare(`SELECT r.commit_hash, r.ref, r.amount, r.status, r.paid_at, r.tx_hash, a.address, a.record_id AS record FROM rewards r JOIN accounts a ON a.id = r.account_id
     WHERE r.status != 'void' ORDER BY r.created_at DESC LIMIT 50`).all().catch(() => ({ results: [] }))).results;
   const claims = await claimsOf(env.DB);
-  const short = (x) => `${x.slice(0, 6)}…${x.slice(-4)}`;
   return json({
-    leaders: rows.map((r, i) => ({ rank: i + 1, finder: short(r.address), first: r.first_n, true: r.true_n, false: r.false_n, open: r.open_n, last_at: r.last_at })),
-    rule: 'Revealed seals only. Each record counts once per account. Ranked by first, then true, then fewer false.',
-    rewards: { ...rewardRule(env), pool_left: Math.max(0, rewardRule(env).pool - spent.s), token: env.AUSPEX_TOKEN, list: paid.map((p) => ({ ...p, address: short(p.address), ...owedWithClaim(p, claims) })) },
+    round: round ?? 'all', rounds,
+    leaders: rows.map((r, i) => ({ rank: i + 1, finder: shortOf(r.address), record: r.record_id, first: r.first_n, true: r.true_n, false: r.false_n, open: r.open_n, last_at: r.last_at })),
+    rule: 'Revealed seals only. Each record counts once per account. Ranked by first, then true, then fewer false. A round is a UTC month and counts the verdicts made in it.',
+    rewards: { ...rewardRule(env), pool_left: Math.max(0, rewardRule(env).pool - spent.s), token: env.AUSPEX_TOKEN, list: paid.map((p) => ({ ...p, address: shortOf(p.address), ...owedWithClaim(p, claims) })) },
   }, 200, 60);
+}
+
+/** A finder's public record: every revealed seal of one account. Null when there is none, so an account that only
+ *  holds unopened seals looks the same as one that does not exist. */
+export async function recordOf(db, id) {
+  const head = await db.prepare(`SELECT a.id, a.address, ${TALLY}, COUNT(*) AS calls, MIN(s.sealed_at) AS since
+    FROM accounts a JOIN seals s ON s.account_id = a.id WHERE a.record_id = ? AND s.revealed_at IS NOT NULL GROUP BY a.id`).bind(id).first();
+  return head ?? null;
+}
+
+const RECORD_MAX = 200;
+export async function record(id, env, json) {
+  const db = env.DB;
+  const h = await recordOf(db, id);
+  if (!h) return json({ error: 'not_found', hint: 'No finder page here. A page exists once its account has revealed a seal.' }, 404, 0);
+  const rows = (await db.prepare(`SELECT s.commit_hash, s.sealed_at, s.revealed_at, ${JUDGED} AS judged_at, s.kind, s.ref, s.status, s.first, s.detail, s.body, s.lead_s, s.commit_at, s.finder, s.verdict_id,
+      s.anchor_id, sa.tx_hash AS anchor_tx, v.anchor_id AS verdict_anchor_id, va.tx_hash AS verdict_anchor_tx
+    FROM seals s LEFT JOIN verdicts v ON v.id = s.verdict_id LEFT JOIN anchors sa ON sa.id = s.anchor_id LEFT JOIN anchors va ON va.id = v.anchor_id
+    WHERE s.account_id = ? AND s.revealed_at IS NOT NULL ORDER BY s.sealed_at DESC LIMIT ${RECORD_MAX}`).bind(h.id).all()).results;
+  return json({
+    finder: shortOf(h.address), record: id, page: `https://auspexagent.com/finder/${id}`, since: h.since,
+    totals: { calls: h.calls, first: h.first_n, true: h.true_n, false: h.false_n, open: h.open_n },
+    note: 'Revealed seals only, newest first. Totals count each record once; calls counts every revealed seal. lead_s is the time from the seal to the merge, for merge calls. Seals, verdicts and anchors can be checked from /v1/seals/{commit}; that a seal belongs to this wallet is Auspex\'s own record.',
+    calls: rows.map((r) => (r.status === 'review' ? { ...r, judged_at: null } : r)),
+  }, 200, 30);
 }
 
 async function one(db, c) {
@@ -437,7 +472,7 @@ export function cupPlaces(cup, rows, paid = {}, now = new Date().toISOString(), 
     const place = places.length + 1;
     const payable = new Date(Date.parse(s.judged_at) + cup.hold_hours * 3600e3).toISOString();
     places.push({
-      place, prize: cup.prizes[place - 1], finder: `${s.address.slice(0, 6)}…${s.address.slice(-4)}`, kind: s.kind, ref: s.ref,
+      place, prize: cup.prizes[place - 1], finder: shortOf(s.address), record: s.record_id ?? null, kind: s.kind, ref: s.ref,
       commit: s.commit_hash, sealed_at: s.sealed_at, judged_at: s.judged_at, payable_at: payable,
       claim_by: claimBy(cup, s.judged_at), claimed_at: claims[s.commit_hash] ?? null,
       status: paid[place] ? 'paid' : !claims[s.commit_hash] ? (now < claimBy(cup, s.judged_at) ? 'unclaimed' : 'lapsed') : now < payable ? 'holding' : 'owed', tx_hash: paid[place] ?? null,
@@ -449,7 +484,7 @@ export function cupPlaces(cup, rows, paid = {}, now = new Date().toISOString(), 
 async function places(env, now) {
   const c = CUP;
   const rows = (await env.DB.prepare(`SELECT s.commit_hash, s.account_id, s.ref, s.kind, s.status, s.first, s.lead_s, s.new_to_auspex, s.sealed_at, s.commit_at, s.adds_token,
-      v.created_at AS judged_at, a.address
+      v.created_at AS judged_at, a.address, a.record_id
     FROM seals s JOIN accounts a ON a.id = s.account_id JOIN verdicts v ON v.id = s.verdict_id
     WHERE s.status = 'true' AND s.first = 1 AND s.kind IN ('merge', 'registry') AND s.sealed_at >= ? AND s.sealed_at < ?
     ORDER BY v.created_at LIMIT 200`).bind(c.opens, c.closes).all().catch(() => ({ results: [] }))).results;

@@ -4,6 +4,13 @@ Dates are UTC.
 
 ## Unreleased
 
+## 0.9.0 (2026-12-14)
+
+- Finder records: every account with a revealed seal has a public page at `/finder/{id}` with each revealed call, its verdict, the lead time of a true merge call, and the anchors that hold it. Each row is checked in the browser with the same code as `/quantum` (moved to `public/verify.js`). The id is random (migration `0020_finder_record.sql`) and the wallet shows in short form. Closed seals are neither listed nor counted; an account that has revealed nothing answers 404, the same as an unknown id. The page says what the check does not cover: that a seal belongs to a wallet is Auspex's own record. JSON at `GET /v1/records/{id}`, MCP tool `finder_record`.
+- Monthly leaderboard rounds: `/v1/seals/leaders?round=YYYY-MM` counts the verdicts made in one UTC month, `rounds` lists the months that have any. `/seal` opens on the current month, with all time one click away.
+- The leaderboard counted every false or open seal without a record reference as none; each now counts once.
+- The reveal form says before you press that a revealed seal, its link and its note are public and show on the finder page.
+
 - First Find Cup: each won place's claim state, and the sign-in and Claim buttons, now sit directly under the prizes on `/token#cup`. They were only in the standings at the end of the section, and a signed-out winner saw no button.
 
 ## 0.8.0 (2026-12-14)

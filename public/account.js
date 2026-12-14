@@ -49,6 +49,8 @@ function paint(me) {
   $('#wl-in').value = me.watchlist.symbols.join(', ');
   keys(me.keys);
   watchFeed(me.watchlist.symbols);
+  $('#my-record').hidden = !me.record;
+  if (me.record) $('#my-record a').href = `/finder/${me.record}`;
   mySeals();
   alerts();
 }

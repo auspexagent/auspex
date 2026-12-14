@@ -127,7 +127,10 @@ get('/v1/cup').then((c) => {
   for (const p of c.places) {
     const li = el('li');
     li.append(el('span', null, `${ORD[p.place - 1]} · ${num(p.prize)}`));
-    li.append(el('code', null, p.finder));
+    const who = el(p.record ? 'a' : 'span');
+    if (p.record) who.href = `/finder/${p.record}`;
+    who.append(el('code', null, p.finder));
+    li.append(who);
     const seal = el('a', null, `${p.kind} ${p.ref}`); seal.href = `/v1/seals/${p.commit}`;
     li.append(seal);
     const st = el('span');

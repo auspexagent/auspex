@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmap: what is live and what is next · Auspex</title>
-<meta name="description" content="Everything Auspex runs today, each line with a link to check it, and the plan in build order: finder records, staked calls, an on-chain sign verifier and a burn from paid calls. Plans are marked as plans.">
+<meta name="description" content="Everything Auspex runs today, each line with a link to check it, and the plan in build order: staked calls, an on-chain sign verifier and a burn from paid calls. Plans are marked as plans.">
 <link rel="canonical" href="https://auspexagent.com/roadmap">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://auspexagent.com/roadmap">
@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=75">
+<link rel="stylesheet" href="/styles.css?v=76">
 <script src="/roadmap.js?v=1" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
@@ -128,6 +128,12 @@
         <li><div><b>Alerts in Telegram and by email</b><p>Choose tokens or kinds of sign once. After each 15-minute read, new matches reach your chat or inbox with their source links. Linking sends a test sign. /stop or the unsubscribe link deletes the chat id or address.</p></div><a href="/account#alerts">Set an alert</a></li>
       </ul>
     </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-14">14 Dec 2026</time><span>Release 0.9.0</span></h3>
+      <ul class="r-rows">
+        <li><div><b>A public record for every finder</b><p>Each account with a revealed seal has its own page: every revealed call, its verdict, how long before the merge a true merge call was sealed, and the anchor that holds it. Each row can be checked in your browser. The leaderboard has monthly rounds, so a new finder starts level.</p></div><a href="/seal#leaders-h">Open the leaderboard</a></li>
+      </ul>
+    </li>
   </ol>
 </section>
 
@@ -139,18 +145,6 @@
     <li>
       <span class="r-n" aria-hidden="true">01</span>
       <div class="r-head">
-        <h3>A public record for every finder</h3>
-        <p class="r-for">For finders, and for anyone reading their calls.</p>
-        <span class="st">Planned, not live</span>
-      </div>
-      <div class="r-body">
-        <p>Each account that seals gets its own page: every call, its verdict, how long before the merge it was sealed, and the anchor that holds it. One link carries your whole record, and each row passes the same browser check as the quantum page. The leaderboard gains monthly rounds, so a new finder is not ranked against months of history.</p>
-        <p class="r-when"><b>Live when</b>A finder page loads for any account with a revealed seal, and each row on it verifies in the browser.</p>
-      </div>
-    </li>
-    <li>
-      <span class="r-n" aria-hidden="true">02</span>
-      <div class="r-head">
         <h3>Staked calls</h3>
         <p class="r-for">For holders and finders.</p>
         <span class="st">Planned, not live</span>
@@ -161,7 +155,7 @@
       </div>
     </li>
     <li>
-      <span class="r-n" aria-hidden="true">03</span>
+      <span class="r-n" aria-hidden="true">02</span>
       <div class="r-head">
         <h3>A sign verifier on chain</h3>
         <p class="r-for">For builders and agents.</p>
@@ -173,7 +167,7 @@
       </div>
     </li>
     <li>
-      <span class="r-n" aria-hidden="true">04</span>
+      <span class="r-n" aria-hidden="true">03</span>
       <div class="r-head">
         <h3>Paid calls buy and burn AUSPEX</h3>
         <p class="r-for">For holders.</p>

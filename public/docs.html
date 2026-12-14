@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=75">
+<link rel="stylesheet" href="/styles.css?v=76">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -349,7 +349,11 @@ commit=&lt;commit&gt;</code></pre>
   </article>
   <article class="d-end" id="get-leaders">
     <h3><span class="d-m">GET</span> <code>/v1/seals/leaders</code></h3>
-    <p>Revealed seals per account, shown as a short wallet address: <code>first</code>, <code>true</code>, <code>false</code> and <code>open</code>, each record counted once per account. Also the reward rule (<code>rewards.on</code>, <code>amount</code>, <code>weekly_cap</code>) and every reward with its payment transaction. MCP tool <code>seal_leaders</code>.</p>
+    <p>Revealed seals per account, shown as a short wallet address: <code>first</code>, <code>true</code>, <code>false</code> and <code>open</code>, each record counted once per account. Also the reward rule (<code>rewards.on</code>, <code>amount</code>, <code>weekly_cap</code>) and every reward with its payment transaction. <code>round=YYYY-MM</code> keeps the verdicts made in one UTC month, <code>rounds</code> lists the months that have any, and without it you get all time. Each row carries <code>record</code>, the id of that finder's page. MCP tool <code>seal_leaders</code>.</p>
+  </article>
+  <article class="d-end" id="get-record">
+    <h3><span class="d-m">GET</span> <code>/v1/records/{id}</code></h3>
+    <p>One finder's track record, shown at <code>/finder/{id}</code>: <code>totals</code> and up to 200 revealed seals, newest first, each with its link and note, verdict, <code>lead_s</code> (seconds from the seal to the merge, for true merge calls) and the anchors that hold the seal and its verdict. The id is random and the wallet shows in short form. Closed seals are never listed or counted: an account that has revealed nothing answers <code>404</code>, the same as an id that does not exist. The browser check covers the seal, the verdict and the anchor; that a seal belongs to a wallet is Auspex's own record.</p>
   </article>
   <article class="d-end" id="get-seals">
     <h3><span class="d-m">GET</span> <code>/v1/seals</code> · <code>/v1/seals/{commit}</code> · <code>/v1/finders/{fingerprint}</code></h3>

@@ -199,7 +199,7 @@ async function verify(req, env, url, json) {
   catch (e) { return json({ error: e.message }, 401); }
   const db = env.DB;
   const t = now();
-  await db.prepare('INSERT INTO accounts (address, created_at, last_seen_at) VALUES (?, ?, ?) ON CONFLICT (address) DO UPDATE SET last_seen_at = excluded.last_seen_at').bind(addr, t, t).run();
+  await db.prepare('INSERT INTO accounts (address, created_at, last_seen_at, record_id) VALUES (?, ?, ?, ?) ON CONFLICT (address) DO UPDATE SET last_seen_at = excluded.last_seen_at, record_id = COALESCE(record_id, excluded.record_id)').bind(addr, t, t, rand(8)).run();
   const acct = await db.prepare('SELECT * FROM accounts WHERE address = ?').bind(addr).first();
   const token = rand(32);
   await db.prepare('INSERT INTO sessions (hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
@@ -228,7 +228,7 @@ export async function me(env, w, json) {
     db.prepare('SELECT symbols, kinds, updated_at FROM watchlists WHERE account_id = ?').bind(id).first(),
     db.prepare('SELECT id, prefix, name, created_at, last_used_at FROM api_keys WHERE account_id = ? AND revoked = 0 ORDER BY created_at').bind(id).all(),
     db.prepare('SELECT COUNT(*) n FROM asks WHERE account_id = ? AND at > ? AND status < 500').bind(id, dayAgo()).first(),
-    db.prepare("SELECT COUNT(*) n, SUM(status = 'true') t, SUM(first) f FROM seals WHERE account_id = ?").bind(id).first(),
+    db.prepare("SELECT COUNT(*) n, SUM(status = 'true') t, SUM(first) f, SUM(revealed_at IS NOT NULL) r FROM seals WHERE account_id = ?").bind(id).first(),
     used(db, id),
     db.prepare('SELECT COALESCE(SUM(u.n), 0) n FROM api_usage u JOIN api_keys k ON k.id = u.key_id WHERE k.account_id = ? AND u.day = ?').bind(id, now().slice(0, 10)).first(),
   ]);
@@ -244,6 +244,7 @@ export async function me(env, w, json) {
     limits: L,
     usage: { asks_24h: asks?.n ?? 0, api_today: usage?.n ?? 0, watches },
     seals: { total: seals?.n ?? 0, true: seals?.t ?? 0, first: seals?.f ?? 0 },
+    record: seals?.r ? w.account.record_id : null,
     watchlist: wl ? { symbols: JSON.parse(wl.symbols), kinds: JSON.parse(wl.kinds), updated_at: wl.updated_at } : { symbols: [], kinds: [], updated_at: null },
     keys: keys.results,
   });

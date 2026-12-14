@@ -950,3 +950,25 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 /* HoodLock signs: their logo beside the kind, and a plain symbol for tokens outside the registry */
 .f-logo { width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
 .f-sym-plain { color: var(--dim); }
+
+/* /finder/{id}: one finder's revealed calls */
+.finder-rec { padding-bottom: 5rem; }
+.finder-rec h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05; }
+.finder-rec h1 code { font: 500 clamp(1.9rem, 6.2vw, 3.6rem)/1.1 var(--f-mono) !important; letter-spacing: -.03em; color: var(--bone); }
+.f-lead { margin-top: 1rem; max-width: 40rem; color: var(--dim); font-size: 1.08rem; }
+.f-tot { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 2.2rem 0 0; }
+.f-tot dt { font: .9rem var(--f-body); color: var(--dim); }
+.f-tot dd { margin: .1rem 0 0; font: 500 2.4rem/1.1 var(--f-display, Newsreader), serif; color: var(--bone); font-variant-numeric: tabular-nums; }
+.f-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin: 1.8rem 0 0; }
+.finder-rec .ledger { margin-top: 3rem; }
+.finder-rec .ledger-head h2 { font-size: 1.5rem; margin: 0; }
+.f-what, .f-why, .f-proof-line { display: block; }
+.f-what { color: var(--bone); }
+.f-why { margin-top: .3rem; font: .9rem/1.5 var(--f-body); }
+.f-ahead { color: var(--ice); font-weight: 500; }
+.f-proof-line { margin-top: .35rem; }
+.lb-round { min-height: 2.25rem; padding: 0 .6rem; background: var(--ink); color: var(--bone); border: 1px solid var(--line); border-radius: var(--r); font: .8rem var(--f-mono); cursor: pointer; }
+.lb-round:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.fr-note { max-width: 46rem; margin: 1rem 0; color: var(--dim); font-size: .95rem; line-height: 1.55; }
+@media (max-width: 640px) { .finder-rec .ledger-head { display: block; } .finder-rec .ledger-head p { margin-top: .3rem; } }
+@media (max-width: 900px) { .f-list li:not(.vrf) > span:nth-child(3) { grid-column: 1 / -1; } }
