@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
-import { CUP, COMMITS_FROM, RULE_FROM, HELD, cupPlaces, leaders, onMaster, qualifies, reveal, recheck } from '../worker/seals.js';
+import { addedTokens, CUP, COMMITS_FROM, RULE_FROM, HELD, cupPlaces, leaders, onMaster, qualifies, reveal, recheck } from '../worker/seals.js';
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const SHA = 'a'.repeat(40);
+const entry = (k, name = k, dec = 18) => `erc20Token(\n  'id-${k}',\n  'hoodeth:${k}',\n  '${name}',\n  ${dec},\n  '0x${'1'.repeat(40)}',\n)`;
+const OLD = entry('aapl', 'Apple Inc.');
 const json = (b, status = 200) => Response.json(b, { status });
 
 function d1() {
@@ -23,12 +25,12 @@ function d1() {
 }
 
 // GitHub as the worker sees it: the commit exists, and "compare" says where master stands against it.
-function world(t, { compare = 'ahead', compareStatus = 200, date = '2026-12-16T09:00:00Z' } = {}) {
-  const gh = { compare, compareStatus };
+function world(t, { compare = 'ahead', compareStatus = 200, date = '2026-12-16T09:00:00Z', after = `${OLD}\n${entry('newtok')}` } = {}) {
+  const gh = { compare, compareStatus, rawStatus: 200 };
   const real = globalThis.fetch;
-  globalThis.fetch = async (url) => (String(url).includes('/compare/')
+  globalThis.fetch = async (url) => (String(url).startsWith('https://raw.') ? new Response(String(url).includes(SHA) ? after : OLD, { status: gh.rawStatus }) : String(url).includes('/compare/')
     ? Response.json({ status: gh.compare }, { status: gh.compareStatus })
-    : Response.json({ sha: SHA, files: [{ filename: 'modules/statics/src/coins/hoodethTokens.ts' }], commit: { committer: { date } } }));
+    : Response.json({ sha: SHA, parents: [{ sha: 'c'.repeat(40) }], files: [{ filename: 'modules/statics/src/coins/hoodethTokens.ts' }], commit: { committer: { date } } }));
   t.after(() => { globalThis.fetch = real; });
   const env = { DB: d1(), REWARD_FIRST: '1000000', REWARD_WEEKLY_CAP: '5', REWARD_POOL: '10000000' };
   const run = async (sealed_at = '2026-12-16T10:00:00.000Z') => {
@@ -86,7 +88,8 @@ test('the date rule starts at RULE_FROM; earlier seals keep the rule they were m
   assert.equal(qualifies(r, { ...s, sealed_at: '2026-12-13T10:05:11.447Z', commit_at: null }), true);
   assert.equal(qualifies(r, { ...s, sealed_at: RULE_FROM, commit_at: null }), false);
   assert.equal(qualifies(r, { ...s, sealed_at: RULE_FROM, commit_at: '2026-12-09T23:59:59.000Z' }), false);
-  assert.equal(qualifies(r, { ...s, sealed_at: RULE_FROM, commit_at: COMMITS_FROM }), true);
+  assert.equal(qualifies(r, { ...s, sealed_at: RULE_FROM, commit_at: COMMITS_FROM, adds_token: 1 }), true);
+  for (const n of [0, null, undefined]) assert.equal(qualifies(r, { ...s, sealed_at: RULE_FROM, commit_at: COMMITS_FROM, adds_token: n }), false);
 });
 
 test('a held place stays on the board, unpaid, past the 48 hours', async (t) => {
@@ -100,4 +103,31 @@ test('a held place stays on the board, unpaid, past the 48 hours', async (t) => 
   const l = await (await leaders(w.env, json)).json();
   assert.equal(l.rewards.list[0].status, 'on hold');
   assert.equal(l.rewards.pool_left, 9000000, 'a held reward still counts against the pool');
+});
+
+test('addedTokens: a rename, a decimals fix and a removal add nothing', () => {
+  assert.deepEqual(addedTokens(OLD, entry('aapl', 'Apple Inc. • Robinhood')), []);
+  assert.deepEqual(addedTokens(OLD, entry('aapl', 'Apple Inc.', 6)), []);
+  assert.deepEqual(addedTokens(OLD, ''), []);
+  assert.deepEqual(addedTokens(OLD, `${entry('b')}\n${OLD}`), ['hoodeth:b']);
+});
+
+test('a commit that only renames tokens is true, with no reward', async (t) => {
+  const w = world(t, { after: entry('aapl', 'Apple Inc. • Robinhood') });
+  assert.equal((await w.run()).status, 'true');
+  assert.equal(w.row().adds_token, 0); assert.equal(w.rewards().length, 0);
+});
+
+test('a token Auspex already recorded through another commit earns nothing', async (t) => {
+  const w = world(t);
+  w.env.DB.raw.exec("INSERT INTO signs (kind, token_key, at, source_url) VALUES ('registry', 'hoodeth:newtok', 'x', 'https://github.com/BitGo/BitGoJS/commit/other')");
+  await w.run();
+  assert.equal(w.row().adds_token, 0); assert.equal(w.rewards().length, 0);
+});
+
+test('when the list cannot be read the seal waits', async (t) => {
+  const w = world(t); w.gh.rawStatus = 404;
+  assert.equal((await w.run()).status, 'review');
+  w.gh.rawStatus = 200; await recheck(w.env);
+  assert.deepEqual([w.row().status, w.row().adds_token], ['true', 1]); assert.equal(w.rewards().length, 1);
 });

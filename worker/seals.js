@@ -3,6 +3,7 @@
 import * as pq from './pq.js';
 import { fetchRetry } from './net.js';
 import { checkUrl } from './watch.js';
+import { parseRegistry } from './parse.js';
 
 const REPO = 'BitGo/BitGoJS';
 const PATH = 'modules/statics/src/coins/hoodethTokens.ts';
@@ -89,6 +90,24 @@ export function judgeMerge(pr, files, sealedAt) {
 // commit with master settles it: master is "ahead" of, or "identical" to, every commit it contains.
 export const onMaster = (cmp) => cmp?.status === 'ahead' || cmp?.status === 'identical';
 
+/** Registry keys in the list after a commit that were not there before it. Renames and corrections add none. */
+export function addedTokens(before, after) {
+  const had = parseRegistry(before);
+  return [...parseRegistry(after).keys()].filter((k) => !had.has(k));
+}
+
+// Reads the whole list at the commit and at its parent: GitHub leaves the diff out when it is large.
+async function newTokens(db, j) {
+  const [before, after] = await Promise.all([j.parents[0].sha, j.sha].map(async (sha) => {
+    const r = await fetchRetry(`https://raw.githubusercontent.com/${REPO}/${sha}/${PATH}`);
+    if (!r.ok) throw new Error(`raw ${r.status}`);
+    return r.text();
+  }));
+  let n = 0;
+  for (const k of addedTokens(before, after)) if (!(await db.prepare("SELECT 1 FROM signs WHERE kind = 'registry' AND token_key = ?").bind(k).first())) n++;
+  return n;
+}
+
 async function check(kind, proof, env, sealedAt) {
   const gh = { 'User-Agent': 'auspex-verifier', Accept: 'application/vnd.github+json', ...(env.GITHUB_TOKEN ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}) };
   if (kind === 'merge') {
@@ -109,14 +128,17 @@ async function check(kind, proof, env, sealedAt) {
     const files = proof.type === 'commit' ? j.files || [] : j;
     const hit = files.some((f) => f.filename === PATH);
     const ref = proof.type === 'commit' ? `commit:${j.sha}` : `pull:${proof.id}`;
+    let adds = null;
     if (hit && proof.type === 'commit') {
       // Page 2 leaves out the file list, which is all this call does not need.
       const m = await fetchRetry(`https://api.github.com/repos/${REPO}/compare/${j.sha}...master?per_page=1&page=2`, { headers: gh }).catch(() => ({ ok: false, status: 0 }));
       if (!m.ok && m.status !== 404) return { status: 'review', ref, detail: `GitHub answered ${m.status}; will be checked again.` };
       if (!m.ok || !onMaster(await m.json())) return { status: 'false', ref, detail: "Not in BitGo's master branch." };
+      adds = await newTokens(env.DB, j).catch(() => -1);
+      if (adds < 0) return { status: 'review', ref, detail: 'The token list could not be read; will be checked again.' };
     }
     return hit
-      ? { status: 'true', ref, commit_at: proof.type === 'commit' ? new Date(j.commit.committer.date).toISOString() : null, detail: `Touches ${PATH.split('/').pop()}.`, url: proof.type === 'commit' ? `https://github.com/${REPO}/commit/${j.sha}` : null }
+      ? { status: 'true', ref, commit_at: proof.type === 'commit' ? new Date(j.commit.committer.date).toISOString() : null, adds_token: adds, detail: `Touches ${PATH.split('/').pop()}.`, url: proof.type === 'commit' ? `https://github.com/${REPO}/commit/${j.sha}` : null }
       : { status: 'false', ref, detail: 'Exists, but does not change the Robinhood Chain token list.' };
   }
   if (kind === 'wallet') {
@@ -195,8 +217,8 @@ export async function reveal(req, env, json) {
     const earlier = await db.prepare("SELECT COUNT(*) n FROM seals WHERE ref = ? AND status = 'true' AND sealed_at < ?").bind(ref, row.sealed_at).first();
     first = earlier.n ? 0 : 1;
   }
-  const stmts = [db.prepare('UPDATE seals SET revealed_at = ?, body = ?, kind = ?, ref = ?, status = ?, first = ?, new_to_auspex = ?, detail = ?, finder = ?, finder_sig = ?, lead_s = ?, commit_at = ? WHERE commit_hash = ?')
-    .bind(now, body, kind, ref, v.status, first, fresh, v.detail, finder?.fp ?? null, finder?.sig ?? null, v.lead_s ?? null, v.commit_at ?? null, c)];
+  const stmts = [db.prepare('UPDATE seals SET revealed_at = ?, body = ?, kind = ?, ref = ?, status = ?, first = ?, new_to_auspex = ?, detail = ?, finder = ?, finder_sig = ?, lead_s = ?, commit_at = ?, adds_token = ? WHERE commit_hash = ?')
+    .bind(now, body, kind, ref, v.status, first, fresh, v.detail, finder?.fp ?? null, finder?.sig ?? null, v.lead_s ?? null, v.commit_at ?? null, v.adds_token ?? null, c)];
   if (first) stmts.push(db.prepare("UPDATE seals SET first = 0 WHERE ref = ? AND commit_hash != ? AND sealed_at > ?").bind(ref, c, row.sealed_at));
   await db.batch(stmts);
   await signVerdict(env, c);
@@ -206,10 +228,11 @@ export async function reveal(req, env, json) {
 
 // Reward rule (off while REWARD_FIRST is 0): the first true seal for a record, made by a signed-in account, gets
 // REWARD_FIRST $AUSPEX, at most REWARD_WEEKLY_CAP rewards per UTC week, until REWARD_POOL is spent. A merge call
-// must be sealed at least an hour before the merge; a registry seal must name a commit Auspex had not recorded yet, made after COMMITS_FROM.
+// must be sealed at least an hour before the merge; a registry seal must name a commit Auspex had not recorded yet,
+// made after COMMITS_FROM, that adds a token Auspex had not recorded.
 // If an earlier seal for the same record is revealed later and takes "first", an unpaid reward moves to it.
 // Registry seals made from RULE_FROM on count for the cup and the reward only if BitGo made the commit after the cup
-// opened. Seals made before RULE_FROM keep the rule they were made under.
+// opened and it adds a token Auspex had no registry sign for. Seals made before RULE_FROM keep the rule they were made under.
 export const COMMITS_FROM = '2026-12-10T00:00:00.000Z';
 export const RULE_FROM = '2026-12-14T06:30:00.000Z';
 
@@ -234,14 +257,14 @@ export const rewardRule = (env) => ({
 export function qualifies(r, s) {
   if (!s || s.status !== 'true' || !s.first || !s.account_id || !r.kinds.includes(s.kind)) return false;
   if (s.kind === 'merge') return (s.lead_s ?? 0) >= r.min_lead_s;
-  return s.new_to_auspex === 1 && (s.sealed_at < RULE_FROM || (s.commit_at ?? '') >= COMMITS_FROM);
+  return s.new_to_auspex === 1 && (s.sealed_at < RULE_FROM || ((s.commit_at ?? '') >= COMMITS_FROM && s.adds_token > 0));
 }
 
 async function reward(env, c) {
   const r = rewardRule(env);
   if (!r.on) return;
   const db = env.DB;
-  const s = await db.prepare('SELECT commit_hash, account_id, ref, kind, status, first, lead_s, new_to_auspex, sealed_at, commit_at FROM seals WHERE commit_hash = ?').bind(c).first();
+  const s = await db.prepare('SELECT commit_hash, account_id, ref, kind, status, first, lead_s, new_to_auspex, sealed_at, commit_at, adds_token FROM seals WHERE commit_hash = ?').bind(c).first();
   if (!qualifies(r, s)) return;
   await db.prepare("UPDATE rewards SET status = 'void', note = 'an earlier seal for this record took first' WHERE ref = ? AND commit_hash != ? AND status = 'pending'").bind(s.ref, c).run();
   if (await db.prepare("SELECT 1 FROM rewards WHERE ref = ? AND status != 'void'").bind(s.ref).first()) return;
@@ -354,7 +377,7 @@ export async function recheck(env) {
       const earlier = await db.prepare("SELECT COUNT(*) n FROM seals WHERE ref = ? AND status = 'true' AND sealed_at < ?").bind(v.ref, row.sealed_at).first();
       first = earlier.n ? 0 : 1;
     }
-    const stmts = [db.prepare('UPDATE seals SET status = ?, ref = ?, first = ?, new_to_auspex = ?, detail = ?, lead_s = ?, commit_at = ? WHERE commit_hash = ?').bind(v.status, v.ref, first, await isNew(db, v), v.detail, v.lead_s ?? null, v.commit_at ?? null, row.commit_hash)];
+    const stmts = [db.prepare('UPDATE seals SET status = ?, ref = ?, first = ?, new_to_auspex = ?, detail = ?, lead_s = ?, commit_at = ?, adds_token = ? WHERE commit_hash = ?').bind(v.status, v.ref, first, await isNew(db, v), v.detail, v.lead_s ?? null, v.commit_at ?? null, v.adds_token ?? null, row.commit_hash)];
     if (first) stmts.push(db.prepare('UPDATE seals SET first = 0 WHERE ref = ? AND commit_hash != ? AND sealed_at > ?').bind(v.ref, row.commit_hash, row.sealed_at));
     await db.batch(stmts);
     await signVerdict(env, row.commit_hash);
@@ -408,7 +431,7 @@ export function cupPlaces(cup, rows, paid = {}, now = new Date().toISOString()) 
 
 export async function cup(env, json) {
   const c = CUP;
-  const rows = (await env.DB.prepare(`SELECT s.commit_hash, s.account_id, s.ref, s.kind, s.status, s.first, s.lead_s, s.new_to_auspex, s.sealed_at, s.commit_at,
+  const rows = (await env.DB.prepare(`SELECT s.commit_hash, s.account_id, s.ref, s.kind, s.status, s.first, s.lead_s, s.new_to_auspex, s.sealed_at, s.commit_at, s.adds_token,
       v.created_at AS judged_at, a.address
     FROM seals s JOIN accounts a ON a.id = s.account_id JOIN verdicts v ON v.id = s.verdict_id
     WHERE s.status = 'true' AND s.first = 1 AND s.kind IN ('merge', 'registry') AND s.sealed_at >= ? AND s.sealed_at < ?
@@ -419,7 +442,7 @@ export async function cup(env, json) {
   const places = cupPlaces(c, rows, paid, now);
   return json({
     ...c, state: cupState(c, now), total: c.prizes.reduce((a, b) => a + b, 0), token: env.AUSPEX_TOKEN,
-    rule: 'Places go to the first three accounts whose first find is judged true inside the window: a merge call sealed at least an hour before the merge, or a registry seal of a commit that is in BitGo\'s master branch, was made after the cup opened, and that Auspex had not recorded yet. One place per account. If an earlier seal of the same record is revealed later, it takes first and the place. Each prize is paid by hand after a 48-hour hold, with the transaction listed here; a place can stay on hold longer while the team reviews it. Places not won when the cup closes are not paid.',
+    rule: 'Places go to the first three accounts whose first find is judged true inside the window: a merge call sealed at least an hour before the merge, or a registry seal of a commit that is in BitGo\'s master branch, was made after the cup opened, and adds a token Auspex had not recorded yet. One place per account. If an earlier seal of the same record is revealed later, it takes first and the place. Each prize is paid by hand after a 48-hour hold, with the transaction listed here; a place can stay on hold longer while the team reviews it. Places not won when the cup closes are not paid.',
     rule_changed_at: RULE_FROM, places, places_left: c.prizes.length - places.length,
   }, 200, 60);
 }

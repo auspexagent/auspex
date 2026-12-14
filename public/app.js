@@ -317,7 +317,7 @@ async function leaders() {
     const rw = $('#rewards');
     if (rewards.on) {
       rw.hidden = false;
-      rw.innerHTML = `<b>Reward: ${num(rewards.amount)} $AUSPEX</b>, enough for the Holder tier, for the first true seal of a record from a signed-in account: a merge call sealed at least an hour before the merge, or a registry commit Auspex had not recorded yet, in BitGo's master branch and made after 10 Dec 2026. Paid by hand from the team wallet on Robinhood Chain, at most ${rewards.weekly_cap} a UTC week. Pool: ${num(rewards.pool_left)} of ${num(rewards.pool)} $AUSPEX left; when it is spent the reward ends. Each reward is listed here with its payment transaction.`
+      rw.innerHTML = `<b>Reward: ${num(rewards.amount)} $AUSPEX</b>, enough for the Holder tier, for the first true seal of a record from a signed-in account: a merge call sealed at least an hour before the merge, or a registry commit that adds a token Auspex had not recorded yet, in BitGo's master branch and made after 10 Dec 2026. Paid by hand from the team wallet on Robinhood Chain, at most ${rewards.weekly_cap} a UTC week. Pool: ${num(rewards.pool_left)} of ${num(rewards.pool)} $AUSPEX left; when it is spent the reward ends. Each reward is listed here with its payment transaction.`
         + (rewards.list.length ? `<ul>${rewards.list.map((p) => `<li><code>${esc(p.address)}</code> ${num(Number(p.amount))} $AUSPEX · ${esc(p.ref)} · ${p.status === 'paid' && p.tx_hash ? `<a href="${TX}${esc(p.tx_hash)}" rel="noopener" target="_blank">paid</a>` : esc(p.status)}</li>`).join('')}</ul>` : '');
     } else rw.hidden = true;
   } catch { el.innerHTML = '<li class="state">The leaderboard did not load.</li>'; }
