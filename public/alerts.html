@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alerts and API · Auspex</title>
-<meta name="description" content="Webhook alerts for new public signs on Robinhood Chain, an Atom feed, an MCP server, a free JSON API and paid calls over x402.">
+<meta name="description" content="Telegram, email and webhook alerts for new public signs on Robinhood Chain, an Atom feed, an MCP server, a free JSON API and paid calls over x402.">
 <link rel="canonical" href="https://auspexagent.com/alerts">
 <meta property="og:title" content="Alerts and API · Auspex">
-<meta property="og:description" content="Webhook alerts for new public signs on Robinhood Chain, an Atom feed, an MCP server, a free JSON API and paid calls over x402.">
+<meta property="og:description" content="Telegram, email and webhook alerts for new public signs on Robinhood Chain, an Atom feed, an MCP server, a free JSON API and paid calls over x402.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://auspexagent.com/alerts">
 <meta property="og:image" content="https://auspexagent.com/assets/og-v3.jpg">
@@ -66,8 +66,10 @@
   <div class="alerts-copy">
     <p class="label">Alerts</p>
     <h1 id="alerts-title">Get the <em>next</em> sign.</h1>
-    <p>Give Auspex a webhook and it posts each new sign that matches, after every 15-minute read. Discord and Slack webhook links get a plain message; any other URL gets JSON signed with HMAC-SHA256.</p>
-    <p class="alt-ways">No server? Follow the <a href="/feed.xml">Atom feed</a>, or filter it: <a href="/feed.xml?kind=proposed"><code>/feed.xml?kind=proposed</code></a>. Agents can use the <a href="/docs#mcp">MCP server</a> at <code>/mcp</code>.</p>
+    <p>In Telegram or your inbox: choose tokens or kinds of sign on your account page, and each new match arrives with its source link.</p>
+    <p><a class="btn btn-solid" href="/account#alerts">Use Telegram or email</a></p>
+    <p>On your own server or channel: give Auspex a webhook and it posts each new sign that matches, after every 15-minute read. Discord and Slack webhook links get a plain message; any other URL gets JSON signed with HMAC-SHA256.</p>
+    <p class="alt-ways">Also: follow the <a href="/feed.xml">Atom feed</a>, or filter it: <a href="/feed.xml?kind=proposed"><code>/feed.xml?kind=proposed</code></a>. Agents can use the <a href="/docs#mcp">MCP server</a> at <code>/mcp</code>.</p>
   </div>
   <form class="watch-form" id="watch-form">
     <label class="seal-l" for="watch-url">Webhook URL</label>

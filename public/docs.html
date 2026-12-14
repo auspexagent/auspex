@@ -214,7 +214,14 @@
 <section class="d-sec" id="alerts" aria-labelledby="h-alerts">
   <p class="kicker">04 / Alerts and MCP</p>
   <h2 id="h-alerts">Hear about it <em>first.</em></h2>
-  <p class="q-sub">Three ways to get new signs without polling the whole list: a webhook, an Atom feed, or the MCP server for agents.</p>
+  <p class="q-sub">New signs without polling the whole list: in Telegram, by email, through a webhook, as an Atom feed, or over MCP for agents.</p>
+
+  <article class="d-end" id="chat-mail">
+    <h3>Telegram and email</h3>
+    <p>Set on <a href="/account#alerts">your account page</a>, for chosen tokens or kinds of sign. Telegram: open the one-time link (15 minutes) and press Start in <a href="https://t.me/Auspex_Alert_bot" rel="noopener" target="_blank">@Auspex_Alert_bot</a>. Email: press the button in the confirmation message; nothing else is sent before that. Both then get a test sign.</p>
+    <p>After each 15-minute read, new matches arrive in one message, up to 10 written out and the rest counted. With no kind ticked you get every kind except HoodLock records. An address gets at most 24 emails a day; what is left goes out the next day.</p>
+    <p>They share your account's alert limit with webhooks: 3, or 5 to 25 by <a href="/token">tier</a>. <code>/stop</code> in the chat, blocking the bot, the unsubscribe link or Remove deletes the chat id or address.</p>
+  </article>
 
   <article class="d-end" id="post-watch">
     <h3><span class="d-m">POST</span> <code>/v1/watch</code></h3>
