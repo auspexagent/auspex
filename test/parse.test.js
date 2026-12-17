@@ -42,3 +42,13 @@ test('parseFeeds keeps feeds with a proxy and reads the ticker', () => {
   assert.deepEqual(feeds.map((f) => [f.ticker, f.assetClass]), [['TSLA', 'stock'], ['ETH', 'crypto'], ['BRK.B', 'crypto']]);
   assert.equal(feeds[0].proxy, '0x00000000000000000000000000000000000000ab');
 });
+
+test('parseFeeds marks stock feeds that lack the Robinhood prefix', () => {
+  const proxyAddress = '0x00000000000000000000000000000000000000AB';
+  const feeds = parseFeeds([
+    { name: 'GLD / USD', assetName: 'SPDR Gold Shares • Robinhood Token', docs: { assetClass: 'Crypto' }, proxyAddress },
+    { name: 'ANT / USD', assetName: 'Anthropic', docs: { assetClass: 'Equities' }, proxyAddress },
+    { name: 'WBTC / USD', assetName: 'Wrapped Bitcoin', docs: { assetClass: 'Crypto' }, proxyAddress },
+  ]);
+  assert.deepEqual(feeds.map((f) => [f.ticker, f.assetClass]), [['GLD', 'stock'], ['ANT', 'stock'], ['WBTC', 'crypto']]);
+});

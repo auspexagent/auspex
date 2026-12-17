@@ -40,10 +40,12 @@ export function parseFeeds(list) {
     .map((f) => {
       const rh = /^Robinhood\s+([A-Z.]+)/.exec(f.name);
       const plain = /^([A-Z0-9.]+)\s*[/-]/.exec(f.name);
+      // Some stock feeds lack the "Robinhood" prefix: GLD / USD is only marked by its asset name, ANT / USD by its class.
+      const stock = rh || /Robinhood Token/.test(f.assetName ?? '') || /^Equit/.test(f.docs?.assetClass ?? '');
       return {
         name: f.name,
         ticker: (rh ? rh[1] : plain ? plain[1] : f.name).toUpperCase(),
-        assetClass: rh ? 'stock' : 'crypto',
+        assetClass: stock ? 'stock' : 'crypto',
         proxy: f.proxyAddress.toLowerCase(),
       };
     });
