@@ -1,0 +1,30 @@
+name: kit-publish
+
+# Publishes kit/ to npm as "auspexagent" when a tag kit-v<version> is pushed.
+# Uses npm trusted publishing (OIDC): no npm token is stored in this repository.
+
+on:
+  push:
+    tags: ["kit-v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm test
+      - name: Tag matches kit/package.json
+        run: test "kit-v$(node -p "require('./kit/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Publish
+        working-directory: kit
+        run: npm publish --provenance --access public
