@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=76">
+<link rel="stylesheet" href="/styles.css?v=78">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -188,6 +188,12 @@
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/gaps?view=summary">Run <code>/v1/gaps?view=summary</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 
+  <article class="d-end" id="week">
+    <h3><span class="d-m">GET</span> <code>/v1/week</code></h3>
+    <p>Listing watch: one UTC week, Monday to Monday, of the signs on the way to an app listing. <code>path</code> holds BitGo pull requests, custody registry and OFC entries, Chainlink feeds, first transfers into the trading contract and app listings, oldest first. <code>around</code> holds contract changes and Enclaus results, <code>locks</code> only counts HoodLock records, and <code>pull_requests</code> lists the BitGo pull requests for Robinhood Chain tokens opened or merged that week. <code>summary</code> is one plain sentence with the counts, and <code>quiet</code> is true when nothing moved on the path.</p>
+    <p>Leave out <code>week</code> for the week running now (<code>running: true</code>), or ask for one as <code>?week=2026-W51</code>. <code>prev</code> and <code>next</code> name the weeks on either side. Visitors read the weeks inside their 30-day window. The same week as a page: <a href="/week">/week</a>.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/week">Run <code>/v1/week</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+  </article>
   <article class="d-end" id="get-stats">
     <h3><span class="d-m">GET</span> <code>/v1/stats</code></h3>
     <p>Counts by kind, the latest sign, the gap totals and <code>last_poll</code>, the time of the last read of the sources.</p>
@@ -242,9 +248,17 @@
 
   <article class="d-end" id="mcp">
     <h3><span class="d-m">POST</span> <code>/mcp</code></h3>
-    <p>An MCP server over Streamable HTTP. Without a key it gets the visitor window (coverage included); send <code>Authorization: Bearer ak_…</code> for everything. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>open_proposals</code>, <code>source_status</code>, <code>anchors</code>. Each one reads the same API, so answers carry the same source links.</p>
+    <p>An MCP server over Streamable HTTP. Without a key it gets the visitor window (coverage included); send <code>Authorization: Bearer ak_…</code> for everything. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>listing_week</code>, <code>open_proposals</code>, <code>source_status</code>, <code>seal_leaders</code>, <code>finder_record</code>, <code>call_merge</code>, <code>first_find_cup</code>, <code>anchors</code>. All read only except <code>call_merge</code>, which needs a key. Each one reads the same API, so answers carry the same source links.</p>
     <pre class="d-out" tabindex="0">claude mcp add --transport http auspex https://auspexagent.com/mcp</pre>
     <p>Other clients: add a remote server with URL <code>https://auspexagent.com/mcp</code>.</p>
+  </article>
+  <article class="d-end" id="kit">
+    <h3>Agent kit</h3>
+    <p>A command-line client and a typed library over this API, with no dependencies (Node 18 or any runtime with <code>fetch</code>). Commands: <code>signs</code>, <code>token</code>, <code>week</code>, <code>prs</code>, <code>gaps</code>, <code>status</code> and <code>follow</code>, which prints each new sign once as it is recorded. <code>--json</code> gives raw JSON, one sign per line for <code>follow</code>. Set <code>AUSPEX_KEY</code> to your API key for the full reach of your account.</p>
+    <pre class="d-out" tabindex="0">git clone https://github.com/auspexagent/auspex
+node auspex/kit/cli.js week
+node auspex/kit/cli.js follow --kind registry,oracle,listing</pre>
+    <p>Library: <code>new Auspex({ key })</code>, then <code>week()</code>, <code>token('CASHCAT')</code> or <code>for await (const sign of auspex.follow())</code>. Types and examples: <a href="https://github.com/auspexagent/auspex/tree/main/kit" rel="noopener" target="_blank">kit on GitHub</a>.</p>
   </article>
 </section>
 
@@ -434,7 +448,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
     </div>
     <nav class="foot-col" aria-label="Product">
       <p>Product</p>
-      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>

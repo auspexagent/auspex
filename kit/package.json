@@ -1,0 +1,16 @@
+{
+  "name": "auspexagent",
+  "version": "0.1.0",
+  "description": "Command line and library for the Auspex API: public signs on Robinhood Chain, each with its source link.",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "bin": { "auspex": "./cli.js" },
+  "files": ["index.js", "index.d.ts", "cli.js", "README.md"],
+  "engines": { "node": ">=18" },
+  "keywords": ["robinhood-chain", "bitgo", "chainlink", "mcp", "agents", "auspex"],
+  "homepage": "https://auspexagent.com/docs#kit",
+  "repository": { "type": "git", "url": "git+https://github.com/auspexagent/auspex.git", "directory": "kit" },
+  "license": "AGPL-3.0-only"
+}

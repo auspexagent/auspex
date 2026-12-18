@@ -13,6 +13,7 @@ import * as account from './account.js';
 import { fetchRetry } from './net.js';
 import * as hey from './hey.js';
 import * as enclaus from './enclaus.js';
+import * as week from './week.js';
 
 const RPC = src.RPC;
 const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract', 'hoodlock', 'enclaus'];
@@ -152,7 +153,7 @@ async function api(url, env, w = null) {
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
       access: { anonymous: 'No key needed to read: signs from the last 30 days (25 a request), any token, open pull requests, lead-time medians, coverage, stats, status, seals, anchors and keys. 60 requests a minute per IP.', account: 'Full history, every proposal state, 2,000+ requests a day, Telegram, email and webhook alerts, private asks and seals. ' + SIGN_IN },
-      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', 'POST /v1/calls (merge call in one step)', '/v1/seals', '/v1/seals/leaders?round=YYYY-MM', '/v1/records/{id} (one finder\'s revealed seals)', '/v1/cup (First Find Cup standings)', 'POST /v1/me/cup/claim (signed-in winner)', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/signs/{id}/proof', '/v1/pq', '/v1/finders/{fingerprint}'],
+      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/week?week=YYYY-Www (listing watch)', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', 'POST /v1/calls (merge call in one step)', '/v1/seals', '/v1/seals/leaders?round=YYYY-MM', '/v1/records/{id} (one finder\'s revealed seals)', '/v1/cup (First Find Cup standings)', 'POST /v1/me/cup/claim (signed-in winner)', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/signs/{id}/proof', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
@@ -245,6 +246,16 @@ async function api(url, env, w = null) {
       listed: lst.listed,
       listed_without_registry: lst.listed_without_registry,
     }, 200, 120);
+  }
+  if (p === '/v1/week') {
+    const range = week.weekRange(url.searchParams.get('week'));
+    if (!range) return json({ error: 'bad_week', hint: 'ISO week as YYYY-Www, e.g. 2026-W51. Leave it out for the week running now.' }, 400);
+    if (range.from > new Date().toISOString()) return json({ error: 'future_week', week: range.week }, 400);
+    // Visitors read the weeks inside their 30-day window; older weeks need an account, like /v1/signs.
+    if (!member && Date.parse(range.to) < Date.now() - account.LIMITS.anon.history_days * 86400e3) return needAccount();
+    const [data, g] = await Promise.all([week.load(db, SIGN_SELECT, range), gapData(db)]);
+    const out = week.build(range, data, { stock_without_feed: g.stock_without_feed.length, feed_without_registry: g.feed_without_registry.length, covered: g.covered.length, as_of: 'now' });
+    return json({ read_at: data.read_at, ...out }, 200, range.running ? 120 : 3600);
   }
   if (p === '/v1/seals') return seals.list(url, env, json);
   if (p === '/v1/seals/leaders') return seals.leaders(env, json, url.searchParams.get('round'));

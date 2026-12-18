@@ -4,6 +4,13 @@ Dates are UTC.
 
 ## Unreleased
 
+## 0.10.0 (2026-12-18)
+
+- Listing watch at `/week`: one UTC week (ISO, Monday to Monday) of the signs on the way to an app listing (BitGo pull request, custody registry, OFC list, Chainlink feed, first transfer into the trading contract, app listing), the BitGo pull requests for Robinhood Chain tokens opened or merged that week, contract changes and Enclaus results, a count of HoodLock records, and one plain sentence with the counts. Earlier weeks at `/week?week=YYYY-Www`. JSON at `GET /v1/week` (`worker/week.js`, tests in `test/week.test.js`), MCP tool `listing_week`. Visitors read the weeks inside their 30-day window, like `/v1/signs`.
+- Agent kit in `kit/`: a command-line client (`signs`, `token`, `week`, `prs`, `gaps`, `status`, `follow`) and a typed library over the API, with no dependencies. `follow` yields each new sign once, oldest first, and stops on an `AbortSignal`. Tests in `test/kit.test.js`.
+- The MCP tool list in the docs named seven tools; it now names all twelve.
+- Footer link to the listing watch on every page.
+
 ## 0.9.0 (2026-12-14)
 
 - Finder records: every account with a revealed seal has a public page at `/finder/{id}` with each revealed call, its verdict, the lead time of a true merge call, and the anchors that hold it. Each row is checked in the browser with the same code as `/quantum` (moved to `public/verify.js`). The id is random (migration `0020_finder_record.sql`) and the wallet shows in short form. Closed seals are neither listed nor counted; an account that has revealed nothing answers 404, the same as an unknown id. The page says what the check does not cover: that a seal belongs to a wallet is Auspex's own record. JSON at `GET /v1/records/{id}`, MCP tool `finder_record`.

@@ -95,6 +95,7 @@ An account is a wallet address. Sign in at [auspexagent.com/account](https://aus
 | `GET /v1/proposals` | BitGo pull requests that add Robinhood Chain tokens |
 | `GET /v1/leads` | Measured time between signs, per token and as medians |
 | `GET /v1/gaps` | Registry stock tokens without a Chainlink feed, and the reverse |
+| `GET /v1/week?week=YYYY-Www` | Listing watch: one UTC week of signs on the path to an app listing, with a one-sentence summary. Page at [/week](https://auspexagent.com/week) |
 | `GET /v1/status` | When each source was last read, and the last error |
 | `GET · POST /v1/me/alerts`, `DELETE /v1/me/alerts/{id}`, `POST /v1/me/alerts/{id}/test` | Telegram and email alerts of the signed-in account (session only). A channel answers `channel_off` until it is configured on the deployment |
 | `POST /v1/watch` · `/feed.xml` | Webhook alerts (HMAC-signed, or Discord/Slack) and an Atom feed |
@@ -143,6 +144,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `worker/alerts.js` | Telegram and email alerts: one-time link or confirmation, test sign, daily limits, deliveries, /stop and unsubscribe (both delete the chat id or address) |
 | `worker/watch.js` | Webhook watches: URL checks, filters, signed deliveries |
 | `worker/mcp.js` | The MCP server and its tools |
+| `worker/week.js` | Listing watch: ISO weeks, the signs and pull requests of one week, its summary sentence |
 | `worker/x402.js` | Paid calls: quotes, payment checks, facilitator verify and settle, replay lock |
 | `worker/ask.js` | Private ask: E2EE shape checks, rate limits, forwarding ciphertext to OffRouter |
 | `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
@@ -153,6 +155,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `contracts/` | `AuspexAnchors.sol`, its standard JSON input and ABI for explorer verification |
 | `migrations/` | D1 schema and the seed built from public history |
 | `scripts/` | `verify-pq.mjs`, `verify-brief.mjs`, `x402-pay.mjs`, the two seed builders, and the two key scripts |
+| `kit/` | Agent kit: `cli.js` (command line), `index.js` and `index.d.ts` (library), no dependencies. See [kit/README.md](kit/README.md) |
 | `examples/sign-watcher/` | A small agent on the MCP server: reports each new sign only after checking its leaf, Merkle proof and anchor transaction itself. One file, no dependencies |
 | `test/` | `node --test` suites (see [Tests](#tests)): the Merkle tree, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP, x402 payments with real EIP-3009 signatures |
 

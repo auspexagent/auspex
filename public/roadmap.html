@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=76">
+<link rel="stylesheet" href="/styles.css?v=78">
 <script src="/roadmap.js?v=1" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
@@ -92,7 +92,7 @@
         <li><div><b>Token timelines</b><p>Every record for one ticker in order, with the time between them. CASHCAT sat in BitGo's registry nine days before its app listing.</p></div><a href="/#tokens">Look up a token</a></li>
         <li><div><b>Sealed signs</b><p>Seal a hash of what you found and reveal it when you choose. The agent checks whether the public record exists and marks the earliest true seal.</p></div><a href="/seal">Seal a sign</a></li>
         <li><div><b>Post-quantum records</b><p>Verdicts signed with ML-DSA-65, anchor roots with ML-DSA-65 and SLH-DSA, written to Robinhood Chain each hour there is something new. Your browser checks every signature.</p></div><a href="/quantum#check">Check a signature</a></li>
-        <li><div><b>API, MCP server and alerts</b><p>A free JSON API, an MCP server (nine tools today), webhooks for Discord, Slack or any URL, and an Atom feed.</p></div><a href="/docs">Read the docs</a></li>
+        <li><div><b>API, MCP server and alerts</b><p>A free JSON API, an MCP server (twelve tools today), webhooks for Discord, Slack or any URL, and an Atom feed.</p></div><a href="/docs">Read the docs</a></li>
         <li><div><b>Paid calls over x402</b><p>A signed one-call brief for $0.01 and a bulk export for $0.05, paid in USDG on Robinhood Chain. No account needed.</p></div><a href="/x402">Price list</a></li>
         <li><div><b>Open source</b><p>The code that runs this site, under AGPL-3.0, with its tests run on every change.</p></div><a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">Source on GitHub</a></li>
       </ul>
@@ -132,6 +132,13 @@
       <h3 class="r-date"><time datetime="2026-12-14">14 Dec 2026</time><span>Release 0.9.0</span></h3>
       <ul class="r-rows">
         <li><div><b>A public record for every finder</b><p>Each account with a revealed seal has its own page: every revealed call, its verdict, how long before the merge a true merge call was sealed, and the anchor that holds it. Each row can be checked in your browser. The leaderboard has monthly rounds, so a new finder starts level.</p></div><a href="/seal#leaders-h">Open the leaderboard</a></li>
+      </ul>
+    </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-18">18 Dec 2026</time><span>Release 0.10.0</span></h3>
+      <ul class="r-rows">
+        <li><div><b>Listing watch</b><p>One UTC week at a time: every sign on the way to an app listing, the BitGo pull requests for Robinhood Chain tokens, and one plain sentence with the counts. Earlier weeks stay one click away.</p></div><a href="/week">Open this week</a></li>
+        <li><div><b>Agent kit</b><p>A command-line client and a typed library over the API, with no dependencies. <code>follow</code> hands an agent each new sign once, oldest first.</p></div><a href="https://github.com/auspexagent/auspex/tree/main/kit" rel="noopener" target="_blank">Kit on GitHub</a></li>
       </ul>
     </li>
   </ol>
@@ -191,7 +198,7 @@
     <div role="row"><span role="cell">Holder vote</span><span role="cell">Holders choose which source is built next. One wallet signature, no gas, weighted by balance at a published block.</span><span role="cell"><span class="st">Holders</span></span></div>
     <div role="row"><span role="cell">More kinds of sign</span><span role="cell">Moves by wallets with a public label, such as market makers and treasuries, with the label's source named. App listings read from Robinhood's own announcements, in place of reported listings.</span><span role="cell"><span class="st">Everyone</span></span></div>
     <div role="row"><span role="cell">Lower prices for holders</span><span role="cell">x402 briefs and exports cost less when the paying wallet holds AUSPEX.</span><span role="cell"><span class="st">Holders</span></span></div>
-    <div role="row"><span role="cell">Agent kit</span><span role="cell">A command-line client and a typed library over the API and the MCP server, and a stream of new signs for agents that should not poll.</span><span role="cell"><span class="st">Builders</span></span></div>
+    <div role="row"><span role="cell">Push stream for agents</span><span role="cell">New signs pushed to an agent the moment they are recorded, so it does not have to ask. The agent kit's <code>follow</code> asks once a minute today.</span><span role="cell"><span class="st">Builders</span></span></div>
   </div>
 </section>
 
@@ -206,7 +213,7 @@
     <li>Rewards, stakes and burns are product rules, not a statement about the price of $AUSPEX. Nothing here is financial advice.</li>
   </ul>
   <p class="q-links"><a class="btn btn-solid" href="/seal">Seal a merge call</a><a class="btn btn-ghost" href="https://x.com/AuspexAgent" rel="noopener" target="_blank">Releases on X</a></p>
-  <p class="r-note">Last updated <time datetime="2026-12-14">14 Dec 2026</time>, UTC.</p>
+  <p class="r-note">Last updated <time datetime="2026-12-18">18 Dec 2026</time>, UTC.</p>
 </section>
 
 </main>
@@ -220,7 +227,7 @@
     </div>
     <nav class="foot-col" aria-label="Product">
       <p>Product</p>
-      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>

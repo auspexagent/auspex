@@ -18,6 +18,8 @@ export const TOOLS = [
     (a) => (a.symbol ? `/v1/leads?symbol=${encodeURIComponent(String(a.symbol).toUpperCase())}` : '/v1/leads?view=summary')),
   tool('coverage_gaps', 'Registry stock tokens without a Chainlink feed, feeds without a registry entry, and app-listed tokens marked by whether the custody registry has them, with the time the sources were read.',
     {}, [], () => '/v1/gaps?view=summary'),
+  tool('listing_week', 'Listing watch for one UTC week (ISO, Monday to Monday): every sign on the path to an app listing (BitGo pull request, custody registry, OFC list, Chainlink feed, first transfer into the trading contract, app listing), contract changes and Enclaus checks, the BitGo pull requests for Robinhood Chain tokens opened or merged that week, and one plain summary sentence.',
+    { week: str('Optional ISO week, YYYY-Www, e.g. 2026-W51; default the week running now') }, [], (a) => (a.week ? `/v1/week?week=${encodeURIComponent(a.week)}` : '/v1/week')),
   tool('open_proposals', 'Open pull requests to BitGo that would add Robinhood Chain tokens to its custody registry.',
     { state: { type: 'string', enum: ['open', 'merged', 'closed', 'all'], description: 'Default open' } }, [], (a) => `/v1/proposals?state=${a.state ?? 'open'}`),
   tool('source_status', 'When each public source was last read, and the last error if any.', {}, [], () => '/v1/status'),
@@ -44,7 +46,7 @@ async function handle(msg, call) {
     return { jsonrpc: '2.0', id, result: {
       protocolVersion: SUPPORTED.includes(asked) ? asked : VERSION,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'auspex', title: 'Auspex', version: '0.6.0' },
+      serverInfo: { name: 'auspex', title: 'Auspex', version: '0.10.0' },
       instructions: 'Public signs on Robinhood Chain. Cite the source link of every record you use; a sign is a public record, not a prediction. Times are UTC. Without a key you read the last 30 days, any token, open pull requests, lead-time medians and coverage, 60 requests a minute; send Authorization: Bearer <key> (free at https://auspexagent.com/account) for full history and higher limits.',
     } };
   }

@@ -972,3 +972,7 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 .fr-note { max-width: 46rem; margin: 1rem 0; color: var(--dim); font-size: .95rem; line-height: 1.55; }
 @media (max-width: 640px) { .finder-rec .ledger-head { display: block; } .finder-rec .ledger-head p { margin-top: .3rem; } }
 @media (max-width: 900px) { .f-list li:not(.vrf) > span:nth-child(3) { grid-column: 1 / -1; } }
+/* /week: week switcher under the lead */
+.w-weeks { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin-top: 1.4rem; font: .8rem var(--f-mono); color: var(--dim); }
+.wpage .ledger-list li.state { color: var(--dim); }
+.w-weeks [hidden] { display: none; }
