@@ -9,14 +9,20 @@ No dependencies. Node 18 or later, or any runtime with `fetch`.
 ## Command line
 
 ```sh
-node cli.js week            # listing watch for the week running now
-node cli.js week 2026-W50   # an earlier week
-node cli.js token CASHCAT   # one token, every sign in order
-node cli.js signs --kind registry,oracle --limit 10
-node cli.js prs             # open BitGo pull requests for Robinhood Chain tokens
-node cli.js gaps
-node cli.js status
-node cli.js follow --kind trading_contract,listing   # print new signs as they are recorded
+npx auspexagent week            # listing watch for the week running now
+```
+
+Or install it once and use `auspex`:
+
+```sh
+npm install -g auspexagent
+auspex week 2026-W50            # an earlier week
+auspex token CASHCAT            # one token, every sign in order
+auspex signs --kind registry,oracle --limit 10
+auspex prs                      # open BitGo pull requests for Robinhood Chain tokens
+auspex gaps
+auspex status
+auspex follow --kind trading_contract,listing   # print new signs as they are recorded
 ```
 
 Add `--json` for raw JSON; `follow --json` writes one sign per line, ready to pipe into an agent.
@@ -29,8 +35,12 @@ export AUSPEX_KEY=ak_...
 
 ## Library
 
+```sh
+npm install auspexagent
+```
+
 ```js
-import { Auspex } from './index.js';
+import { Auspex } from 'auspexagent';
 
 const auspex = new Auspex({ key: process.env.AUSPEX_KEY });
 

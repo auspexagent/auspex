@@ -4,6 +4,8 @@ Dates are UTC.
 
 ## Unreleased
 
+- Agent kit on npm as [`auspexagent`](https://www.npmjs.com/package/auspexagent) 0.1.0: `npx auspexagent week`, or `npm install auspexagent` for the library. Later versions publish from a `kit-v*` tag through npm trusted publishing (`.github/workflows/kit-publish.yml`), with no npm token in the repository. The `bin` path is `cli.js`; npm drops a `./cli.js` path when publishing.
+
 ## 0.10.0 (2026-12-18)
 
 - Listing watch at `/week`: one UTC week (ISO, Monday to Monday) of the signs on the way to an app listing (BitGo pull request, custody registry, OFC list, Chainlink feed, first transfer into the trading contract, app listing), the BitGo pull requests for Robinhood Chain tokens opened or merged that week, contract changes and Enclaus results, a count of HoodLock records, and one plain sentence with the counts. Earlier weeks at `/week?week=YYYY-Www`. JSON at `GET /v1/week` (`worker/week.js`, tests in `test/week.test.js`), MCP tool `listing_week`. Visitors read the weeks inside their 30-day window, like `/v1/signs`.

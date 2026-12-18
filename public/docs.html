@@ -255,10 +255,10 @@
   <article class="d-end" id="kit">
     <h3>Agent kit</h3>
     <p>A command-line client and a typed library over this API, with no dependencies (Node 18 or any runtime with <code>fetch</code>). Commands: <code>signs</code>, <code>token</code>, <code>week</code>, <code>prs</code>, <code>gaps</code>, <code>status</code> and <code>follow</code>, which prints each new sign once as it is recorded. <code>--json</code> gives raw JSON, one sign per line for <code>follow</code>. Set <code>AUSPEX_KEY</code> to your API key for the full reach of your account.</p>
-    <pre class="d-out" tabindex="0">git clone https://github.com/auspexagent/auspex
-node auspex/kit/cli.js week
-node auspex/kit/cli.js follow --kind registry,oracle,listing</pre>
-    <p>Library: <code>new Auspex({ key })</code>, then <code>week()</code>, <code>token('CASHCAT')</code> or <code>for await (const sign of auspex.follow())</code>. Types and examples: <a href="https://github.com/auspexagent/auspex/tree/main/kit" rel="noopener" target="_blank">kit on GitHub</a>.</p>
+    <pre class="d-out" tabindex="0">npx auspexagent week
+npm install -g auspexagent
+auspex follow --kind registry,oracle,listing</pre>
+    <p>Library: <code>new Auspex({ key })</code>, then <code>week()</code>, <code>token('CASHCAT')</code> or <code>for await (const sign of auspex.follow())</code>. Install it with <code>npm install auspexagent</code>. Types and examples: <a href="https://www.npmjs.com/package/auspexagent" rel="noopener" target="_blank">auspexagent on npm</a>, source in the <a href="https://github.com/auspexagent/auspex/tree/main/kit" rel="noopener" target="_blank">repository</a>.</p>
   </article>
 </section>
 
