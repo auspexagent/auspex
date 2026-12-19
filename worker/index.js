@@ -16,7 +16,7 @@ import * as enclaus from './enclaus.js';
 import * as week from './week.js';
 
 const RPC = src.RPC;
-const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'contracts', 'trading_contract', 'hoodlock', 'enclaus'];
+const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'listings', 'contracts', 'trading_contract', 'hoodlock', 'enclaus'];
 const POLL_MINUTES = 15;
 
 const json = (data, status = 200, maxAge = 30) =>
@@ -333,6 +333,7 @@ async function poll(env) {
     ofc: await src.run(env, 'ofc', src.ofc),
     proposals: await src.run(env, 'proposals', src.proposals),
     feeds: await src.run(env, 'feeds', src.feeds),
+    listings: await src.run(env, 'listings', src.listings),
     contracts: await src.run(env, 'contracts', src.contracts),
     trading_contract: await src.run(env, 'trading_contract', src.tradingContract),
     hoodlock: await src.run(env, 'hoodlock', (e) => hoodlock.run(e)),

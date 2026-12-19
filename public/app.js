@@ -722,7 +722,7 @@ async function leadUI() {
     const l = await get('/v1/leads?view=summary');
     $('#lead-pairs').innerHTML = l.pairs.map((p) => `<tr><td>${esc(STEP[p.from])} → ${esc(STEP[p.to])}</td><td>${p.n}</td>` +
       (p.n ? `<td>${esc(hrs(p.median_hours))}</td><td>${p.n > 1 ? `${esc(hrs(p.min_hours))} to ${esc(hrs(p.max_hours))}` : 'one token'}</td>` : '<td colspan="2">no token has both yet</td>') + '</tr>').join('');
-    $('#lead-at').textContent = `Computed ${when(l.computed_at)}. Merged dates come from BitGo's pull requests; listing dates from public reports.`;
+    $('#lead-at').textContent = `Computed ${when(l.computed_at)}. Merged dates come from BitGo's pull requests; listing dates from Robinhood's posts and help page, or a news report where the note says so.`;
   } catch (e) {
     if (needs(e)) { $('#lead').classList.add('is-locked'); $('#lead').innerHTML = `<div class="panel">${locked('Time between signs, and BitGo pull requests still open')}</div>`; return; }
     $('#lead-pairs').innerHTML = '<tr><td colspan="4">Lead times could not load.</td></tr>';

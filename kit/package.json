@@ -1,6 +1,6 @@
 {
   "name": "auspexagent",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Command line and library for the Auspex API: public signs on Robinhood Chain, each with its source link.",
   "type": "module",
   "main": "./index.js",

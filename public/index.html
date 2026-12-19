@@ -24,8 +24,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=78">
-<script src="/app.js?v=67" defer></script>
+<link rel="stylesheet" href="/styles.css?v=79">
+<script src="/app.js?v=68" defer></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -199,7 +199,7 @@
         <tr><td>Custody registry</td><td>Commits to BitGo's <code>hoodethTokens.ts</code></td><td data-src="registry">reading</td></tr>
         <tr><td>BitGo OFC list</td><td>Commits to BitGo's <code>ofcHoodethTokens.ts</code></td><td data-src="ofc">reading</td></tr>
         <tr><td>Oracle feed</td><td>Chainlink's feed list for Robinhood Chain</td><td data-src="feeds">reading</td></tr>
-        <tr><td>App listing</td><td>Official Robinhood announcements</td><td class="st-part">reported listings only</td></tr>
+        <tr><td>App listing</td><td>Robinhood's <a href="https://robinhood.com/us/en/support/articles/coin-availability/" rel="noopener" target="_blank">crypto availability page</a>: the first time it marks a registry token tradable in the app</td><td data-src="listings">reading</td></tr>
         <tr><td>Contract change</td><td>Proxy implementation, beacon and pause state of every registry token, read on-chain</td><td data-src="contracts">reading</td></tr>
         <tr><td>Trading contract</td><td>The first time contract <code>0x51C7…2a7F</code>, which held CASHCAT before its listing, holds a registry token</td><td data-src="trading_contract">reading</td></tr>
         <tr><td>HoodLock</td><td>Every lock, burn and vesting schedule made on <a href="https://hoodlock.tech" rel="noopener" target="_blank">HoodLock</a>, linked to its proof page. Tokens outside the BitGo registry are shown by contract address</td><td data-src="hoodlock">reading</td></tr>

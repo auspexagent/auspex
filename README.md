@@ -26,13 +26,13 @@ Auspex reads public signs on Robinhood Chain and keeps each one with the link th
 - **Pull request:** an open pull request to BitGo that would add a Robinhood Chain token to `hoodethTokens.ts`.
 - **Registry:** a token added to BitGo's custody registry for Robinhood Chain (`BitGo/BitGoJS`, `hoodethTokens.ts`), and its off-chain counterpart in `ofcHoodethTokens.ts`.
 - **Oracle:** a price feed Chainlink added on Robinhood Chain.
-- **Listing:** a token Robinhood made tradable in the app, added from a public report.
+- **Listing:** a registry token that Robinhood's [crypto availability page](https://robinhood.com/us/en/support/articles/coin-availability/) marks tradable in the app for the first time. Name and ticker must both match. Dated by the first read; the two listings from before this reader (CASHCAT, PONS) are dated by the announcement.
 - **Contract change:** a registry token's proxy implementation or beacon changes, or the token is paused or unpaused.
 - **Trading contract:** contract `0x51C7…2a7F`, which held CASHCAT before its listing, holds a registry token for the first time.
 - **HoodLock:** every lock, burn and vesting schedule made on [HoodLock](https://hoodlock.tech), read from HoodLock's contracts on Robinhood Chain, dated by the block it was created in and linked to HoodLock's proof page. Tokens outside the registry are named by contract address.
 - **Contract check (Enclaus):** once a day, every registry token that is not a stock token goes through [Enclaus](https://enclaus.dev)'s Kestrel scanner, which deploys the verified contract on a fresh chain and tries known exploits. The result is shown on the token lookup as Enclaus returns it (no exploit found, exploit found, or could not check); a first result, or one that changes, is a sign. Not an audit.
 
-Every source except listings is read every 15 minutes. `/v1/leads` measures the time between signs from the stored records. A sign is a public record, not a prediction.
+Every source is read every 15 minutes. `/v1/leads` measures the time between signs from the stored records. A sign is a public record, not a prediction.
 
 **Sealed signs.** Anyone can seal a find: the browser hashes it with a random salt and only the hash reaches Auspex. On reveal the agent checks one thing, whether the public record exists, and the earliest true seal for a record is marked first.
 
@@ -136,7 +136,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | Path | What |
 | --- | --- |
 | `worker/index.js` | The Cloudflare Worker: API, the 15-minute poll, Atom feed, redirects |
-| `worker/sources.js` | Each source read: registry, OFC list, pull requests, Chainlink feeds, contract state, trading contract; health per source |
+| `worker/sources.js` | Each source read: registry, OFC list, pull requests, Chainlink feeds, app listings, contract state, trading contract; health per source |
 | `worker/hoodlock.js` | HoodLock locks, burns and vesting schedules, read from HoodLock's contracts |
 | `worker/enclaus.js` | Contract checks by Enclaus (Kestrel) for project tokens, once a day, with a partner key |
 | `worker/parse.js` | Reads `hoodethTokens.ts`, `ofcHoodethTokens.ts`, pull request diffs and the Chainlink feed list |

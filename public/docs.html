@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=78">
+<link rel="stylesheet" href="/styles.css?v=79">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -134,7 +134,7 @@
 <section class="d-sec" id="signs" aria-labelledby="h-signs">
   <p class="kicker">03 / Signs</p>
   <h2 id="h-signs">The public <em>record.</em></h2>
-  <p class="q-sub">A sign is one public change Auspex saw, with the link that proves it. Every source except listings is read every 15 minutes; listings are added from public reports. A sign is a record, not a prediction. Readers: <a href="https://github.com/auspexagent/auspex/blob/main/worker/sources.js" rel="noopener" target="_blank">worker/sources.js</a> and <a href="https://github.com/auspexagent/auspex/blob/main/worker/parse.js" rel="noopener" target="_blank">worker/parse.js</a>. Example proof: CASHCAT's registry sign links BitGo commit <a href="https://github.com/BitGo/BitGoJS/commit/c53a53a" rel="noopener" target="_blank">c53a53a</a>; see <a href="/v1/tokens/CASHCAT">/v1/tokens/CASHCAT</a>.</p>
+  <p class="q-sub">A sign is one public change Auspex saw, with the link that proves it. Every source is read every 15 minutes. A sign is a record, not a prediction. Readers: <a href="https://github.com/auspexagent/auspex/blob/main/worker/sources.js" rel="noopener" target="_blank">worker/sources.js</a> and <a href="https://github.com/auspexagent/auspex/blob/main/worker/parse.js" rel="noopener" target="_blank">worker/parse.js</a>. Example proof: CASHCAT's registry sign links BitGo commit <a href="https://github.com/BitGo/BitGoJS/commit/c53a53a" rel="noopener" target="_blank">c53a53a</a>; see <a href="/v1/tokens/CASHCAT">/v1/tokens/CASHCAT</a>.</p>
 
   <div class="q-table d-kinds" role="table" aria-label="Kinds of sign">
     <div role="row" class="q-th"><span role="columnheader">kind</span><span role="columnheader">What changed</span><span role="columnheader">Proof link</span></div>
@@ -142,7 +142,7 @@
     <div role="row"><span role="cell"><code>registry</code></span><span role="cell">A token was added to BitGo's Robinhood Chain token list</span><span role="cell">GitHub commit in BitGo/BitGoJS</span></div>
     <div role="row"><span role="cell"><code>ofc</code></span><span role="cell">BitGo listed the token's off-chain counterpart in <code>ofcHoodethTokens.ts</code></span><span role="cell">GitHub commit in BitGo/BitGoJS</span></div>
     <div role="row"><span role="cell"><code>oracle</code></span><span role="cell">Chainlink added a price feed on Robinhood Chain</span><span role="cell">data.chain.link feed page</span></div>
-    <div role="row"><span role="cell"><code>listing</code></span><span role="cell">Robinhood made the token tradable in the app</span><span role="cell">The announcement or report</span></div>
+    <div role="row"><span role="cell"><code>listing</code></span><span role="cell">Robinhood's crypto availability page marks a registry token tradable in the app for the first time. Name and ticker must both match. <code>at</code> is when Auspex first read it there. CASHCAT and PONS were listed before this reader existed and are dated by the announcement</span><span role="cell">Robinhood's page, its post, or the report named in the note</span></div>
     <div role="row"><span role="cell"><code>contract</code></span><span role="cell">A registry token's proxy implementation or beacon changed, a beacon was upgraded, or the token was paused or unpaused. Read from chain state each poll, so <code>ref</code> is the block where the change was first seen</span><span role="cell">The contract on Blockscout</span></div>
     <div role="row"><span role="cell"><code>trading_contract</code></span><span role="cell">Contract <code>0x51C7…2a7F</code>, which held CASHCAT before its listing, holds a registry token for the first time. It has no public owner label</span><span role="cell">The token's holder page on Blockscout</span></div>
     <div role="row"><span role="cell"><code>lock</code></span><span role="cell">A <a href="https://hoodlock.tech" rel="noopener" target="_blank">HoodLock</a> lock, burn or vesting schedule, for any token, read from HoodLock's contracts and dated by the block it was created in. A token outside the BitGo registry has its own symbol in <code>symbol</code> and its contract address in the note; it never joins a registry token's lookup</span><span role="cell">HoodLock's proof page for that record</span></div>
@@ -202,7 +202,7 @@
 
   <article class="d-end" id="get-status">
     <h3><span class="d-m">GET</span> <code>/v1/status</code></h3>
-    <p>Each source (<code>registry</code>, <code>ofc</code>, <code>proposals</code>, <code>feeds</code>, <code>contracts</code>, <code>trading_contract</code>, <code>hoodlock</code>, <code>enclaus</code>) with <code>ok_at</code>, the last good read, and <code>err</code>, the last error if it is newer. A source is <code>ok</code> when it was read in the last two polls.</p>
+    <p>Each source (<code>registry</code>, <code>ofc</code>, <code>proposals</code>, <code>feeds</code>, <code>listings</code>, <code>contracts</code>, <code>trading_contract</code>, <code>hoodlock</code>, <code>enclaus</code>) with <code>ok_at</code>, the last good read, and <code>err</code>, the last error if it is newer. A source is <code>ok</code> when it was read in the last two polls.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/status">Run <code>/v1/status</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 

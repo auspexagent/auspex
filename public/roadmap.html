@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=78">
+<link rel="stylesheet" href="/styles.css?v=79">
 <script src="/roadmap.js?v=1" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
@@ -141,6 +141,12 @@
         <li><div><b>Agent kit</b><p>A command-line client and a typed library over the API, with no dependencies. <code>follow</code> hands an agent each new sign once, oldest first. <code>npx auspexagent week</code> runs it.</p></div><a href="https://www.npmjs.com/package/auspexagent" rel="noopener" target="_blank">auspexagent on npm</a></li>
       </ul>
     </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-19">19 Dec 2026</time><span>Release 0.11.0</span></h3>
+      <ul class="r-rows">
+        <li><div><b>App listings, read from Robinhood</b><p>Robinhood's help page names every crypto its app can trade. Auspex now reads it every 15 minutes, and a registry token that appears there becomes a listing sign. PONS, which opened on 10 Dec, was missing from the record until this release.</p></div><a href="/?t=PONS#tokens">Look up PONS</a></li>
+      </ul>
+    </li>
   </ol>
 </section>
 
@@ -196,7 +202,7 @@
     <div role="row" class="q-th"><span role="columnheader">Plan</span><span role="columnheader">What it does</span><span role="columnheader">For</span></div>
     <div role="row"><span role="cell">Sign bounties</span><span role="cell">Propose a new public source with a stake in AUSPEX. If Auspex adds it, the stake comes back and the proposer earns a share of what that sign's paid calls bring in.</span><span role="cell"><span class="st">Finders</span></span></div>
     <div role="row"><span role="cell">Holder vote</span><span role="cell">Holders choose which source is built next. One wallet signature, no gas, weighted by balance at a published block.</span><span role="cell"><span class="st">Holders</span></span></div>
-    <div role="row"><span role="cell">More kinds of sign</span><span role="cell">Moves by wallets with a public label, such as market makers and treasuries, with the label's source named. App listings read from Robinhood's own announcements, in place of reported listings.</span><span role="cell"><span class="st">Everyone</span></span></div>
+    <div role="row"><span role="cell">More kinds of sign</span><span role="cell">Moves by wallets with a public label, such as market makers and treasuries, with the label's source named.</span><span role="cell"><span class="st">Everyone</span></span></div>
     <div role="row"><span role="cell">Lower prices for holders</span><span role="cell">x402 briefs and exports cost less when the paying wallet holds AUSPEX.</span><span role="cell"><span class="st">Holders</span></span></div>
     <div role="row"><span role="cell">Push stream for agents</span><span role="cell">New signs pushed to an agent the moment they are recorded, so it does not have to ask. The agent kit's <code>follow</code> asks once a minute today.</span><span role="cell"><span class="st">Builders</span></span></div>
   </div>
@@ -213,7 +219,7 @@
     <li>Rewards, stakes and burns are product rules, not a statement about the price of $AUSPEX. Nothing here is financial advice.</li>
   </ul>
   <p class="q-links"><a class="btn btn-solid" href="/seal">Seal a merge call</a><a class="btn btn-ghost" href="https://x.com/AuspexAgent" rel="noopener" target="_blank">Releases on X</a></p>
-  <p class="r-note">Last updated <time datetime="2026-12-18">18 Dec 2026</time>, UTC.</p>
+  <p class="r-note">Last updated <time datetime="2026-12-19">19 Dec 2026</time>, UTC.</p>
 </section>
 
 </main>

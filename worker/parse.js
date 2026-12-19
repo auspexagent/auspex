@@ -50,3 +50,29 @@ export function parseFeeds(list) {
       };
     });
 }
+
+const text = (html) => html.replace(/<[^>]+>/g, '').replace(/&#x27;|&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** Robinhood's "Crypto availability" help page -> [{name, symbol}] of the crypto its table marks tradable in the app. */
+export function parseAvailability(html) {
+  for (const table of html.match(/<table[\s\S]*?<\/table>/g) ?? []) {
+    const rows = (table.match(/<tr[\s\S]*?<\/tr>/g) ?? []).map((r) => (r.match(/<t[dh][\s\S]*?<\/t[dh]>/g) ?? []).map(text));
+    const cols = (rows[0] ?? []).flatMap((h, i) => (/^tradable in-app/i.test(h) ? [i] : []));
+    if (!cols.length) continue;
+    return rows.slice(1).flatMap((c) => {
+      const m = /^(.+?)\s*\(([A-Za-z0-9.]+)\)/.exec(c[0] ?? '');
+      return m && cols.some((i) => /^yes/i.test(c[i] ?? '')) ? [{ name: m[1], symbol: m[2].toUpperCase() }] : [];
+    });
+  }
+  return [];
+}
+
+const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Is this row of Robinhood's table the given registry token? Tickers repeat across chains, so the names must agree too. */
+export function sameAsset(row, token) {
+  if (row.symbol !== token.symbol || token.kind === 'stock') return false;
+  if (token.kind === 'stable') return true;
+  const a = plain(row.name), b = plain(token.name);
+  return a === b || (Math.min(a.length, b.length) > 3 && (a.includes(b) || b.includes(a)));
+}

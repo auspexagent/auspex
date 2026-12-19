@@ -1,0 +1,2 @@
+-- PONS opened in the Robinhood app on 10 Dec 2026, before Auspex read listings on its own. Dated by Robinhood's post.
+INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note) VALUES ('listing', 'hoodeth:pons', '2026-12-10T15:13:58.000Z', 'https://x.com/RobinhoodApp/status/2131044762333417502', 'Robinhood', 'Robinhood announced PONS available to trade on Robinhood Crypto. Added by Auspex on 19 Dec 2026');

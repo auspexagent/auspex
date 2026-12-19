@@ -2,8 +2,12 @@
 
 Dates are UTC.
 
-## Unreleased
+## 0.11.0 (2026-12-19)
 
+- App listings are read automatically. New source `listings`: Robinhood's [crypto availability page](https://robinhood.com/us/en/support/articles/coin-availability/), every 15 minutes. A registry token the page marks tradable in the app for the first time becomes a `listing` sign, with alerts, feed, MCP and `/week` like any other. Ticker and name must both match, because tickers repeat across chains; stock tokens are skipped. Tickers already on the page at the first read are a baseline and make no sign. If the page changes shape the source reports an error instead of reading it as empty. Tests in `test/listings.test.js`.
+- Added the missing PONS listing (10 Dec 2026, 15:13 UTC, dated by Robinhood's post). Listings were added by hand until now, and this one had been missed. Migration `0022_pons_listing.sql`; no alert was sent for it, since it was nine days old.
+- Signs feed: a long proof label wraps in its own column; it used to run over the note beside it.
+- Agent kit 0.1.1: the README on npm shows `npx auspexagent`.
 - Agent kit on npm as [`auspexagent`](https://www.npmjs.com/package/auspexagent) 0.1.0: `npx auspexagent week`, or `npm install auspexagent` for the library. Later versions publish from a `kit-v*` tag through npm trusted publishing (`.github/workflows/kit-publish.yml`), with no npm token in the repository. The `bin` path is `cli.js`; npm drops a `./cli.js` path when publishing.
 
 ## 0.10.0 (2026-12-18)

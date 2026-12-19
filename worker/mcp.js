@@ -46,7 +46,7 @@ async function handle(msg, call) {
     return { jsonrpc: '2.0', id, result: {
       protocolVersion: SUPPORTED.includes(asked) ? asked : VERSION,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'auspex', title: 'Auspex', version: '0.10.0' },
+      serverInfo: { name: 'auspex', title: 'Auspex', version: '0.11.0' },
       instructions: 'Public signs on Robinhood Chain. Cite the source link of every record you use; a sign is a public record, not a prediction. Times are UTC. Without a key you read the last 30 days, any token, open pull requests, lead-time medians and coverage, 60 requests a minute; send Authorization: Bearer <key> (free at https://auspexagent.com/account) for full history and higher limits.',
     } };
   }

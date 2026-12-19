@@ -593,14 +593,14 @@ code, pre { font-family: var(--f-mono); }
 .f-kind { font: .8rem var(--f-body); text-transform: none; letter-spacing: 0; color: var(--dim); }
 .f-sym { font: 600 .92rem var(--f-mono); }
 .f-note { font-size: .88rem; }
-.f-proof { font: .76rem var(--f-mono); justify-self: end; color: var(--dim); }
+.f-proof { font: .76rem var(--f-mono); justify-self: end; color: var(--dim); white-space: normal; overflow-wrap: anywhere; text-align: right; }
 .f-proof:hover { color: var(--ice); }
 .feed-foot { margin: 0; padding: .9rem 1.2rem; border-top: 1px solid var(--line); }
 .feed-foot:has(.state[hidden]):has(#feed-more[hidden]) { display: none; }
 @media (max-width: 860px) {
   .feed-th { display: none; }
   .feed li { grid-template-columns: auto minmax(0, 1fr); gap: .2rem 1rem; }
-  .f-proof { justify-self: start; }
+  .f-proof { justify-self: start; text-align: left; }
 }
 
 /* Tokens */

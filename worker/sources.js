@@ -1,7 +1,7 @@
 // The scheduled reads of public sources. Each one records its own health in meta ('src:<name>'), so
 // /v1/status can say when a source was last read and what the last error was.
 import { encodeFunctionData, decodeFunctionResult } from 'viem';
-import { parseRegistry, parseOfc, parsePatch, parseFeeds, classify } from './parse.js';
+import { parseRegistry, parseOfc, parsePatch, parseFeeds, parseAvailability, sameAsset, classify } from './parse.js';
 import { fetchRetry } from './net.js';
 
 export const REPO = 'BitGo/BitGoJS';
@@ -183,6 +183,38 @@ export async function feeds(env) {
   }
   if (stmts.length) await db.batch(stmts);
   return { feeds: list.length, new: stmts.length / 2 };
+}
+
+// S3: app listings, from the help page where Robinhood lists the crypto its app can trade. Auspex keeps when it first
+// saw each ticker there. Tickers on the page at the first read have no known date (null) and never make a sign.
+export const AVAILABILITY = 'https://robinhood.com/us/en/support/articles/coin-availability/';
+
+export async function listings(env) {
+  const db = env.DB;
+  const r = await fetchRetry(AVAILABILITY, { headers: { 'User-Agent': 'auspex-indexer (+https://auspexagent.com)', Accept: 'text/html' } });
+  if (!r.ok) throw new Error(`crypto availability page ${r.status}`);
+  const rows = parseAvailability(await r.text());
+  if (rows.length < 40) throw new Error(`crypto availability parse gave ${rows.length} entries`);
+  const now = new Date().toISOString();
+  const prev = JSON.parse((await getMeta(db, 'app_seen')) ?? 'null');
+  const seen = { ...prev };
+  for (const { symbol } of rows) if (!(symbol in seen)) seen[symbol] = prev ? now : null;
+
+  const tokens = (await db.prepare("SELECT t.key, t.symbol, t.name, t.kind, EXISTS (SELECT 1 FROM signs s WHERE s.kind = 'listing' AND s.token_key = t.key) AS listed FROM tokens t WHERE t.kind != 'stock'").all()).results;
+  const stmts = [];
+  let matched = 0, added = 0;
+  for (const t of tokens) {
+    const row = rows.find((x) => sameAsset(x, t));
+    if (!row) continue;
+    matched++;
+    if (t.listed || !seen[row.symbol]) continue;
+    added++;
+    stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note) VALUES ('listing', ?, ?, ?, 'Robinhood', ?)")
+      .bind(t.key, seen[row.symbol], AVAILABILITY, `Robinhood's crypto availability page lists ${row.name} (${row.symbol}) as tradable in the app`));
+  }
+  if (!prev || Object.keys(seen).length !== Object.keys(prev).length) stmts.push(setMeta(db, 'app_seen', JSON.stringify(seen)));
+  if (stmts.length) await db.batch(stmts);
+  return { tradable: rows.length, registry_tokens: matched, new: added };
 }
 
 /* ---------- On-chain state: S6 contract changes and S2 trading-contract holdings ---------- */
