@@ -2,6 +2,16 @@
 
 Dates are UTC.
 
+## 0.12.0 (2026-12-20)
+
+- Sign verifier on chain: [`AuspexSigns`](https://robinhoodchain.blockscout.com/address/0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171?tab=contract) on Robinhood Chain. `verify(uint256 anchorId, bytes text, bytes32[] proof)` returns true only if `text` is, byte for byte, a sign in that anchor. A contract or an agent can require a proven sign with one call and without the Auspex API. Only the anchor wallet can store a root, a stored root never changes, and the contract holds no funds. It has had no outside audit.
+- The contract keeps a root over the signs of each anchor alone. The roots in `AuspexAnchors` also cover seal commits, 32 bytes chosen by any visitor, so a made-up sign text could be hashed, submitted as a seal and then proven against them. `test_madeUpSignSubmittedAsSeal` shows the case. Those roots stay right for what they are used for: every check on the site and in `verify-pq.mjs` starts from the sign Auspex serves.
+- `worker/signs-onchain.js` stores the root of each confirmed anchor, the older ones included, and moves on only after reading a root back from the contract.
+- `GET /v1/signs/{id}/proof` adds `onchain` (contract, anchor id, proof, `stored`); `/v1/anchors` adds `signs_contract`; `/.well-known/auspex.json` lists the contract. `verify-pq.mjs sign <id>` asks the contract too.
+- `/quantum#onchain`: enter a sign number and the browser sends its real text and a changed one to the contract.
+- Roadmap: the sign verifier moved from Next to Live, ahead of staked calls, because it holds no funds.
+- Tests: `contracts/test/AuspexSigns.t.sol` (Foundry) and `test/signs-onchain.test.js`.
+
 ## 0.11.0 (2026-12-19)
 
 - App listings are read automatically. New source `listings`: Robinhood's [crypto availability page](https://robinhood.com/us/en/support/articles/coin-availability/), every 15 minutes. A registry token the page marks tradable in the app for the first time becomes a `listing` sign, with alerts, feed, MCP and `/week` like any other. Ticker and name must both match, because tickers repeat across chains; stock tokens are skipped. Tickers already on the page at the first read are a baseline and make no sign. If the page changes shape the source reports an error instead of reading it as empty. Tests in `test/listings.test.js`.

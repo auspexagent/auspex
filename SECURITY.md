@@ -9,6 +9,7 @@ Please report privately, not in a public issue.
 - Forging or changing a signed verdict or an anchor statement.
 - Getting a seal recorded as `true` or `first` without the public record existing first.
 - Opening or revealing a seal made with someone else's finder key.
+- Making `AuspexSigns.verify` return true for a text that is not an anchored sign.
 - Making the anchor wallet sign a transaction it should not.
 - Reading or changing the Worker secrets (`PQ_SEED`, `ANCHOR_KEY`).
 
@@ -24,6 +25,7 @@ Auspex's own code has had no third-party audit. What it rests on:
 | `@noble/post-quantum` (ML-DSA-65, SLH-DSA) | Not independently audited; self-audited by its author at 0.6.1 (April 2026). Auspex pins `^0.7.1` |
 | `viem` (EIP-4361 sign-in, EIP-3009 payments, contract reads) | Widely used; not audited by Auspex |
 | `contracts/AuspexAnchors.sol` | Not audited. No owner, no storage, no funds: it only emits one event per anchor |
+| `contracts/AuspexSigns.sol` | Not audited. Holds no funds. Only the anchor wallet can store a root and a stored root never changes; whoever holds that key could store a root over made-up signs. Tested with `forge test --root contracts` |
 | Worker and site code | Not audited. Covered by the unit tests in `test/` (`npm test`, run by CI on every push) |
 
 Because the post-quantum library is not independently audited, every anchor carries two signatures from two different schemes (ML-DSA-65, lattice; SLH-DSA, hash-based), and the root is also written to Robinhood Chain, so a reader can check a record three ways: [`scripts/verify-pq.mjs`](scripts/verify-pq.mjs), the in-browser checker at [auspexagent.com/quantum](https://auspexagent.com/quantum), and the chain itself.

@@ -3,7 +3,7 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   // $AUSPEX on Robinhood Chain: balances in whole tokens decide the account tier (worker/account.js).
-  "vars": { "AUSPEX_TOKEN": "0x5f1637c4ad068f4ac79c20935f882f63bab9f85a", "AUSPEX_DECIMALS": "18", "TIER_HOLDER_MIN": "1000000", "TIER_PRO_MIN": "10000000", "REWARD_FIRST": "1000000", "REWARD_WEEKLY_CAP": "5", "REWARD_POOL": "10000000", "ALERT_EMAIL": "on",
+  "vars": { "AUSPEX_TOKEN": "0x5f1637c4ad068f4ac79c20935f882f63bab9f85a", "AUSPEX_DECIMALS": "18", "TIER_HOLDER_MIN": "1000000", "TIER_PRO_MIN": "10000000", "REWARD_FIRST": "1000000", "REWARD_WEEKLY_CAP": "5", "REWARD_POOL": "10000000", "ALERT_EMAIL": "on", "SIGNS_CONTRACT": "0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171",
     "PARTNERS": "[{\"id\":\"papa\",\"name\":\"Paparazzi\",\"symbol\":\"PAPA\",\"token\":\"0x8adB88F79c991d572D82144aE6CA8516df2420FC\",\"decimals\":18,\"min\":\"1000000\"}]" },
   "assets": {
     "directory": "./public",

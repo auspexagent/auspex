@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=79">
+<link rel="stylesheet" href="/styles.css?v=80">
 <script src="/roadmap.js?v=1" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
@@ -147,6 +147,12 @@
         <li><div><b>App listings, read from Robinhood</b><p>Robinhood's help page names every crypto its app can trade. Auspex now reads it every 15 minutes, and a registry token that appears there becomes a listing sign. PONS, which opened on 10 Dec, was missing from the record until this release.</p></div><a href="/?t=PONS#tokens">Look up PONS</a></li>
       </ul>
     </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-20">20 Dec 2026</time><span>Release 0.12.0</span></h3>
+      <ul class="r-rows">
+        <li><div><b>A sign verifier on chain</b><p>One call to the <a href="https://robinhoodchain.blockscout.com/address/0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171?tab=contract" rel="noopener" target="_blank">AuspexSigns</a> contract says whether a sign's exact text was anchored, so a contract or an agent can require a proven sign without the Auspex API. It shipped before staked calls because it holds no funds. One change from the plan: it keeps a root over signs alone, not every anchor root, because anchor roots also hold seal hashes that any visitor can submit.</p></div><a href="/quantum#onchain">Ask the contract</a></li>
+      </ul>
+    </li>
   </ol>
 </section>
 
@@ -169,18 +175,6 @@
     </li>
     <li>
       <span class="r-n" aria-hidden="true">02</span>
-      <div class="r-head">
-        <h3>A sign verifier on chain</h3>
-        <p class="r-for">For builders and agents.</p>
-        <span class="st">Planned, not live</span>
-      </div>
-      <div class="r-body">
-        <p>Today you check a sign's proof off chain. The next anchor contract keeps every root, so a single call answers whether a sign was anchored. A contract or an agent can then require a proven sign before it acts, without calling the Auspex API.</p>
-        <p class="r-when"><b>Live when</b>The verified contract returns true for a real sign's proof and false for a changed one, and both calls are shown on the quantum page.</p>
-      </div>
-    </li>
-    <li>
-      <span class="r-n" aria-hidden="true">03</span>
       <div class="r-head">
         <h3>Paid calls buy and burn AUSPEX</h3>
         <p class="r-for">For holders.</p>
@@ -219,7 +213,7 @@
     <li>Rewards, stakes and burns are product rules, not a statement about the price of $AUSPEX. Nothing here is financial advice.</li>
   </ul>
   <p class="q-links"><a class="btn btn-solid" href="/seal">Seal a merge call</a><a class="btn btn-ghost" href="https://x.com/AuspexAgent" rel="noopener" target="_blank">Releases on X</a></p>
-  <p class="r-note">Last updated <time datetime="2026-12-19">19 Dec 2026</time>, UTC.</p>
+  <p class="r-note">Last updated <time datetime="2026-12-20">20 Dec 2026</time>, UTC.</p>
 </section>
 
 </main>

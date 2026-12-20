@@ -1,5 +1,5 @@
-// Independent check of Auspex post-quantum records. Uses only @noble/post-quantum and node:crypto,
-// none of the Worker code. Usage:
+// Independent check of Auspex post-quantum records. Uses @noble/post-quantum and node:crypto, and
+// public/signcall.js to ask the AuspexSigns contract; none of the Worker code. Usage:
 //   node scripts/verify-pq.mjs anchor <id> [base]
 //   node scripts/verify-pq.mjs seal <commit> [base]
 //   node scripts/verify-pq.mjs sign <id> [base]
@@ -69,6 +69,12 @@ else if (what === 'seal') {
   ok(`sign ${id}: text names its source link`, j.text?.includes(`\nsource_url=${j.sign.source_url}\n`));
   if (j.anchor) { ok(`sign ${id}: leaf folds to anchor ${j.anchor.id} root`, fold(j.leaf, j.anchor.proof) === j.anchor.root); await anchor(j.anchor.id); }
   else { console.log(`---- sign ${id}: ${j.status}`); bad++; }
+  if (j.onchain?.stored) {
+    const { callVerify, changed } = await import('../public/signcall.js'); // site code, not the Worker's
+    const call = (t) => callVerify('https://robinhood.drpc.org', j.onchain.contract, j.onchain.anchor_id, t, j.onchain.proof);
+    ok(`sign ${id}: AuspexSigns on Robinhood Chain returns true for this text`, await call(j.text));
+    ok(`sign ${id}: and false with one character changed`, !(await call(changed(j.text))));
+  }
 } else { console.log('usage: node scripts/verify-pq.mjs anchor <id> | seal <commit> | sign <id> [base]'); process.exit(2); }
 console.log(bad ? `${bad} check(s) failed` : 'all checks passed');
 process.exit(bad ? 1 : 0);

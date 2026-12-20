@@ -1,5 +1,6 @@
 import * as seals from './seals.js';
 import * as anchor from './anchor.js';
+import * as signsOnchain from './signs-onchain.js';
 import * as src from './sources.js';
 import * as hoodlock from './hoodlock.js';
 import * as leads from './leads.js';
@@ -125,6 +126,7 @@ const needAccount = () => json({ error: 'account_required', hint: SIGN_IN }, 401
 // What Auspex itself controls on Robinhood Chain, so a reader can tell our addresses from the contracts we only read.
 async function ownAddresses(env) {
   const contract = (/^0x[0-9a-fA-F]{40}$/.test(env.ANCHOR_CONTRACT ?? '') ? env.ANCHOR_CONTRACT : (await env.DB.prepare("SELECT v FROM meta WHERE k = 'anchor_contract'").first())?.v) ?? null;
+  const signsContract = await signsOnchain.contractOf(env);
   const EX = 'https://robinhoodchain.blockscout.com/address/';
   return {
     name: 'Auspex',
@@ -135,6 +137,7 @@ async function ownAddresses(env) {
     controls: [
       { role: 'anchor signer', kind: 'EOA', address: anchor.signer(env), note: 'Sends every anchor transaction. Holds gas only.', explorer: anchor.signer(env) ? EX + anchor.signer(env) : null },
       { role: 'anchor log contract', kind: 'contract', address: contract, note: 'AuspexAnchors: emits one Anchored event per anchor. No owner, no upgrade, no funds. Source: contracts/AuspexAnchors.sol', explorer: contract ? EX + contract : null },
+      { role: 'sign verifier contract', kind: 'contract', address: signsContract, note: 'AuspexSigns: keeps one Merkle root over the signs of each anchor and checks a sign against it. Only the anchor signer can store a root; a stored root never changes. No upgrade, no funds. Source: contracts/AuspexSigns.sol', explorer: signsContract ? EX + signsContract : null },
       { role: 'x402 payee', kind: 'EOA with an EIP-7702 delegation', address: x402.PAY_TO, note: 'Receives USDG for /x402 paid calls. A wallet, not a contract Auspex deployed: its code is the EIP-7702 pointer to MetaMask\'s EIP7702StatelessDeleGator, verified on Sourcify.', delegate: '0x63c0c19a282a1b52b07dd5a65b58948a07dae32b', delegate_source: 'https://repo.sourcify.dev/4663/0x63c0c19a282a1b52b07dd5a65b58948a07dae32b', explorer: EX + x402.PAY_TO },
     ].filter((c) => c.address),
     does_not_control: 'Auspex owns no token contract. The tokens, Chainlink proxies and trading contracts in its records belong to their issuers; Auspex only reads them.',
@@ -344,6 +347,7 @@ async function poll(env) {
   report.alerts = await alerts.deliver(env, signsAfter(db)).catch((e) => ({ error: String(e.message) }));
   await seals.recheck(env).catch(() => {});
   await anchor.run(env).catch(() => {});
+  await signsOnchain.run(env, anchor.leavesOf).catch((e) => console.error('signs on chain:', e.shortMessage || e.message));
   return report;
 }
 

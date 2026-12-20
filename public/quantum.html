@@ -23,8 +23,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=79">
-<script src="/quantum.js?v=35" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=80">
+<script src="/quantum.js?v=36" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -116,6 +116,19 @@
   </div>
 </section>
 
+<section class="q-sec" id="onchain" aria-labelledby="q-onchain" hidden>
+  <p class="kicker">On chain</p>
+  <h2 id="q-onchain">Ask the <em>chain</em>.</h2>
+  <p class="q-sub">The <a id="oc-contract" rel="noopener" target="_blank">AuspexSigns</a> contract keeps one Merkle root for the signs of each anchor. One call says whether a sign's exact text is in it. Try it: your browser sends the real text, then the same text with its last character changed.</p>
+  <form id="oc-form" class="acct-row">
+    <label class="sr" for="oc-id">Sign number</label>
+    <input class="seal-in" id="oc-id" inputmode="numeric" pattern="[0-9]{1,9}" maxlength="9" required autocomplete="off" value="2488">
+    <button type="submit" class="btn btn-solid btn-sm">Ask the contract</button>
+  </form>
+  <div class="vrf" id="oc-out" aria-live="polite"></div>
+  <p class="q-sub">A true answer means the anchor wallet stored a root that contains this text. It does not say the text is correct, and that wallet signs with ECDSA, like every wallet on this chain. The post-quantum signatures are checked in the list above, not by the contract.</p>
+</section>
+
 <section class="q-sec" aria-labelledby="q-format">
   <p class="kicker">04 / Format</p>
   <h2 id="q-format">What goes <em>on chain</em>.</h2>
@@ -134,6 +147,7 @@
     <li>Signing and statements: <a href="https://github.com/auspexagent/auspex/blob/main/worker/pq.js" rel="noopener" target="_blank">worker/pq.js</a></li>
     <li>Merkle tree, leaves and the hourly transaction: <a href="https://github.com/auspexagent/auspex/blob/main/worker/anchor.js" rel="noopener" target="_blank">worker/anchor.js</a></li>
     <li>On-chain log: <a href="https://github.com/auspexagent/auspex/blob/main/contracts/AuspexAnchors.sol" rel="noopener" target="_blank">contracts/AuspexAnchors.sol</a>, no owner, no funds</li>
+    <li>On-chain sign check: <a href="https://github.com/auspexagent/auspex/blob/main/contracts/AuspexSigns.sol" rel="noopener" target="_blank">contracts/AuspexSigns.sol</a>, only the anchor wallet stores roots, no funds</li>
     <li>Offline checker: <a href="https://github.com/auspexagent/auspex/blob/main/scripts/verify-pq.mjs" rel="noopener" target="_blank">scripts/verify-pq.mjs</a>. Run <code>node scripts/verify-pq.mjs anchor 1</code></li>
     <li>Addresses Auspex controls, with roles: <a href="/.well-known/auspex.json">/.well-known/auspex.json</a></li>
   </ul>

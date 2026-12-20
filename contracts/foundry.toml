@@ -1,0 +1,12 @@
+# forge test --root contracts
+[profile.default]
+src = "."
+test = "test"
+libs = []
+solc = "0.8.28"
+evm_version = "paris"
+optimizer = true
+optimizer_runs = 200
+
+[fuzz]
+runs = 2000

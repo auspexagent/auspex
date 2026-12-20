@@ -8,6 +8,7 @@ import { createPublicClient, createWalletClient, defineChain, encodeFunctionData
 import { privateKeyToAccount } from 'viem/accounts';
 import * as pq from './pq.js';
 import { proofFor } from './merkle.js';
+import * as signsOnchain from './signs-onchain.js';
 import { BYTECODE } from '../contracts/bytecode.js';
 
 const RPC = 'https://robinhood.drpc.org';
@@ -125,7 +126,7 @@ export async function run(env) {
 }
 
 // Leaves of one anchor in order: seal commits, then verdict hashes, then signs (with the text that hashes to them).
-async function leavesOf(env, id) {
+export async function leavesOf(env, id) {
   const s = (await env.DB.prepare('SELECT commit_hash h, leaf_index i FROM seals WHERE anchor_id = ?').bind(id).all()).results.map((r) => ({ type: 'seal', hash: r.h, i: r.i }));
   const v = (await env.DB.prepare('SELECT hash h, leaf_index i, id FROM verdicts WHERE anchor_id = ?').bind(id).all()).results.map((r) => ({ type: 'verdict', hash: r.h, i: r.i, verdict_id: r.id }));
   const g = (await env.DB.prepare('SELECT id, kind, at, token_key, ticker, ref, source_url, note, leaf_index i FROM signs WHERE anchor_id = ?').bind(id).all()).results;
@@ -151,9 +152,10 @@ export async function signProof(env, json, id) {
   if (!s) return json({ error: 'not_found' }, 404, 0);
   const text = signText(s);
   const anchor = s.anchor_id ? await proofOf(env, s.anchor_id, s.leaf_index) : null;
+  const onchain = anchor && (await signsOnchain.contractOf(env)) ? await signsOnchain.proof(env, await leavesOf(env, s.anchor_id), s.anchor_id, s.id) : null;
   return json({
     sign: { id: s.id, kind: s.kind, at: s.at, source_url: s.source_url },
-    text, leaf: await sha256(text), anchor,
+    text, leaf: await sha256(text), anchor, ...(onchain ? { onchain } : {}),
     status: anchor ? (anchor.status === 'confirmed' ? 'anchored' : 'in an anchor not yet on chain') : s.baseline ? 'baseline (state when Auspex started reading, not a new sign)' : 'waiting for the next anchor, within the hour',
     check: `node scripts/verify-pq.mjs sign ${s.id}`,
   }, 200, 60);
@@ -173,6 +175,7 @@ export async function list(env, json) {
     data_format: `0x${TAG} ("AUSPEX2") + root + sha256(sig_ml || sig_slh) + sha256(pk_ml || pk_slh), 32 bytes each`,
     tree: 'sha256, sorted pairs, odd node moves up; leaves = seal commits, then sha256(verdict statement), then sha256(sign text, AUSPEX-SIGN1)',
     contract: await contractOf(env),
+    signs_contract: await signsOnchain.contractOf(env),
     keys: '/v1/pq',
     anchors: rows.map((a) => ({ ...a, data: dataOf(a) })),
   }, 200, 0);

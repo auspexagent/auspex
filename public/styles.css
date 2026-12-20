@@ -976,3 +976,9 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 .w-weeks { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin-top: 1.4rem; font: .8rem var(--f-mono); color: var(--dim); }
 .wpage .ledger-list li.state { color: var(--dim); }
 .w-weeks [hidden] { display: none; }
+
+/* /quantum: the on-chain sign check */
+#oc-form { max-width: 30rem; }
+#oc-out:not(:empty) { margin: 1.1rem 0 1.6rem; }
+#oc-out .q-pre { margin-top: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+#oc-out + .q-sub { margin-top: 1.4rem; }

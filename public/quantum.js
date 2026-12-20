@@ -1,5 +1,6 @@
 // /quantum: live key and anchor status. The checks behind the verify buttons are in verify.js.
 import { ADDR, TX, esc, get, num, pqKeys, qid, when } from './verify.js?v=1';
+import { callVerify, changed } from './signcall.js?v=1';
 const $ = (s) => document.querySelector(s);
 
 async function status() {
@@ -8,7 +9,8 @@ async function status() {
     $('#q-fp').innerHTML = `<code title="${esc(k.fingerprint)}">${esc(k.fingerprint.slice(0, 16))}…</code>`;
   } catch { $('#q-fp').textContent = 'keys not published yet'; }
   try {
-    const { signer, anchors, totals } = await get('/v1/anchors');
+    const { signer, anchors, totals, signs_contract: sc } = await get('/v1/anchors');
+    if (sc) { $('#oc-contract').href = ADDR + sc; $('#onchain').hidden = false; }
     const on = anchors.filter((a) => a.status === 'confirmed');
     $('#q-n').textContent = num(on.length);
     if (totals) {
@@ -36,5 +38,21 @@ async function status() {
       : '<li class="state">No revealed seal yet.</li>';
   } catch { $('#q-seals').innerHTML = '<li class="state">Seals did not load. Try again in a moment.</li>'; }
 }
+
+$('#oc-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const out = $('#oc-out'), btn = e.target.querySelector('button');
+  out.textContent = 'Asking the contract…';
+  btn.disabled = true;
+  try {
+    const { text, onchain: o } = await get(`/v1/signs/${Number($('#oc-id').value)}/proof`);
+    if (!o) throw new Error('this sign is not in an anchor, so it has no proof.');
+    if (!o.stored) throw new Error('the root of this anchor is not in the contract yet. Try again in 15 minutes.');
+    const ask = (t) => callVerify('https://robinhood.drpc.org', o.contract, o.anchor_id, t, o.proof);
+    const [real, fake] = await Promise.all([ask(text), ask(changed(text))]);
+    out.innerHTML = `<ul><li class="${real ? 'ok' : 'no'}"><span>${real ? '✓' : '✕'}</span>Real text: the contract returned ${real}</li><li class="${fake ? 'no' : 'ok'}"><span>${fake ? '✕' : '✓'}</span>Last character changed: the contract returned ${fake}</li></ul><pre class="q-pre">${esc(text)}</pre>`;
+  } catch (err) { out.innerHTML = `<span class="err">Not checked: ${esc(err.message)}</span>`; }
+  btn.disabled = false;
+});
 
 status();

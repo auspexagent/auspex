@@ -46,6 +46,7 @@ All on Robinhood Chain (4663). The same list, live, is at [`/.well-known/auspex.
 | --- | --- | --- |
 | Anchor signer | EOA, gas only | [`0x5CC4ad3b1DDF411313Ee59d9fDd87F570a6F531C`](https://robinhoodchain.blockscout.com/address/0x5CC4ad3b1DDF411313Ee59d9fDd87F570a6F531C) |
 | Anchor log `AuspexAnchors` | contract, no owner, no funds ([source](contracts/AuspexAnchors.sol)); verified on Blockscout and [Sourcify](https://repo.sourcify.dev/4663/0x6c9B3B7922Bb79E974152c8Bb6317E7877Aaf9e1) (exact match) | [`0x6c9B3B7922Bb79E974152c8Bb6317E7877Aaf9e1`](https://robinhoodchain.blockscout.com/address/0x6c9B3B7922Bb79E974152c8Bb6317E7877Aaf9e1?tab=contract) |
+| Sign verifier `AuspexSigns` | contract, only the anchor signer stores roots, no funds ([source](contracts/AuspexSigns.sol)); verified on Blockscout and [Sourcify](https://repo.sourcify.dev/4663/0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171) (exact match) | [`0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171`](https://robinhoodchain.blockscout.com/address/0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171?tab=contract) |
 | x402 payee | EOA, receives USDG for paid calls. Its code is an EIP-7702 pointer to MetaMask's `EIP7702StatelessDeleGator` ([verified](https://repo.sourcify.dev/4663/0x63c0c19a282a1b52b07dd5a65b58948a07dae32b)), not a contract Auspex deployed | [`0x9242641911A5a9c79BE5427d78258eDbfd4c9658`](https://robinhoodchain.blockscout.com/address/0x9242641911A5a9c79BE5427d78258eDbfd4c9658) |
 
 Auspex owns no token contract. The tokens, Chainlink proxies and trading contracts in its records belong to their issuers; Auspex only reads them.
@@ -58,6 +59,7 @@ Auspex owns no token contract. The tokens, Chainlink proxies and trading contrac
 | [`worker/seals.js`](worker/seals.js) | `signVerdict`: signs each reveal's verdict and stores the statement next to the signature |
 | [`worker/anchor.js`](worker/anchor.js) | Builds each hourly root from signs, seals and verdicts, signs it with both schemes and calls `anchor(id, root, sigs_hash, key_fp)` on Robinhood Chain |
 | [`contracts/AuspexAnchors.sol`](contracts/AuspexAnchors.sol) | The on-chain log: one `Anchored` event per anchor; no owner, no storage, no funds |
+| [`contracts/AuspexSigns.sol`](contracts/AuspexSigns.sol) | The on-chain sign check: one root over the signs of each anchor, `verify(anchorId, text, proof)` |
 | [`scripts/verify-pq.mjs`](scripts/verify-pq.mjs) | Checks all of it from the public API and the chain, sharing no code with the Worker |
 | [`test/pq.test.js`](test/pq.test.js) | Signs and verifies with a test seed, including tampered statements and wrong keys |
 
@@ -149,10 +151,11 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `worker/ask.js` | Private ask: E2EE shape checks, rate limits, forwarding ciphertext to OffRouter |
 | `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
 | `worker/anchor.js` | Hourly Merkle roots and the anchor transaction on Robinhood Chain |
+| `worker/signs-onchain.js` | Stores each confirmed anchor's signs root in `AuspexSigns` and builds the proofs for it |
 | `worker/pq.js` | ML-DSA-65 and SLH-DSA keys from one seed, statement formats |
 | `worker/merkle.js` | The sha256 Merkle tree behind each anchor: roots, inclusion proofs, folding |
 | `public/` | The site: home, `/quantum`, `/private`, `/docs`; `vendor/pq.js` is the in-browser verifier, `vendor/swap.js` checks swap quotes, `vendor/offrouter/` is OffRouter's client |
-| `contracts/` | `AuspexAnchors.sol`, its standard JSON input and ABI for explorer verification |
+| `contracts/` | `AuspexAnchors.sol` and `AuspexSigns.sol`, their standard JSON input and ABI for explorer verification, and the Foundry tests (`forge test --root contracts`) |
 | `migrations/` | D1 schema and the seed built from public history |
 | `scripts/` | `verify-pq.mjs`, `verify-brief.mjs`, `x402-pay.mjs`, the two seed builders, and the two key scripts |
 | `kit/` | Agent kit: `cli.js` (command line), `index.js` and `index.d.ts` (library), no dependencies. See [kit/README.md](kit/README.md) |
@@ -161,12 +164,13 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 
 ## Tests
 
-`npm test` runs 87 tests in 18 files in [`test/`](test/) with `node --test`: no network, no secrets. CI ([`verify.yml`](.github/workflows/verify.yml)) runs them on every push and every six hours, then checks the newest live anchor against Robinhood Chain with [`scripts/verify-pq.mjs`](scripts/verify-pq.mjs).
+`npm test` runs 152 tests in 28 files in [`test/`](test/) with `node --test`: no network, no secrets. CI ([`verify.yml`](.github/workflows/verify.yml)) runs them on every push and every six hours, then checks the newest live anchor against Robinhood Chain with [`scripts/verify-pq.mjs`](scripts/verify-pq.mjs).
 
 | Suite | What it checks |
 |---|---|
 | [`pq.test.js`](test/pq.test.js) | ML-DSA-65 and SLH-DSA signing and verifying with a test seed; tampered statements and wrong keys fail |
 | [`merkle.test.js`](test/merkle.test.js) | Merkle roots and inclusion proofs; a proof does not fold a different leaf; bad input is refused |
+| [`signs-onchain.test.js`](test/signs-onchain.test.js) | The sign verifier: off until it is set up, stores roots in order and only once, stops at a root that differs, leaves seals out, and the browser encodes the call as viem does |
 | [`anchor-signs.test.js`](test/anchor-signs.test.js) | Sign leaves, anchor statements, and the anchor transaction data before and after the contract |
 | [`seals.test.js`](test/seals.test.js) | Which proof link each kind of seal needs (BitGo commit or PR, transaction hash, feed address, http link) |
 | [`cup-rule.test.js`](test/cup-rule.test.js) | Registry seals: commit in BitGo's master branch, made after the cup opened, adding a new token; later checks; claiming a cup place |

@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=79">
+<link rel="stylesheet" href="/styles.css?v=80">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -388,9 +388,14 @@ commit=&lt;commit&gt;</code></pre>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/pq" data-keys="fingerprint,fingerprint_rule,statements,verify">Run <code>/v1/pq</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 
+  <article class="d-end" id="sign-proof">
+    <h3><span class="d-m">GET</span> <code>/v1/signs/{id}/proof</code> · on chain: <code>verify(anchorId, text, proof)</code></h3>
+    <p>One sign's exact <code>text</code>, its <code>leaf</code> and the Merkle path to its <code>anchor</code>. The <code>onchain</code> object holds what the <a href="https://robinhoodchain.blockscout.com/address/0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171?tab=contract" rel="noopener" target="_blank">AuspexSigns</a> contract needs: <code>contract</code>, <code>anchor_id</code> and its own <code>proof</code>, plus <code>stored</code>, which turns true once the root is in the contract, usually within half an hour of the anchor.</p>
+    <p>Send <code>text</code> as UTF-8 bytes. The contract returns true only if every byte matches. True means that the anchor wallet stored a root that contains the text, not that the text is correct. Read the fields you need from the text itself, and do not use the <code>anchor</code> proof here: that tree also holds seal hashes. The contract has had no outside audit. Source: <a href="https://github.com/auspexagent/auspex/blob/main/contracts/AuspexSigns.sol" rel="noopener" target="_blank">contracts/AuspexSigns.sol</a>.</p>
+  </article>
   <article class="d-end" id="get-anchors">
     <h3><span class="d-m">GET</span> <code>/v1/anchors</code> · <code>/v1/anchors/{id}</code></h3>
-    <p>The list gives each anchor's <code>root</code>, <code>status</code>, <code>tx_hash</code> and <code>block</code>, plus the anchor wallet as <code>signer</code> and the log <code>contract</code>. One anchor returns its leaves (a sign leaf carries its <code>AUSPEX-SIGN1</code> text), the signed statement and both signatures, enough to rebuild the root and check it against the transaction. Anchors from 2 onward call <code>anchor(id, root, sigs_hash, key_fp)</code> on the contract; anchor 1 was a self-transaction with the prefix <code>0x41555350455832</code>.</p>
+    <p>The list gives each anchor's <code>root</code>, <code>status</code>, <code>tx_hash</code> and <code>block</code>, plus the anchor wallet as <code>signer</code>, the log <code>contract</code> and the sign verifier as <code>signs_contract</code>. One anchor returns its leaves (a sign leaf carries its <code>AUSPEX-SIGN1</code> text), the signed statement and both signatures, enough to rebuild the root and check it against the transaction. Anchors from 2 onward call <code>anchor(id, root, sigs_hash, key_fp)</code> on the contract; anchor 1 was a self-transaction with the prefix <code>0x41555350455832</code>.</p>
     <pre class="q-pre"><code><span class="q-k">root</span>             32 bytes, sha256 Merkle root
 <span class="q-k">sigs_hash</span>        sha256( ML-DSA-65 signature || SLH-DSA signature )
 <span class="q-k">key_fp</span>           sha256( ML-DSA-65 public key || SLH-DSA public key )</code></pre>

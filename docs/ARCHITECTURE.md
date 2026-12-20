@@ -55,7 +55,8 @@ flowchart LR
    - `trading_contract`: `balanceOf(0x51C7…2a7F)` for every registry token in one multicall; the first non-zero balance after the baseline becomes a `trading_contract` sign.
    Then new signs are delivered to webhook watches (`worker/watch.js`).
 2. **seals.recheck**: seals whose verdict was `review` (a source did not answer) are checked again.
-3. **anchor.run**: confirms sent anchors, retries unsent ones, and at most once an hour folds new seal commits and verdict hashes into a new anchor.
+3. **anchor.run**: confirms sent anchors, retries unsent ones, and at most once an hour folds new seal commits, verdict hashes and signs into a new anchor.
+4. **signsOnchain.run**: writes the root over the signs of each confirmed anchor to the `AuspexSigns` contract, which checks one sign per call. Seals are left out of that root, because a visitor chooses a seal's 32 bytes.
 
 ## Sealed signs
 
@@ -95,7 +96,7 @@ The transaction itself is ECDSA, like every transaction on the chain. The post-q
 
 | Checker | Runs in | Shares code with the Worker? |
 | --- | --- | --- |
-| `scripts/verify-pq.mjs` | Node | no: `@noble/post-quantum` and `node:crypto` only |
+| `scripts/verify-pq.mjs` | Node | no: `@noble/post-quantum` and `node:crypto`, plus `public/signcall.js` to ask the `AuspexSigns` contract |
 | `public/quantum.js` + `public/vendor/pq.js` | the browser | no: `crypto.subtle` and the bundled noble verifier |
 | `test/merkle.test.js` | CI | checks `worker/merkle.js` against a `node:crypto` tree |
 

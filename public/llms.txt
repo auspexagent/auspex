@@ -9,6 +9,7 @@ Access: visitors read signs from the last 30 days (25 a request), any token, cov
 - [API and access](https://auspexagent.com/docs): every endpoint, access levels, error codes
 - [API index](https://auspexagent.com/v1): JSON list of endpoints
 - [Leaderboard and finder records](https://auspexagent.com/seal): each finder on the leaderboard links to /finder/{id}, every seal they revealed with its verdict and in-browser check; JSON at /v1/records/{id}
+- [Sign verifier on chain](https://auspexagent.com/docs#sign-proof): the AuspexSigns contract, 0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171 on Robinhood Chain, checks one sign with one call
 - [Post-quantum records](https://auspexagent.com/quantum): how seals and anchors are signed, with in-browser checks
 - [Alerts](https://auspexagent.com/docs#chat-mail): new signs in Telegram, by email, or through a webhook; set by a person on the account page
 - [Private ask and swap](https://auspexagent.com/private): end-to-end encrypted questions to an enclave model
