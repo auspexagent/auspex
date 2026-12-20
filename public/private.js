@@ -374,3 +374,18 @@ if (eth()) eth().on?.('accountsChanged', (a) => { account = a[0] || null; $('#sw
 loadDesk();
 paintOrders();
 fetch('/v1/ask').then((r) => r.json()).then((i) => { if (!i.ready) say($('#ask-out'), 'Private asking opens once Auspex\'s OffRouter key is set. The swap below works now.'); }).catch(() => {});
+
+// The 8 Dec swap shown on the page: each transaction's status is read from Robinhood Chain, not written into the page.
+(async () => {
+  const rows = [...document.querySelectorAll('#sw-proof [data-tx]')];
+  const read = (h) => fetch('https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(10000), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getTransactionReceipt', params: [h] }) }).then((r) => r.json()).then((j) => j.result).catch(() => null);
+  const got = await Promise.all(rows.map((el) => read(el.dataset.tx)));
+  got.forEach((r, i) => {
+    const el = rows[i];
+    if (!r) { el.textContent = 'not read'; return; }
+    el.textContent = r.status === '0x1' ? `success · block ${Number(r.blockNumber).toLocaleString('en-US')}` : 'failed';
+    el.classList.add(r.status === '0x1' ? 'st-true' : 'st-false');
+  });
+  const ok = got.filter((r) => r?.status === '0x1').length;
+  document.getElementById('sw-proof-n').textContent = `${ok} of ${rows.length} transactions confirmed, read from Robinhood Chain just now`;
+})();

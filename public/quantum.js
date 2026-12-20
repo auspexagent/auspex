@@ -55,4 +55,5 @@ $('#oc-form').addEventListener('submit', async (e) => {
   btn.disabled = false;
 });
 
-status();
+// The newest anchor is checked on load, so a reader sees the result without pressing anything.
+status().then(() => document.querySelector('#q-anchors [data-verify="anchor"]')?.click());

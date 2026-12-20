@@ -23,8 +23,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=80">
-<script src="/private.js?v=15" type="module"></script>
+<link rel="stylesheet" href="/styles.css?v=81">
+<script src="/private.js?v=16" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -135,6 +135,13 @@
   <div class="ledger">
     <div class="ledger-head"><h3>Your orders</h3><p>kept in this browser only</p></div>
     <ol class="ledger-list" id="sw-orders" aria-live="polite"><li class="state">No orders from this browser yet.</li></ol>
+    <div class="ledger-head"><h3>A real swap from this page</h3><p id="sw-proof-n">status read from Robinhood Chain as this page loads</p></div>
+    <ol class="ledger-list sw-proof" id="sw-proof">
+      <li><span>8 Dec 2026, 05:23:31 UTC</span><span>0.001 ETH into escrow. On chain the order is only a hash.</span><a href="https://robinhoodchain.blockscout.com/tx/0xcfd0663c7283ba3b2beec6e9772545fcecc2acb26d8a77ae6dee2ea926bf4766" rel="noopener" target="_blank">0xcfd0663c…4766</a><span class="st" data-tx="0xcfd0663c7283ba3b2beec6e9772545fcecc2acb26d8a77ae6dee2ea926bf4766">…</span></li>
+      <li><span>8 Dec 2026, 05:23:35 UTC</span><span>Batch swap through a Uniswap v4 pool, sent by the desk's executor.</span><a href="https://robinhoodchain.blockscout.com/tx/0x2a158b4f68c08f8f07fb1f16ee91fcff4b07c2ab71e0352f9f1883550068134f" rel="noopener" target="_blank">0x2a158b4f…134f</a><span class="st" data-tx="0x2a158b4f68c08f8f07fb1f16ee91fcff4b07c2ab71e0352f9f1883550068134f">…</span></li>
+      <li><span>8 Dec 2026, 05:24:01 UTC</span><span>1.446024 USDG paid out to the recipient.</span><a href="https://robinhoodchain.blockscout.com/tx/0x533949568ff29254ba2532dd6008e4cf66e5252f8979770d3532ccd37d7cf368" rel="noopener" target="_blank">0x53394956…f368</a><span class="st" data-tx="0x533949568ff29254ba2532dd6008e4cf66e5252f8979770d3532ccd37d7cf368">…</span></li>
+    </ol>
+    <p class="seal-note">Made by Auspex with its own wallet (the x402 payee), to show the path end to end. It was the only order in its batch, so the payment and the payout are easy to link: see Limits.</p>
   </div>
 </section>
 

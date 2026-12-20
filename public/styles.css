@@ -982,3 +982,8 @@ main code, .d-price, .what .link-btn { font-size: max(.86em, 12px) !important; }
 #oc-out:not(:empty) { margin: 1.1rem 0 1.6rem; }
 #oc-out .q-pre { margin-top: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 #oc-out + .q-sub { margin-top: 1.4rem; }
+
+/* /private: the real swap, with live status */
+.sw-proof li { grid-template-columns: 12rem minmax(0, 1fr) 9rem 11rem; }
+.ledger-head + .sw-proof, .ledger-list + .ledger-head { margin-top: 2rem; }
+@media (max-width: 760px) { .sw-proof li { grid-template-columns: 1fr auto; } .sw-proof li > span:nth-child(2) { grid-column: 1 / -1; } }
