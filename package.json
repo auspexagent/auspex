@@ -19,6 +19,6 @@
     "@noble/hashes": "^2.4.0",
     "@noble/post-quantum": "^0.7.1",
     "three": "^0.170.0",
-    "viem": "^2.58.8"
+    "viem": "^2.58.14"
   }
 }
