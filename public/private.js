@@ -76,8 +76,9 @@ async function ask(e) {
   const q = $('#ask-q').value.trim();
   const sym = $('#ask-sym').value.trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
   if (q.length < 3) { say(out, 'Type a question first.', true); $('#ask-q').focus(); return; }
-  const me = window.auspexMe !== undefined ? window.auspexMe : await window.auspexAuth?.load().catch(() => null);
   btn.disabled = true;
+  say(out, 'Starting…');
+  const me = window.auspexMe !== undefined ? window.auspexMe : await window.auspexAuth?.load().catch(() => null);
   try {
     const info = await getJSON('/v1/ask', { cache: 'no-store' });
     if (!info.ready) { say(out, 'Private asking is not switched on yet. Nothing was sent.', true); return; }
@@ -364,6 +365,11 @@ function paintOrders() {
 // ---------- Boot ----------
 
 $('#ask-form').addEventListener('submit', ask);
+$('#ask-go').disabled = false;
+// The box starts with an example question. The first focus selects it, and editing it drops the example's symbol.
+const example = $('#ask-q').defaultValue;
+$('#ask-q').addEventListener('focus', (e) => { if (e.target.value === example) e.target.select(); });
+$('#ask-q').addEventListener('input', () => { if ($('#ask-sym').value === $('#ask-sym').defaultValue) $('#ask-sym').value = ''; }, { once: true });
 $('#swap-form').addEventListener('submit', swap);
 $('#sw-connect').addEventListener('click', connect);
 $('#sw-pair').addEventListener('change', paintRange);

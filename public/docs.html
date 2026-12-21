@@ -159,6 +159,7 @@
       <div><dt><code>before</code></dt><dd>An ISO time. Only signs before it, for paging.</dd></div>
       <div><dt><code>since_id</code></dt><dd>Only signs with a higher <code>id</code>. Poll with the highest id you have seen to get only new signs.</dd></div>
     </dl>
+    <p>To check a BitGo sign, add <code>.diff</code> to its <code>source_url</code> and search for the token's address: GitHub's commit page folds large files, so the line may not show there.</p>
     <p>Each sign has <code>id</code>, <code>kind</code>, <code>at</code>, <code>source_url</code>, <code>ref</code>, <code>note</code>, <code>symbol</code>, and for registry tokens <code>name</code>, <code>token_kind</code> and <code>address</code>.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/signs?kind=oracle&amp;limit=2">Run <code>?kind=oracle&amp;limit=2</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>

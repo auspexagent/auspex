@@ -24,7 +24,7 @@
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
 <link rel="stylesheet" href="/styles.css?v=81">
-<script src="/private.js?v=16" type="module"></script>
+<script src="/private.js?v=17" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -66,7 +66,7 @@
   <p class="kicker">Private · built on OffRouter</p>
   <h1 id="p-title">Ask and swap, <em>unwatched</em>.</h1>
   <p class="q-lead">Auspex reads public records. What you ask about them, and what you trade after, is your business. Questions go to a model sealed in a hardware enclave, encrypted in your browser. Swap orders stay a hash on chain until they fill.</p>
-  <p class="q-links"><a class="btn btn-solid" href="#ask">Ask privately</a><a class="btn btn-ghost" href="#swap">Swap privately</a></p>
+  <p class="q-links"><a class="btn btn-solid" href="#ask-form">Go to the question box</a><a class="btn btn-ghost" href="#swap">See private swap</a></p>
 </section>
 
 <section class="q-sec" id="ask" aria-labelledby="p-ask">
@@ -89,11 +89,11 @@
     </div>
     <form class="seal-box seal-pane" id="ask-form" novalidate>
       <label class="seal-l" for="ask-q">Your question</label>
-      <textarea class="seal-in" id="ask-q" maxlength="500" rows="3" required placeholder="Is CASHCAT in BitGo's registry, and does it have a Chainlink feed?"></textarea>
+      <textarea class="seal-in" id="ask-q" maxlength="500" rows="3" required placeholder="Type a question about a token">Is CASHCAT in BitGo's registry, and does it have a Chainlink feed?</textarea>
       <label class="seal-l" for="ask-sym">Token symbol <span>(optional, pulls its records)</span></label>
-      <input class="seal-in" id="ask-sym" maxlength="24" autocomplete="off" spellcheck="false" placeholder="CASHCAT">
-      <button type="submit" class="btn btn-solid" id="ask-go">Ask privately</button>
-      <p class="p-live-sub">2 questions a day without signing in. A free account gets 5, holders 25.</p>
+      <input class="seal-in" id="ask-sym" maxlength="24" autocomplete="off" spellcheck="false" placeholder="CASHCAT" value="CASHCAT">
+      <button type="submit" class="btn btn-solid" id="ask-go" disabled>Ask privately</button>
+      <p class="p-live-sub">The question above is an example: send it as it is or write your own. An answer takes 5 to 20 seconds. 2 questions a day without signing in. A free account gets 5, holders 25.</p>
       <div class="seal-out" id="ask-out" aria-live="polite"></div>
     </form>
   </div>
