@@ -32,8 +32,9 @@ const json = (data, status = 200, maxAge = 30) =>
 
 const SIGN_SELECT = `
   SELECT s.id, s.kind, s.at, s.source_url, s.ref, s.note,
-         COALESCE(t.symbol, NULLIF(s.ticker, ''), NULLIF(UPPER(SUBSTR(s.token_key, 9)), '')) AS symbol, t.name, t.kind AS token_kind, t.address
-  FROM signs s LEFT JOIN tokens t ON t.key = s.token_key`;
+         COALESCE(t.symbol, w.symbol, NULLIF(s.ticker, ''), NULLIF(UPPER(SUBSTR(s.token_key, 9)), '')) AS symbol, COALESCE(t.name, w.name) AS name,
+         COALESCE(t.kind, CASE WHEN w.key IS NOT NULL THEN 'watched' END) AS token_kind, COALESCE(t.address, w.address) AS address
+  FROM signs s LEFT JOIN tokens t ON t.key = s.token_key LEFT JOIN watched w ON w.key = s.token_key`;
 
 // Signs after an id, oldest first (deliveries), and the newest ones (test alerts).
 const signsAfter = (db) => async (afterId, limit) => (await db.prepare(`${SIGN_SELECT} WHERE s.baseline = 0 AND s.id > ? ORDER BY s.id ASC LIMIT ?`).bind(afterId, limit).all()).results;
@@ -206,7 +207,7 @@ async function api(url, env, w = null) {
     if (kinds.length) { where.push(`s.kind IN (${kinds.map(() => '?').join(', ')})`); args.push(...kinds); }
     if (before) { where.push('s.at < ?'); args.push(before); }
     if (sinceId) { where.push('s.id > ?'); args.push(sinceId); }
-    if (sym) { where.push("(t.symbol = ? OR (s.ticker = ? AND s.kind = 'oracle') OR s.token_key = ?)"); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`); }
+    if (sym) { where.push("(t.symbol = ? OR (s.ticker = ? AND s.kind = 'oracle') OR s.token_key IN (?, ?))"); args.push(sym, sym, `hoodeth:${sym.toLowerCase()}`, `watch:${sym.toLowerCase()}`); }
     const rows = await db.prepare(`${SIGN_SELECT} WHERE ${where.join(' AND ')} ORDER BY s.at DESC, s.id DESC LIMIT ?`)
       .bind(...args, member ? limit : Math.min(limit, account.LIMITS.anon.signs_max)).all();
     if (!member) return json({ signs: rows.results, limited: true, window_days: account.LIMITS.anon.history_days, max_per_request: account.LIMITS.anon.signs_max, hint: SIGN_IN }, 200, 60);
@@ -218,9 +219,11 @@ async function api(url, env, w = null) {
     const sym = tm[1].toUpperCase();
     const token = await db.prepare('SELECT * FROM tokens WHERE symbol = ?').bind(sym).first();
     const feed = await db.prepare('SELECT * FROM feeds WHERE ticker = ?').bind(sym).first();
-    const key = token?.key ?? `hoodeth:${sym.toLowerCase()}`;
+    // A contract added by hand (not in BitGo's registry): its own field, so it is never read as a registry entry.
+    const watched = token ? null : await db.prepare('SELECT w.*, c.impl, c.paused, c.paused_at AS checked_at FROM watched w LEFT JOIN contract_state c ON c.address = w.address WHERE w.symbol = ?').bind(sym).first();
+    const key = token?.key ?? watched?.key ?? `hoodeth:${sym.toLowerCase()}`;
     const signs = await db.prepare(`${SIGN_SELECT} WHERE (s.token_key = ? OR (s.ticker = ? AND s.kind = 'oracle')) ORDER BY s.at ASC`).bind(key, sym).all();
-    if (!token && !feed && !signs.results.length) return json({ error: 'not_found', symbol: sym }, 404);
+    if (!token && !feed && !watched && !signs.results.length) return json({ error: 'not_found', symbol: sym }, 404);
     // Builder context from HEY for project tokens (not stock tokens, which HEY does not cover), read in parallel.
     const [lead, builder] = await Promise.all([
       token ? leads.load(db, sym).then((l) => leads.compute(l).tokens[0] ?? null) : null,
@@ -228,7 +231,7 @@ async function api(url, env, w = null) {
     ]);
     // Contract check by Enclaus, for project tokens; its own field, never mixed into the signs' reading.
     const contract_check = token && token.kind === 'token' ? await enclaus.latest(db, token.address).catch(() => null) : null;
-    return json({ token, feed, signs: signs.results, lead, builder, contract_check });
+    return json({ token, feed, ...(watched ? { watched: { ...watched, in_registry: false, reads: 'pause state every poll, proxy slots every ~4 hours' } } : {}), signs: signs.results, lead, builder, contract_check });
   }
 
   if (p === '/v1/gaps') {

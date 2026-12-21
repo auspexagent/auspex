@@ -252,7 +252,9 @@ export async function contracts(env) {
   const block = await rpc('eth_blockNumber', []);
   const bn = parseInt(block, 16);
   const now = new Date().toISOString();
-  const tokens = (await db.prepare('SELECT t.key, t.symbol, t.address, c.impl, c.beacon, c.paused, c.slots_at FROM tokens t LEFT JOIN contract_state c ON c.address = t.address').all()).results;
+  // Registry tokens plus the contracts added by hand in watched (not in BitGo's registry).
+  const tokens = (await db.prepare(`SELECT t.key, t.symbol, t.address, c.impl, c.beacon, c.paused, c.slots_at FROM tokens t LEFT JOIN contract_state c ON c.address = t.address
+    UNION ALL SELECT w.key, w.symbol, w.address, c.impl, c.beacon, c.paused, c.slots_at FROM watched w LEFT JOIN contract_state c ON c.address = w.address`).all()).results;
   const stmts = [];
   const sign = (key, uniq, note, url) => stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note, uniq) VALUES ('contract', ?, ?, ?, ?, ?, ?)")
     .bind(key, now, url, `block ${bn}`, note, uniq));
@@ -286,7 +288,7 @@ export async function contracts(env) {
     if (!impl) return;
     const before = prevBeacons.get(b);
     if (before && before !== impl) {
-      const n = tokens.filter((t) => t.beacon === b).length;
+      const n = tokens.filter((t) => t.beacon === b && t.key.startsWith('hoodeth:')).length;
       stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note, uniq) VALUES ('contract', '', ?, ?, ?, ?, ?)")
         .bind(now, `${EXPLORER}/address/${b}`, `block ${bn}`, `Beacon ${b} upgraded: ${before} → ${impl}. It serves ${n} registry tokens.`, `beacon:${b}:${impl}`));
     }
