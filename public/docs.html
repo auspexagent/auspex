@@ -165,8 +165,8 @@
   </article>
 
   <article class="d-end" id="get-token">
-    <h3><span class="d-m">GET</span> <code>/v1/tokens/{symbol}</code></h3>
-    <p>One token: its registry entry, its Chainlink feed if there is one, every sign in time order, and <code>lead</code>: its milestones and the hours between them (see <code>/v1/leads</code>). A project token also carries <code>builder</code> (HEY Research Lab) and <code>contract_check</code>: the latest contract check by Enclaus, with <code>status</code> (<code>none-found</code>, <code>exploit-found</code> or <code>could-not-check</code>), <code>tried</code>, <code>at</code>, the partner limits Enclaus returned, and <code>rerun</code>, where anyone can run the same check. It is not an audit. The symbol is not case sensitive. <code>404 not_found</code> if Auspex has no record of it.</p>
+    <h3><span class="d-m">GET</span> <code>/v1/tokens/{symbol}</code> or <code>/v1/tokens/{address}</code></h3>
+    <p>One token, by ticker or by its contract address on Robinhood Chain (any case; an address Auspex has no record of returns 404): its registry entry, its Chainlink feed if there is one, every sign in time order, and <code>lead</code>: its milestones and the hours between them (see <code>/v1/leads</code>). A project token also carries <code>builder</code> (HEY Research Lab) and <code>contract_check</code>: the latest contract check by Enclaus, with <code>status</code> (<code>none-found</code>, <code>exploit-found</code> or <code>could-not-check</code>), <code>tried</code>, <code>at</code>, the partner limits Enclaus returned, and <code>rerun</code>, where anyone can run the same check. It is not an audit. The symbol is not case sensitive. <code>404 not_found</code> if Auspex has no record of it.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/tokens/CASHCAT">Run <code>/v1/tokens/CASHCAT</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 
