@@ -27,7 +27,7 @@ Auspex reads public signs on Robinhood Chain and keeps each one with the link th
 - **Registry:** a token added to BitGo's custody registry for Robinhood Chain (`BitGo/BitGoJS`, `hoodethTokens.ts`), and its off-chain counterpart in `ofcHoodethTokens.ts`.
 - **Oracle:** a price feed Chainlink added on Robinhood Chain.
 - **Listing:** a registry token that Robinhood's [crypto availability page](https://robinhood.com/us/en/support/articles/coin-availability/) marks tradable in the app for the first time. Name and ticker must both match. Dated by the first read; the two listings from before this reader (CASHCAT, PONS) are dated by the announcement.
-- **Contract change:** a registry token's proxy implementation or beacon changes, or the token is paused or unpaused.
+- **Contract change:** a registry token's proxy implementation or beacon changes, the token is paused or unpaused, or its owner changes or is renounced.
 - **Trading contract:** contract `0x51C7…2a7F`, which held CASHCAT before its listing, holds a registry token for the first time.
 - **HoodLock:** every lock, burn and vesting schedule made on [HoodLock](https://hoodlock.tech), read from HoodLock's contracts on Robinhood Chain, dated by the block it was created in and linked to HoodLock's proof page. Tokens outside the registry are named by contract address.
 - **Contract check (Enclaus):** once a day, every registry token that is not a stock token goes through [Enclaus](https://enclaus.dev)'s Kestrel scanner, which deploys the verified contract on a fresh chain and tries known exploits. The result is shown on the token lookup as Enclaus returns it (no exploit found, exploit found, or could not check); a first result, or one that changes, is a sign. Not an audit.

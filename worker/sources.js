@@ -242,9 +242,11 @@ export async function multicall(calls, block) {
 
 const word = (hex) => (hex ? BigInt(hex.slice(0, 66)) : null);
 const addrOf = (hex) => (hex && BigInt(hex) !== 0n ? `0x${hex.slice(-40)}`.toLowerCase() : null);
-const SEL = { paused: '0x5c975abb', implementation: '0x5c60da1b', balanceOf: '0x70a08231' };
+const SEL = { paused: '0x5c975abb', implementation: '0x5c60da1b', balanceOf: '0x70a08231', owner: '0x8da5cb5b' };
+const ZERO = '0x0000000000000000000000000000000000000000';
 
-// S6: a token's proxy points to a new implementation, its beacon is upgraded, or it is paused or unpaused.
+// S6: a token's proxy points to a new implementation, its beacon is upgraded, it is paused or unpaused, or its owner()
+// changes (a transfer, or a renounce to the zero address).
 // State is compared poll to poll (the free RPC does not serve log ranges), so a sign gives the block where the
 // change was first seen, not the transaction. The first read of each contract is a baseline and makes no sign.
 export async function contracts(env) {
@@ -253,8 +255,8 @@ export async function contracts(env) {
   const bn = parseInt(block, 16);
   const now = new Date().toISOString();
   // Registry tokens plus the contracts added by hand in watched (not in BitGo's registry).
-  const tokens = (await db.prepare(`SELECT t.key, t.symbol, t.address, c.impl, c.beacon, c.paused, c.slots_at FROM tokens t LEFT JOIN contract_state c ON c.address = t.address
-    UNION ALL SELECT w.key, w.symbol, w.address, c.impl, c.beacon, c.paused, c.slots_at FROM watched w LEFT JOIN contract_state c ON c.address = w.address`).all()).results;
+  const tokens = (await db.prepare(`SELECT t.key, t.symbol, t.address, c.impl, c.beacon, c.paused, c.owner, c.slots_at FROM tokens t LEFT JOIN contract_state c ON c.address = t.address
+    UNION ALL SELECT w.key, w.symbol, w.address, c.impl, c.beacon, c.paused, c.owner, c.slots_at FROM watched w LEFT JOIN contract_state c ON c.address = w.address`).all()).results;
   const stmts = [];
   const sign = (key, uniq, note, url) => stmts.push(db.prepare("INSERT OR IGNORE INTO signs (kind, token_key, at, source_url, ref, note, uniq) VALUES ('contract', ?, ?, ?, ?, ?, ?)")
     .bind(key, now, url, `block ${bn}`, note, uniq));
@@ -281,6 +283,19 @@ export async function contracts(env) {
     if (t.paused != null && paused !== t.paused) sign(t.key, `paused:${paused}:${bn}`, paused ? 'Token paused' : 'Token unpaused', `${EXPLORER}/address/${t.address}`);
     stmts.push(db.prepare(`INSERT INTO contract_state (address, token_key, paused, paused_at) VALUES (?, ?, ?, ?)
       ON CONFLICT(address) DO UPDATE SET paused = excluded.paused, paused_at = excluded.paused_at`).bind(t.address, t.key, paused, now));
+  });
+  // owner() for every token, in its own multicall. A failed call (no owner(), or the read failed) changes nothing, so a
+  // sign only comes from two good reads that differ.
+  const owners = await multicall(tokens.map((t) => ({ to: t.address, data: SEL.owner })), block);
+  tokens.forEach((t, i) => {
+    if (owners[i] == null || owners[i].length < 66) return;
+    const owner = `0x${owners[i].slice(26, 66)}`.toLowerCase();
+    if (t.owner && owner !== t.owner) {
+      const note = owner === ZERO ? `Ownership renounced: ${t.owner} → none` : `Owner changed: ${t.owner} → ${owner}`;
+      sign(t.key, `owner:${owner}:${bn}`, note, `${EXPLORER}/address/${t.address}`);
+    }
+    if (owner !== t.owner) stmts.push(db.prepare(`INSERT INTO contract_state (address, token_key, owner, owner_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(address) DO UPDATE SET owner = excluded.owner, owner_at = excluded.owner_at`).bind(t.address, t.key, owner, now));
   });
   const prevBeacons = new Map((await db.prepare('SELECT address, impl FROM beacons').all()).results.map((r) => [r.address, r.impl]));
   beacons.forEach((b, j) => {
