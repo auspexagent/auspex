@@ -23,11 +23,11 @@ const NONCE_MINUTES = 10;
 const MAX_KEYS = 3;
 
 export const LIMITS = {
-  anon: { label: 'Visitor', signs_delay_minutes: 0, signs_max: 25, history_days: 30, per_minute: 60, ask_per_day: 0, api_per_day: 0, watches: 0 },
-  free: { label: 'Free account', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 5, api_per_day: 2000, watches: 3 },
-  partner: { label: 'Partner', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 10, api_per_day: 5000, watches: 5 },
-  holder: { label: 'Holder', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 25, api_per_day: 20000, watches: 10 },
-  pro: { label: 'Large holder', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 100, api_per_day: 100000, watches: 25 },
+  anon: { label: 'Visitor', signs_delay_minutes: 0, signs_max: 25, history_days: 30, per_minute: 60, ask_per_day: 0, api_per_day: 0, watches: 0, contract_requests: 0 },
+  free: { label: 'Free account', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 5, api_per_day: 2000, watches: 3, contract_requests: 1 },
+  partner: { label: 'Partner', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 10, api_per_day: 5000, watches: 5, contract_requests: 2 },
+  holder: { label: 'Holder', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 25, api_per_day: 20000, watches: 10, contract_requests: 5 },
+  pro: { label: 'Large holder', signs_delay_minutes: 0, signs_max: 200, ask_per_day: 100, api_per_day: 100000, watches: 25, contract_requests: 10 },
 };
 
 const enc = new TextEncoder();

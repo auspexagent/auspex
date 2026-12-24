@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=81">
+<link rel="stylesheet" href="/styles.css?v=82">
 <script src="/roadmap.js?v=1" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
@@ -92,7 +92,7 @@
         <li><div><b>Token timelines</b><p>Every record for one ticker in order, with the time between them. CASHCAT sat in BitGo's registry nine days before its app listing.</p></div><a href="/#tokens">Look up a token</a></li>
         <li><div><b>Sealed signs</b><p>Seal a hash of what you found and reveal it when you choose. The agent checks whether the public record exists and marks the earliest true seal.</p></div><a href="/seal">Seal a sign</a></li>
         <li><div><b>Post-quantum records</b><p>Verdicts signed with ML-DSA-65, anchor roots with ML-DSA-65 and SLH-DSA, written to Robinhood Chain each hour there is something new. Your browser checks every signature.</p></div><a href="/quantum#check">Check a signature</a></li>
-        <li><div><b>API, MCP server and alerts</b><p>A free JSON API, an MCP server (twelve tools today), webhooks for Discord, Slack or any URL, and an Atom feed.</p></div><a href="/docs">Read the docs</a></li>
+        <li><div><b>API, MCP server and alerts</b><p>A free JSON API, an MCP server (thirteen tools today), webhooks for Discord, Slack or any URL, and an Atom feed.</p></div><a href="/docs">Read the docs</a></li>
         <li><div><b>Paid calls over x402</b><p>A signed one-call brief for $0.01 and a bulk export for $0.05, paid in USDG on Robinhood Chain. No account needed.</p></div><a href="/x402">Price list</a></li>
         <li><div><b>Open source</b><p>The code that runs this site, under AGPL-3.0, with its tests run on every change.</p></div><a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">Source on GitHub</a></li>
       </ul>
@@ -151,6 +151,12 @@
       <h3 class="r-date"><time datetime="2026-12-20">20 Dec 2026</time><span>Release 0.12.0</span></h3>
       <ul class="r-rows">
         <li><div><b>A sign verifier on chain</b><p>One call to the <a href="https://robinhoodchain.blockscout.com/address/0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171?tab=contract" rel="noopener" target="_blank">AuspexSigns</a> contract says whether a sign's exact text was anchored, so a contract or an agent can require a proven sign without the Auspex API. It shipped before staked calls because it holds no funds. One change from the plan: it keeps a root over signs alone, not every anchor root, because anchor roots also hold seal hashes that any visitor can submit.</p></div><a href="/quantum#onchain">Ask the contract</a></li>
+      </ul>
+    </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-25">25 Dec 2026</time><span>Release 0.13.0</span></h3>
+      <ul class="r-rows">
+        <li><div><b>Contract watch</b><p>Any account can add a token contract on Robinhood Chain that is not in BitGo's registry. Auspex reads it on the spot, then checks its owner and pause switch every 15 minutes and its proxy code every few hours. A change becomes a signed, anchored sign. Owner changes and renounces are read for every registry token too, and a token can be looked up by its contract address. One contract a day on a free account, five for holders.</p></div><a href="/contracts">Watch a contract</a></li>
       </ul>
     </li>
   </ol>
@@ -213,7 +219,7 @@
     <li>Rewards, stakes and burns are product rules, not a statement about the price of $AUSPEX. Nothing here is financial advice.</li>
   </ul>
   <p class="q-links"><a class="btn btn-solid" href="/seal">Seal a merge call</a><a class="btn btn-ghost" href="https://x.com/AuspexAgent" rel="noopener" target="_blank">Releases on X</a></p>
-  <p class="r-note">Last updated <time datetime="2026-12-20">20 Dec 2026</time>, UTC.</p>
+  <p class="r-note">Last updated <time datetime="2026-12-25">25 Dec 2026</time>, UTC.</p>
 </section>
 
 </main>
@@ -227,7 +233,7 @@
     </div>
     <nav class="foot-col" aria-label="Product">
       <p>Product</p>
-      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/contracts">Contract watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>

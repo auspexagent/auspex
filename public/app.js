@@ -652,16 +652,33 @@ function checkBlock(c) {
     `<p class="tk-hey-src">Source: <a href="https://enclaus.dev" rel="noopener" target="_blank">Enclaus</a> Kestrel scanner. Enclaus keeps no scan by address: <a href="${esc(c.rerun)}" rel="noopener" target="_blank">rerun it on this address</a>.</p><p class="tk-hey-f">${esc(c.note)}</p></section>`;
 }
 
+// A contract Auspex watches outside BitGo's registry: what the contract is now, read every poll.
+function watchBlock(w) {
+  if (!w) return '';
+  const own = w.owner === '0x0000000000000000000000000000000000000000' ? 'Renounced' : w.owner ? `<code>${esc(w.owner)}</code>` : 'No owner() function';
+  const rows = [
+    `<div><dt>Owner</dt><dd>${own}</dd></div>`,
+    `<div><dt>Upgradeable proxy</dt><dd>${w.impl ? `Yes, code at <code>${esc(w.impl)}</code>` : w.beacon ? `Beacon proxy <code>${esc(w.beacon)}</code>` : 'No'}</dd></div>`,
+    `<div><dt>Pause switch</dt><dd>${w.paused == null ? 'None' : w.paused ? 'Paused' : 'Can be paused, not paused'}</dd></div>`,
+    `<div><dt>Checked</dt><dd>${esc(when(w.checked_at))}<span>Every 15 minutes since ${esc(when(w.added_at))}</span></dd></div>`,
+  ];
+  return `<section class="tk-hey" aria-label="Contract now"><p class="tk-hey-h">Contract now</p><dl>${rows.join('')}</dl>` +
+    `<p class="tk-hey-f">${w.via === 'team' ? 'Added after its team pointed to this address.' : 'Added on request through <a href="/contracts">contract watch</a>.'} Watched is not a review and not a listing. A change in owner, pause or code shows above as a sign.</p></section>`;
+}
+
 async function lookup(sym, scroll) {
   const out = $('#lookup-out');
   const input = $('#lookup-in');
-  sym = String(sym || '').trim().toUpperCase().replace(/^\$/, '');
+  sym = String(sym || '').trim().replace(/^\$/, '');
+  // A contract address is looked up as itself; anything else is a ticker.
+  sym = /^0x[0-9a-fA-F]{40}$/.test(sym) ? sym.toLowerCase() : sym.toUpperCase();
   if (!sym) return;
   input.value = sym;
   if (scroll) $('#lookup').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   out.innerHTML = `<p class="state">Reading ${esc(sym)}…</p>`;
   try {
-    const { token, feed, signs, lead, builder, contract_check } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
+    const { token, feed, signs, lead, builder, contract_check, watched } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
+    if (watched) sym = watched.symbol;
     const steps = signs.map((s) => ({ k: KIND[s.kind] || s.kind, at: s.at, note: s.kind === 'registry' || s.kind === 'ofc' ? `Commit ${s.ref}: ${s.note}` : s.kind === 'proposed' ? `Pull request ${s.ref} opened: ${s.note}` : s.note, url: s.source_url }));
     const merged = lead?.milestones?.merged;
     if (merged) steps.push({ k: 'Merged', at: merged, note: 'The pull request was merged into BitGo\'s master branch.', url: signs.find((s) => s.kind === 'proposed')?.source_url ?? '#' });
@@ -678,14 +695,15 @@ async function lookup(sym, scroll) {
       return `<li class="${tok ? 'tok' : ''}"><span class="p-k">${esc(s.k)}</span><span class="p-at">${s.at ? esc(when(s.at)) : 'date unknown'}</span>${gap}` +
         `<span class="p-note">${esc(s.note)} <a href="${esc(s.url)}" rel="noopener" target="_blank">proof</a></span></li>`;
     }).join('');
-    const kindLabel = token ? { stock: 'Stock token', token: 'Token', stable: 'Stablecoin' }[token.kind] : 'Chainlink feed only';
+    const kindLabel = token ? { stock: 'Stock token', token: 'Token', stable: 'Stablecoin' }[token.kind] : watched ? 'Contract watch, not in BitGo\'s registry' : 'Chainlink feed only';
+    const address = token?.address ?? watched?.address;
     out.innerHTML = `<p class="tk-name">${esc(sym)}</p>` +
-      `<p class="tk-sub">${esc(token?.name || feed?.name || '')} · ${esc(kindLabel)}${token ? ` · <code>${esc(token.address)}</code>` : ''}</p>` +
-      `<ol class="path">${items}</ol>` + heyBlock(builder) + checkBlock(contract_check);
+      `<p class="tk-sub">${esc(token?.name || watched?.name || feed?.name || '')} · ${esc(kindLabel)}${address ? ` · <code>${esc(address)}</code>` : ''}</p>` +
+      (items ? `<ol class="path">${items}</ol>` : '') + watchBlock(watched) + heyBlock(builder) + checkBlock(contract_check);
   } catch (e) {
     out.innerHTML = needs(e) ? `<p class="tk-name">${esc(sym)}</p>${locked('Every token\'s history')}<p class="state">Without an account, try the <button type="button" class="link-btn" data-try="CASHCAT">CASHCAT</button> example.</p>`
       : e.status === 404
-      ? `<p class="state">No public record for ${esc(sym)} yet. It is not in BitGo's Robinhood Chain registry or Chainlink's feed list.</p>`
+      ? `<p class="state">No public record for ${esc(sym)} yet. It is not in BitGo's Robinhood Chain registry, Chainlink's feed list or contract watch. <a href="/contracts">Ask Auspex to watch its contract</a>.</p>`
       : `<p class="state err">Could not read ${esc(sym)} right now. Try again in a moment.</p>`;
   }
 }
@@ -837,7 +855,7 @@ if (has('#calls')) calls();
 if (has('#lookup-form')) {
   lookupUI();
   const t = new URLSearchParams(location.search).get('t');
-  if (t && /^\$?[A-Za-z0-9.]{1,24}$/.test(t)) lookup(t, true); else lookup('CASHCAT', false);
+  if (t && (/^\$?[A-Za-z0-9.]{1,24}$/.test(t) || /^0x[0-9a-fA-F]{40}$/.test(t))) lookup(t, true); else lookup('CASHCAT', false);
 }
 if (has('#lead-pairs')) leadUI();
 if (has('#gap-a')) gaps();

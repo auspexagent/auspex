@@ -15,6 +15,7 @@ import { fetchRetry } from './net.js';
 import * as hey from './hey.js';
 import * as enclaus from './enclaus.js';
 import * as week from './week.js';
+import * as contracts from './contracts.js';
 
 const RPC = src.RPC;
 const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'listings', 'contracts', 'trading_contract', 'hoodlock', 'enclaus'];
@@ -157,7 +158,7 @@ async function api(url, env, w = null) {
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
       access: { anonymous: 'No key needed to read: signs from the last 30 days (25 a request), any token, open pull requests, lead-time medians, coverage, stats, status, seals, anchors and keys. 60 requests a minute per IP.', account: 'Full history, every proposal state, 2,000+ requests a day, Telegram, email and webhook alerts, private asks and seals. ' + SIGN_IN },
-      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol or 0x address}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/week?week=YYYY-Www (listing watch)', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', 'POST /v1/calls (merge call in one step)', '/v1/seals', '/v1/seals/leaders?round=YYYY-MM', '/v1/records/{id} (one finder\'s revealed seals)', '/v1/cup (First Find Cup standings)', 'POST /v1/me/cup/claim (signed-in winner)', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/signs/{id}/proof', '/v1/pq', '/v1/finders/{fingerprint}'],
+      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol or 0x address}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/week?week=YYYY-Www (listing watch)', '/v1/contracts (contract watch)', 'POST /v1/contracts {address}', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', 'POST /v1/calls (merge call in one step)', '/v1/seals', '/v1/seals/leaders?round=YYYY-MM', '/v1/records/{id} (one finder\'s revealed seals)', '/v1/cup (First Find Cup standings)', 'POST /v1/me/cup/claim (signed-in winner)', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/signs/{id}/proof', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
@@ -216,17 +217,21 @@ async function api(url, env, w = null) {
 
   // A token by its contract address: the same answer as by its symbol, for tools that only hold the address.
   const addr = /^\/v1\/tokens\/(0x[0-9a-fA-F]{40})$/.exec(p);
-  const byAddress = addr ? await db.prepare("SELECT symbol FROM tokens WHERE lower(address) = ?1 UNION ALL SELECT symbol FROM watched WHERE lower(address) = ?1 LIMIT 1").bind(addr[1].toLowerCase()).first() : null;
+  const byAddress = addr ? await db.prepare("SELECT symbol, key, 'registry' AS src FROM tokens WHERE lower(address) = ?1 UNION ALL SELECT symbol, key, 'watched' AS src FROM watched WHERE lower(address) = ?1 LIMIT 1").bind(addr[1].toLowerCase()).first() : null;
+  // A watched contract found by its address is answered as itself, even if a registry token later takes its symbol.
+  const viaWatched = byAddress?.src === 'watched';
   if (addr && !byAddress) return json({ error: 'not_found', address: addr[1].toLowerCase() }, 404, 300);
   const tm = addr ? [null, byAddress.symbol] : /^\/v1\/tokens\/([A-Za-z0-9.]{1,24})$/.exec(p);
   if (tm) {
     const sym = tm[1].toUpperCase();
-    const token = await db.prepare('SELECT * FROM tokens WHERE symbol = ?').bind(sym).first();
-    const feed = await db.prepare('SELECT * FROM feeds WHERE ticker = ?').bind(sym).first();
-    // A contract added by hand (not in BitGo's registry): its own field, so it is never read as a registry entry.
-    const watched = token ? null : await db.prepare('SELECT w.*, c.impl, c.paused, c.owner, c.owner_at AS owner_seen_at, c.paused_at AS checked_at FROM watched w LEFT JOIN contract_state c ON c.address = w.address WHERE w.symbol = ?').bind(sym).first();
+    const token = viaWatched ? null : await db.prepare('SELECT * FROM tokens WHERE symbol = ?').bind(sym).first();
+    const feed = viaWatched ? null : await db.prepare('SELECT * FROM feeds WHERE ticker = ?').bind(sym).first();
+    // A contract outside BitGo's registry (added for its team, or on request): its own field, never read as a registry entry.
+    const watched = token ? null : await db.prepare(`SELECT w.key, w.symbol, w.name, w.address, w.added_at, w.source_url, w.note, w.via, w.first_read, c.impl, c.beacon, c.paused, c.owner, c.owner_at AS owner_seen_at, c.paused_at AS checked_at
+      FROM watched w LEFT JOIN contract_state c ON c.address = w.address WHERE ${viaWatched ? 'w.key' : 'w.symbol'} = ?`).bind(viaWatched ? byAddress.key : sym).first();
+    if (watched) watched.first_read = watched.first_read ? JSON.parse(watched.first_read) : null;
     const key = token?.key ?? watched?.key ?? `hoodeth:${sym.toLowerCase()}`;
-    const signs = await db.prepare(`${SIGN_SELECT} WHERE (s.token_key = ? OR (s.ticker = ? AND s.kind = 'oracle')) ORDER BY s.at ASC`).bind(key, sym).all();
+    const signs = await db.prepare(`${SIGN_SELECT} WHERE (s.token_key = ? OR (s.ticker = ? AND s.kind = 'oracle')) ORDER BY s.at ASC`).bind(key, viaWatched ? '' : sym).all();
     if (!token && !feed && !watched && !signs.results.length) return json({ error: 'not_found', symbol: sym }, 404);
     // Builder context from HEY for project tokens (not stock tokens, which HEY does not cover), read in parallel.
     const [lead, builder] = await Promise.all([
@@ -235,8 +240,10 @@ async function api(url, env, w = null) {
     ]);
     // Contract check by Enclaus, for project tokens; its own field, never mixed into the signs' reading.
     const contract_check = token && token.kind === 'token' ? await enclaus.latest(db, token.address).catch(() => null) : null;
-    return json({ token, feed, ...(watched ? { watched: { ...watched, in_registry: false, reads: 'pause state and owner every poll, proxy slots every ~4 hours' } } : {}), signs: signs.results, lead, builder, contract_check });
+    return json({ token, feed, ...(watched ? { watched: { ...watched, in_registry: false, reads: 'owner and pause state every 15 minutes, proxy slots every few hours', note_watched: 'Watched is not a review and not a listing.' } } : {}), signs: signs.results, lead, builder, contract_check });
   }
+
+  if (p === '/v1/contracts') return json(await contracts.list(db), 200, 60);
 
   if (p === '/v1/gaps') {
     const g = await gapData(db);
@@ -439,6 +446,7 @@ export default {
     if (url.pathname.startsWith('/v1') || url.pathname === '/.well-known/auspex-pq.json' || url.pathname === '/.well-known/auspex.json') {
       if (req.method === 'POST' && url.pathname === '/v1/seal') { try { return await seals.seal(req, env, json, w); } catch { return json({ error: 'server_error' }, 500, 0); } }
       if (req.method !== 'POST' && (url.pathname === '/v1/seal' || url.pathname === '/v1/reveal')) return json({ error: 'method_not_allowed', hint: 'POST only. How sealing works: https://auspexagent.com/docs#seals' }, 405, 0);
+      if (req.method === 'POST' && url.pathname === '/v1/contracts') { try { return await contracts.request(req, env, json, w, account.limitsFor(w)); } catch { return json({ error: 'server_error' }, 500, 0); } }
       if (req.method === 'POST' && url.pathname === '/v1/calls') { try { return await seals.callMerge(req, env, json, w); } catch { return json({ error: 'server_error' }, 500, 0); } }
       if (req.method === 'POST' && url.pathname === '/v1/reveal') { try { return await seals.reveal(req, env, json); } catch { return json({ error: 'server_error' }, 500, 0); } }
       if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405);

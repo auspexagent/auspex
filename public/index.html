@@ -24,8 +24,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=81">
-<script src="/app.js?v=68" defer></script>
+<link rel="stylesheet" href="/styles.css?v=82">
+<script src="/app.js?v=69" defer></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -69,7 +69,7 @@
     <p class="lede">Custody registry commits, oracle feeds and app listings on Robinhood Chain, each with the link that proves it. Every seal is quantum-sealed with ML-DSA-65 and SLH-DSA, and every question stays private, encrypted to a hardware enclave. A sign is a public record, not a prediction.</p>
     <form class="find" id="hero-find" role="search">
       <label class="sr" for="hero-in">Look up a token</label>
-      <input id="hero-in" autocomplete="off" spellcheck="false" placeholder="Look up a ticker, e.g. CASHCAT" maxlength="24">
+      <input id="hero-in" autocomplete="off" spellcheck="false" placeholder="Look up a ticker or contract, e.g. CASHCAT" maxlength="42">
       <button type="submit" class="btn btn-solid">Read</button>
     </form>
     <p class="hero-links"><a href="#signs">Newest signs</a><a href="/private">Ask privately</a><a href="/seal">Seal a sign</a></p>
@@ -134,11 +134,11 @@
   <div class="tokens-grid">
     <div class="panel" id="lookup">
       <form class="find find-sm" id="lookup-form" role="search">
-        <label class="sr" for="lookup-in">Ticker</label>
-        <input id="lookup-in" name="q" autocomplete="off" spellcheck="false" placeholder="Ticker" maxlength="24" required>
+        <label class="sr" for="lookup-in">Ticker or contract address</label>
+        <input id="lookup-in" name="q" autocomplete="off" spellcheck="false" placeholder="Ticker or 0x address" maxlength="42" required>
         <button type="submit" class="btn btn-solid">Read</button>
       </form>
-      <p class="try">Try <button type="button" class="chip" data-try="CASHCAT">CASHCAT</button><button type="button" class="chip" data-try="PONS">PONS</button><button type="button" class="chip" data-try="NVDA">NVDA</button></p>
+      <p class="try">Try <button type="button" class="chip" data-try="CASHCAT">CASHCAT</button><button type="button" class="chip" data-try="PONS">PONS</button><button type="button" class="chip" data-try="NVDA">NVDA</button><button type="button" class="chip" data-try="IXS">IXS</button> · <a href="/contracts">Watch a token that is not here</a></p>
       <div class="lookup-out" id="lookup-out" aria-live="polite"><p class="state">Loading CASHCAT…</p></div>
     </div>
     <div class="side" id="lead">
@@ -249,7 +249,7 @@
     </div>
     <nav class="foot-col" aria-label="Product">
       <p>Product</p>
-      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/contracts">Contract watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>

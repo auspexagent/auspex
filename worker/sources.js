@@ -1,6 +1,6 @@
 // The scheduled reads of public sources. Each one records its own health in meta ('src:<name>'), so
 // /v1/status can say when a source was last read and what the last error was.
-import { encodeFunctionData, decodeFunctionResult } from 'viem';
+import { encodeFunctionData, decodeFunctionResult, decodeAbiParameters, hexToString } from 'viem';
 import { parseRegistry, parseOfc, parsePatch, parseFeeds, parseAvailability, sameAsset, classify } from './parse.js';
 import { fetchRetry } from './net.js';
 
@@ -311,6 +311,46 @@ export async function contracts(env) {
   });
   if (stmts.length) await db.batch(stmts);
   return { block: bn, slots_read: due.length, beacons: beacons.length };
+}
+
+// A string return value: ABI-encoded string, or a bytes32 padded with zero bytes (older tokens). null when neither.
+export function readString(hex) {
+  if (!hex) return null;
+  try {
+    if (hex.length >= 130) return decodeAbiParameters([{ type: 'string' }], hex)[0];
+    if (hex.length === 66) return hexToString(hex).replace(/\0+$/, '');
+  } catch { /* not a string */ }
+  return null;
+}
+
+// The first read of a contract someone asks Auspex to watch: what it is (a token or not), and the same four things the
+// poll reads (implementation and beacon slots, paused(), owner()), at one block. Nothing here is a judgement.
+export async function firstRead(address) {
+  const block = await rpc('eth_blockNumber', []);
+  const code = await rpc('eth_getCode', [address, block]);
+  const out = { block: parseInt(block, 16), code: code === '0x' ? 'none' : code.startsWith('0xef0100') ? 'delegated_wallet' : 'contract' };
+  if (out.code !== 'contract') return out;
+  const T = { symbol: '0x95d89b41', name: '0x06fdde03', decimals: '0x313ce567', totalSupply: '0x18160ddd' };
+  const [r, impl, beacon] = await Promise.all([
+    multicall([T.symbol, T.name, T.decimals, T.totalSupply, SEL.paused, SEL.owner].map((data) => ({ to: address, data })), block),
+    rpc('eth_getStorageAt', [address, SLOT.impl, block]).then(addrOf),
+    rpc('eth_getStorageAt', [address, SLOT.beacon, block]).then(addrOf),
+  ]);
+  const decimals = word(r[2]);
+  const owner = r[5] && r[5].length >= 66 ? `0x${r[5].slice(26, 66)}`.toLowerCase() : null;
+  Object.assign(out, {
+    symbol: readString(r[0]), name: readString(r[1]),
+    decimals: decimals != null && decimals <= 255n ? Number(decimals) : null,
+    total_supply: r[3] ? word(r[3]).toString() : null,
+    impl, beacon,
+    paused: r[4] == null ? null : word(r[4]) === 1n ? 1 : 0,
+    owner,
+  });
+  if (owner && owner !== ZERO) {
+    const oc = await rpc('eth_getCode', [owner, block]).catch(() => null);
+    out.owner_kind = oc == null ? null : oc === '0x' ? 'wallet' : oc.startsWith('0xef0100') ? 'delegated_wallet' : 'contract';
+  } else out.owner_kind = owner === ZERO ? 'renounced' : 'no_owner_function';
+  return out;
 }
 
 // S2: the first time the trading contract holds a registry token (balanceOf > 0). One multicall per poll.

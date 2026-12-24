@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=81">
+<link rel="stylesheet" href="/styles.css?v=82">
 <script src="/docs.js?v=30" type="module"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -195,6 +195,13 @@
     <p>Leave out <code>week</code> for the week running now (<code>running: true</code>), or ask for one as <code>?week=2026-W51</code>. <code>prev</code> and <code>next</code> name the weeks on either side. Visitors read the weeks inside their 30-day window. The same week as a page: <a href="/week">/week</a>.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/week">Run <code>/v1/week</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
+  <article class="d-end" id="contracts">
+    <h3><span class="d-m">GET</span> <code>/v1/contracts</code></h3>
+    <p>Contract watch: token contracts on Robinhood Chain outside BitGo's registry that Auspex reads every 15 minutes, newest first. Each has <code>first_read</code> (the checks made when it was added: <code>symbol</code>, <code>decimals</code>, <code>total_supply</code>, <code>impl</code>, <code>beacon</code>, <code>paused</code>, <code>owner</code>, <code>owner_kind</code> and the block), <code>now</code> (owner, pause state and proxy slots at the last read) and <code>changes</code>, the number of contract signs since. <code>via</code> is <code>team</code> for a contract added after its team pointed to it, <code>request</code> for one added through the form. Who asked is never served. MCP tool <code>watched_contracts</code>.</p>
+    <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/v1/contracts">Run <code>/v1/contracts</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
+    <h3><span class="d-m">POST</span> <code>/v1/contracts</code></h3>
+    <p>Ask Auspex to watch a contract. Body <code>{ "address": "0x…" }</code>, with a session or an API key. Auspex reads it at once and answers <code>201</code> with the first read, which becomes the baseline: nothing found today makes a sign, and every change after it does. It refuses an address with no code or a delegated wallet (<code>not_a_contract</code>), a contract that does not answer <code>symbol()</code>, <code>decimals()</code> and <code>totalSupply()</code> (<code>not_a_token</code>), a symbol outside letters, digits and dots (<code>symbol_unsupported</code>), an address already read (<code>409 already_watched</code>), and a symbol already used by a registry token, a Chainlink feed or another watched contract (<code>409 symbol_taken</code>), so a copy cannot borrow a known name. A day is one contract on a free account, two for partners, five for holders and ten for large holders (<code>429 daily_limit</code>). Watched is not a review and not a listing. The form: <a href="/contracts">/contracts</a>.</p>
+  </article>
   <article class="d-end" id="get-stats">
     <h3><span class="d-m">GET</span> <code>/v1/stats</code></h3>
     <p>Counts by kind, the latest sign, the gap totals and <code>last_poll</code>, the time of the last read of the sources.</p>
@@ -249,7 +256,7 @@
 
   <article class="d-end" id="mcp">
     <h3><span class="d-m">POST</span> <code>/mcp</code></h3>
-    <p>An MCP server over Streamable HTTP. Without a key it gets the visitor window (coverage included); send <code>Authorization: Bearer ak_…</code> for everything. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>listing_week</code>, <code>open_proposals</code>, <code>source_status</code>, <code>seal_leaders</code>, <code>finder_record</code>, <code>call_merge</code>, <code>first_find_cup</code>, <code>anchors</code>. All read only except <code>call_merge</code>, which needs a key. Each one reads the same API, so answers carry the same source links.</p>
+    <p>An MCP server over Streamable HTTP. Without a key it gets the visitor window (coverage included); send <code>Authorization: Bearer ak_…</code> for everything. Tools: <code>latest_signs</code>, <code>token</code>, <code>lead_times</code>, <code>coverage_gaps</code>, <code>listing_week</code>, <code>watched_contracts</code>, <code>open_proposals</code>, <code>source_status</code>, <code>seal_leaders</code>, <code>finder_record</code>, <code>call_merge</code>, <code>first_find_cup</code>, <code>anchors</code>. All read only except <code>call_merge</code>, which needs a key. Each one reads the same API, so answers carry the same source links.</p>
     <pre class="d-out" tabindex="0">claude mcp add --transport http auspex https://auspexagent.com/mcp</pre>
     <p>Other clients: add a remote server with URL <code>https://auspexagent.com/mcp</code>.</p>
   </article>
@@ -454,7 +461,7 @@ slh_dsa_sha2_128s.verify(sig_slh, utf8(statement), pk_slh);</code></pre>
     </div>
     <nav class="foot-col" aria-label="Product">
       <p>Product</p>
-      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/contracts">Contract watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>

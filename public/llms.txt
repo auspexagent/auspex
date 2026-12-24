@@ -20,6 +20,7 @@ Access: visitors read signs from the last 30 days (25 a request), any token, cov
 
 - [Signs](https://auspexagent.com/v1/signs?limit=20): newest first, each with `source_url`
 - [Listing watch](https://auspexagent.com/v1/week): one UTC week of signs on the path to an app listing, BitGo pull requests for Robinhood Chain tokens and a one-sentence summary; `?week=YYYY-Www` for an earlier week; page at https://auspexagent.com/week
+- [Contract watch](https://auspexagent.com/v1/contracts): token contracts outside BitGo's registry that Auspex reads every 15 minutes (owner, pause switch, proxy code), with each first read and the changes signed since; an account adds one with `POST /v1/contracts {"address":"0x…"}`; page at https://auspexagent.com/contracts
 - [One token](https://auspexagent.com/v1/tokens/NVDA): registry entry, Chainlink feed and every sign; by ticker or by contract address (`/v1/tokens/0x…`)
 - [Coverage gaps](https://auspexagent.com/v1/gaps?view=summary): registry stock tokens without a Chainlink feed, the reverse, and app-listed tokens not in the custody registry
 - [Source status](https://auspexagent.com/v1/status): when each source was last read

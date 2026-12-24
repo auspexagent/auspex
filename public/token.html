@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4">
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
-<link rel="stylesheet" href="/styles.css?v=81">
+<link rel="stylesheet" href="/styles.css?v=82">
 <script src="/token.js?v=6" type="module"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
@@ -85,14 +85,14 @@
   <h2 id="t-tiers-h">What a balance <em>unlocks</em>.</h2>
   <p class="q-sub">Sign in with your wallet at <a href="/account">/account</a>: one signature, no gas. Auspex reads the wallet's $AUSPEX balance from the chain, keeps it for 10 minutes, and sets the tier. Sell below the line and the tier drops at the next read.</p>
   <div class="t-tiers" role="table" aria-label="Daily limits by tier">
-    <div role="row" class="t-th"><span role="columnheader">Tier</span><span role="columnheader">Hold</span><span role="columnheader">Private questions a day</span><span role="columnheader">API requests a day</span><span role="columnheader">Alerts: Telegram, email, webhook</span></div>
-    <div role="row"><span role="cell">Visitor</span><span role="cell" data-l="Hold">No sign-in</span><span role="cell" data-l="Private questions">2</span><span role="cell" data-l="API requests">No key, 60 a minute</span><span role="cell" data-l="Alerts">None</span></div>
-    <div role="row"><span role="cell">Free account</span><span role="cell" data-l="Hold">Nothing</span><span role="cell" data-l="Private questions">5</span><span role="cell" data-l="API requests">2,000</span><span role="cell" data-l="Alerts">3</span></div>
-    <div role="row"><span role="cell">Partner</span><span role="cell" data-l="Hold">1,000,000 PAPA (Paparazzi)</span><span role="cell" data-l="Private questions">10</span><span role="cell" data-l="API requests">5,000</span><span role="cell" data-l="Alerts">5</span></div>
-    <div role="row" class="t-on"><span role="cell">Holder</span><span role="cell" data-l="Hold">1,000,000</span><span role="cell" data-l="Private questions">25</span><span role="cell" data-l="API requests">20,000</span><span role="cell" data-l="Alerts">10</span></div>
-    <div role="row" class="t-on"><span role="cell">Large holder</span><span role="cell" data-l="Hold">10,000,000</span><span role="cell" data-l="Private questions">100</span><span role="cell" data-l="API requests">100,000</span><span role="cell" data-l="Alerts">25</span></div>
+    <div role="row" class="t-th"><span role="columnheader">Tier</span><span role="columnheader">Hold</span><span role="columnheader">Private questions a day</span><span role="columnheader">API requests a day</span><span role="columnheader">Alerts: Telegram, email, webhook</span><span role="columnheader">Contracts to watch a day</span></div>
+    <div role="row"><span role="cell">Visitor</span><span role="cell" data-l="Hold">No sign-in</span><span role="cell" data-l="Private questions">2</span><span role="cell" data-l="API requests">No key, 60 a minute</span><span role="cell" data-l="Alerts">None</span><span role="cell" data-l="Contracts to watch">None</span></div>
+    <div role="row"><span role="cell">Free account</span><span role="cell" data-l="Hold">Nothing</span><span role="cell" data-l="Private questions">5</span><span role="cell" data-l="API requests">2,000</span><span role="cell" data-l="Alerts">3</span><span role="cell" data-l="Contracts to watch">1</span></div>
+    <div role="row"><span role="cell">Partner</span><span role="cell" data-l="Hold">1,000,000 PAPA (Paparazzi)</span><span role="cell" data-l="Private questions">10</span><span role="cell" data-l="API requests">5,000</span><span role="cell" data-l="Alerts">5</span><span role="cell" data-l="Contracts to watch">2</span></div>
+    <div role="row" class="t-on"><span role="cell">Holder</span><span role="cell" data-l="Hold">1,000,000</span><span role="cell" data-l="Private questions">25</span><span role="cell" data-l="API requests">20,000</span><span role="cell" data-l="Alerts">10</span><span role="cell" data-l="Contracts to watch">5</span></div>
+    <div role="row" class="t-on"><span role="cell">Large holder</span><span role="cell" data-l="Hold">10,000,000</span><span role="cell" data-l="Private questions">100</span><span role="cell" data-l="API requests">100,000</span><span role="cell" data-l="Alerts">25</span><span role="cell" data-l="Contracts to watch">10</span></div>
   </div>
-  <p class="q-sub t-after">Every account, free or not, gets full sign history, API keys, a watchlist and seals tied to its wallet. A tier only raises the daily limits. The Partner tier is for holders of a partner project's token who hold no $AUSPEX tier; today that is Paparazzi's PAPA, 0.1% of its supply. The numbers are in <a href="https://github.com/auspexagent/auspex/blob/main/worker/account.js" rel="noopener" target="_blank">worker/account.js</a>.</p>
+  <p class="q-sub t-after">Every account, free or not, gets full sign history, API keys, a watchlist and seals tied to its wallet. <a href="/contracts">Contract watch</a> lets an account add a token contract that is not in BitGo's registry, so its owner, pause switch and code are read every 15 minutes. A tier only raises the daily limits. The Partner tier is for holders of a partner project's token who hold no $AUSPEX tier; today that is Paparazzi's PAPA, 0.1% of its supply. The numbers are in <a href="https://github.com/auspexagent/auspex/blob/main/worker/account.js" rel="noopener" target="_blank">worker/account.js</a>.</p>
 </section>
 
 <section class="q-sec" id="earn" aria-labelledby="t-earn-h">
@@ -206,7 +206,7 @@
     </div>
     <nav class="foot-col" aria-label="Product">
       <p>Product</p>
-      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
+      <a href="/#signs">Signs</a><a href="/#tokens">Tokens</a><a href="/#coverage">Coverage</a><a href="/week">Listing watch</a><a href="/contracts">Contract watch</a><a href="/seal">Seal a sign</a><a href="/alerts">Alerts and API</a><a href="/account">Account</a>
     </nav>
     <nav class="foot-col" aria-label="Trust">
       <p>Trust</p>

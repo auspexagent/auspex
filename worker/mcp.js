@@ -20,6 +20,8 @@ export const TOOLS = [
     {}, [], () => '/v1/gaps?view=summary'),
   tool('listing_week', 'Listing watch for one UTC week (ISO, Monday to Monday): every sign on the path to an app listing (BitGo pull request, custody registry, OFC list, Chainlink feed, first transfer into the trading contract, app listing), contract changes and Enclaus checks, the BitGo pull requests for Robinhood Chain tokens opened or merged that week, and one plain summary sentence.',
     { week: str('Optional ISO week, YYYY-Www, e.g. 2026-W51; default the week running now') }, [], (a) => (a.week ? `/v1/week?week=${encodeURIComponent(a.week)}` : '/v1/week')),
+  tool('watched_contracts', 'Token contracts on Robinhood Chain outside BitGo\'s registry that Auspex reads every 15 minutes (owner, pause switch, proxy slots), each with its first read, its state now and how many changes were signed. Watched is not a review and not a listing.',
+    {}, [], () => '/v1/contracts'),
   tool('open_proposals', 'Open pull requests to BitGo that would add Robinhood Chain tokens to its custody registry.',
     { state: { type: 'string', enum: ['open', 'merged', 'closed', 'all'], description: 'Default open' } }, [], (a) => `/v1/proposals?state=${a.state ?? 'open'}`),
   tool('source_status', 'When each public source was last read, and the last error if any.', {}, [], () => '/v1/status'),

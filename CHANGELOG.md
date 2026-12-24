@@ -2,6 +2,15 @@
 
 Dates are UTC.
 
+## 0.13.0 (2026-12-25)
+
+- Contract watch at `/contracts`. A signed-in account adds a token contract on Robinhood Chain that is not in BitGo's registry. Auspex reads it on the spot (`symbol`, `decimals`, `totalSupply`, EIP-1967 implementation and beacon slots, `paused()`, `owner()` and whether the owner is a wallet or a contract) and keeps that read as the baseline. From then on the 15-minute poll reads its owner and pause switch, and its proxy slots every few hours, and a change becomes a `contract` sign like any other, with alerts, feed, MCP and anchors. `POST /v1/contracts {"address":"0x…"}` and `GET /v1/contracts` (`worker/contracts.js`, tests in `test/contracts.test.js`), MCP tool `watched_contracts`, migration `0025_contract_watch.sql`.
+- Refused: an address with no code or a delegated wallet, a contract that does not answer like an ERC-20 token, a symbol outside letters, digits and dots, an address already read, and a symbol already used by a registry token, a Chainlink feed or another watched contract. One token per symbol, so a copy cannot borrow a known name. Who asked is stored but never served.
+- A day is one contract on a free account, two for partners, five for holders and ten for large holders; Auspex watches up to 500 contracts outside the registry for now. Watched is not a review and not a listing.
+- Since 0.12.0: IXS watched by hand at its team's request (`0023_watched.sql`); owner changes and renounces recorded as contract signs for every token read (`0024_owner.sql`); `/v1/tokens/{0x address}` answers by contract address.
+- The token lookup on the home page takes a contract address, and shows a watched contract's owner, proxy and pause switch now. A ticker with no record links to contract watch.
+- `/token` lists contracts a day per tier; `/roadmap`, `/docs`, `llms.txt` and the sitemap name contract watch.
+
 ## 0.12.0 (2026-12-20)
 
 - Sign verifier on chain: [`AuspexSigns`](https://robinhoodchain.blockscout.com/address/0x31A6d7B0ED1a9a33029b2b1509096DCc062BD171?tab=contract) on Robinhood Chain. `verify(uint256 anchorId, bytes text, bytes32[] proof)` returns true only if `text` is, byte for byte, a sign in that anchor. A contract or an agent can require a proven sign with one call and without the Auspex API. Only the anchor wallet can store a root, a stored root never changes, and the contract holds no funds. It has had no outside audit.

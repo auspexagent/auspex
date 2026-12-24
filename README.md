@@ -27,7 +27,7 @@ Auspex reads public signs on Robinhood Chain and keeps each one with the link th
 - **Registry:** a token added to BitGo's custody registry for Robinhood Chain (`BitGo/BitGoJS`, `hoodethTokens.ts`), and its off-chain counterpart in `ofcHoodethTokens.ts`.
 - **Oracle:** a price feed Chainlink added on Robinhood Chain.
 - **Listing:** a registry token that Robinhood's [crypto availability page](https://robinhood.com/us/en/support/articles/coin-availability/) marks tradable in the app for the first time. Name and ticker must both match. Dated by the first read; the two listings from before this reader (CASHCAT, PONS) are dated by the announcement.
-- **Contract change:** a registry token's proxy implementation or beacon changes, the token is paused or unpaused, or its owner changes or is renounced.
+- **Contract change:** a registry token's proxy implementation or beacon changes, the token is paused or unpaused, or its owner changes or is renounced. The same reads cover token contracts outside the registry that an account added through [contract watch](https://auspexagent.com/contracts).
 - **Trading contract:** contract `0x51C7…2a7F`, which held CASHCAT before its listing, holds a registry token for the first time.
 - **HoodLock:** every lock, burn and vesting schedule made on [HoodLock](https://hoodlock.tech), read from HoodLock's contracts on Robinhood Chain, dated by the block it was created in and linked to HoodLock's proof page. Tokens outside the registry are named by contract address.
 - **Contract check (Enclaus):** once a day, every registry token that is not a stock token goes through [Enclaus](https://enclaus.dev)'s Kestrel scanner, which deploys the verified contract on a fresh chain and tries known exploits. The result is shown on the token lookup as Enclaus returns it (no exploit found, exploit found, or could not check); a first result, or one that changes, is a sign. Not an audit.
@@ -98,6 +98,7 @@ An account is a wallet address. Sign in at [auspexagent.com/account](https://aus
 | `GET /v1/leads` | Measured time between signs, per token and as medians |
 | `GET /v1/gaps` | Registry stock tokens without a Chainlink feed, and the reverse |
 | `GET /v1/week?week=YYYY-Www` | Listing watch: one UTC week of signs on the path to an app listing, with a one-sentence summary. Page at [/week](https://auspexagent.com/week) |
+| `GET /v1/contracts`, `POST /v1/contracts` | Contract watch: token contracts outside BitGo's registry that Auspex reads every 15 minutes; an account adds one by address. Page at [/contracts](https://auspexagent.com/contracts) |
 | `GET /v1/status` | When each source was last read, and the last error |
 | `GET · POST /v1/me/alerts`, `DELETE /v1/me/alerts/{id}`, `POST /v1/me/alerts/{id}/test` | Telegram and email alerts of the signed-in account (session only). A channel answers `channel_off` until it is configured on the deployment |
 | `POST /v1/watch` · `/feed.xml` | Webhook alerts (HMAC-signed, or Discord/Slack) and an Atom feed |
@@ -147,6 +148,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `worker/watch.js` | Webhook watches: URL checks, filters, signed deliveries |
 | `worker/mcp.js` | The MCP server and its tools |
 | `worker/week.js` | Listing watch: ISO weeks, the signs and pull requests of one week, its summary sentence |
+| `worker/contracts.js` | Contract watch: the checks a contract must pass, the first read kept as baseline, the public list |
 | `worker/x402.js` | Paid calls: quotes, payment checks, facilitator verify and settle, replay lock |
 | `worker/ask.js` | Private ask: E2EE shape checks, rate limits, forwarding ciphertext to OffRouter |
 | `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
