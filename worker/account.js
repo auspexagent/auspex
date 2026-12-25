@@ -54,7 +54,7 @@ function hintCookie(url, on, maxAge) {
 /** Holder tiers are off until the token contract is set. */
 export const holderTiersOn = (env) => /^0x[0-9a-fA-F]{40}$/.test(env.AUSPEX_TOKEN ?? '');
 
-async function readBalance(env, address, token = env.AUSPEX_TOKEN) {
+export async function readBalance(env, address, token = env.AUSPEX_TOKEN) {
   const data = '0x70a08231' + address.slice(2).toLowerCase().padStart(64, '0');
   const r = await fetchRetry(env.RPC_URL || 'https://robinhood.drpc.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: token, data }, 'latest'] }) });
   const j = await r.json();

@@ -25,6 +25,8 @@ Access: visitors read signs from the last 30 days (25 a request), any token, cov
 - [Coverage gaps](https://auspexagent.com/v1/gaps?view=summary): registry stock tokens without a Chainlink feed, the reverse, and app-listed tokens not in the custody registry
 - [Source status](https://auspexagent.com/v1/status): when each source was last read
 - [Atom feed](https://auspexagent.com/feed.xml)
+- Stream: `GET https://auspexagent.com/v1/stream?kind=&symbol=&since_id=` sends new signs as Server-Sent Events (account needed, resumes from Last-Event-ID)
+- Paid over x402 (USDG): `/x402/brief/{symbol}` $0.01 and `/x402/export` $0.05, half price when the paying wallet holds 1,000,000 AUSPEX
 - MCP over Streamable HTTP: `https://auspexagent.com/mcp`
 
 ## Source

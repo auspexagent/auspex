@@ -127,8 +127,17 @@ async function alerts() {
   out.innerHTML = r.channels.length
     ? r.channels.map((a) => `<li><b>${esc(CHANNEL[a.channel])}</b> <span>${esc(a.to || 'not linked yet')}</span> <span class="acct-dim">${esc(ALERT_STATE[a.status])} · ${esc(a.symbols.join(', ') || 'every token')} · ${esc(a.kinds.map((k) => KIND[k] || k).join(', ') || 'every kind except HoodLock')}</span> ${a.status === 'pending' ? '' : `<button type="button" class="link-btn" data-test="${esc(a.id)}">Send a test</button>`} <button type="button" class="link-btn" data-drop="${esc(a.id)}">Remove</button></li>`).join('')
     : '<li class="acct-dim">No alerts yet.</li>';
-  if (!jumped && !panel.hidden && location.hash === '#alerts') { jumped = true; panel.scrollIntoView(); }
+  if (!jumped && !panel.hidden && location.hash === '#alerts') { jumped = true; prefill(); panel.scrollIntoView(); }
   return r.channels;
+}
+
+// /account?alert=IXS#alerts (from Contract watch): that ticker, contract changes only.
+function prefill() {
+  const sym = (new URLSearchParams(location.search).get('alert') || '').toUpperCase();
+  if (!/^[A-Z0-9.]{1,24}$/.test(sym)) return;
+  $('#al-syms').value = sym;
+  document.querySelectorAll('#al-form [name="kinds"]').forEach((i) => { i.checked = i.value === 'contract'; });
+  $('#al-msg').textContent = `Set to ${sym}, contract changes only. Pick where to send it.`;
 }
 
 function channelUI() {

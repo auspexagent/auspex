@@ -25,7 +25,7 @@ function card(r) {
     `<div><dt>Upgradeable proxy</dt><dd>${proxyText(f.impl, f.beacon)}</dd></div>` +
     `<div><dt>Pause switch</dt><dd>${esc(pauseText(f.paused))}</dd></div>` +
     `<div><dt>Read at</dt><dd>block ${num(f.block)}</dd></div></dl>` +
-    `<p class="fr-note">This first read is the baseline, so it makes no sign. From the next poll on, any change does. <a href="${esc(r.token)}">Open ${esc(r.symbol)}'s timeline</a> or <a href="/account#alerts">get its changes as alerts</a>.${r.left_today != null ? ` ${r.left_today ? `${r.left_today} more today on this account.` : 'That was the last one today on this account.'}` : ''}</p>`;
+    `<p class="fr-note">This first read is the baseline, so it makes no sign. From the next poll on, any change does. <a href="${esc(r.token)}">Open ${esc(r.symbol)}'s timeline</a> or <a href="/account?alert=${encodeURIComponent(r.symbol)}#alerts">get its changes in Telegram or email</a>.${r.left_today != null ? ` ${r.left_today ? `${r.left_today} more today on this account.` : 'That was the last one today on this account.'}` : ''}</p>`;
 }
 
 const ERR = {
@@ -58,7 +58,7 @@ async function load() {
       const kind = c.first_read?.owner_kind;
       const owner = c.now.owner ?? c.first_read?.owner;
       return `<li><span>${esc(when(c.added_at))}</span><span><a href="/?t=${encodeURIComponent(c.symbol)}#tokens"><code>${esc(c.symbol)}</code></a></span><span>${c.changes ? `${num(c.changes)} change${c.changes > 1 ? 's' : ''}` : 'No change yet'}</span>` +
-        `<span class="what">${esc(c.name)} · ${addr(c.address)} · ${listOwner(owner, owner === c.first_read?.owner ? kind : null)} · ${esc(pauseText(c.now.paused ?? c.first_read?.paused).toLowerCase())}${c.now.impl ? ' · proxy' : ''}${c.via === 'team' ? ' · added with its team' : ''}</span></li>`;
+        `<span class="what">${esc(c.name)} · ${addr(c.address)} · ${listOwner(owner, owner === c.first_read?.owner ? kind : null)} · ${esc(pauseText(c.now.paused ?? c.first_read?.paused).toLowerCase())}${c.now.impl ? ' · proxy' : ''}${c.via === 'team' ? ' · added with its team' : ''} · <a href="/account?alert=${encodeURIComponent(c.symbol)}#alerts">alert me</a></span></li>`;
     }).join('') : '<li class="state">Nothing yet. Be the first to add one.</li>';
   } catch { $('#cw-list').innerHTML = '<li class="state err">The list did not load.</li>'; }
 }

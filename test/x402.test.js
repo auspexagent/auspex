@@ -94,3 +94,45 @@ test('failed verify, failed build or failed settle charge nothing and free the n
     assert.equal(env.DB.payments.length, 0);
   }
 });
+
+const HOLD = { AUSPEX_TOKEN: '0x5f1637c4ad068f4ac79c20935f882f63bab9f85a', AUSPEX_DECIMALS: '18', TIER_HOLDER_MIN: '1000000' };
+const whole = (n) => (BigInt(n) * 10n ** 18n).toString();
+
+test('holder price: second quote at half, only with holder tiers on', async () => {
+  assert.equal((await (await paid(reqWith(null), { DB: db() }, url, 'brief', async () => ({}))).json()).accepts.length, 1);
+  const body = await (await paid(reqWith(null), { DB: db(), ...HOLD }, url, 'brief', async () => ({}))).json();
+  assert.deepEqual(body.accepts.map((q) => q.amount), ['10000', '5000']);
+  assert.equal(body.accepts[1].extra.price, 'holder');
+  assert.equal(body.accepts[1].extra.name, 'Global Dollar');
+  const ix = index(HOLD);
+  assert.deepEqual(ix.resources.map((r) => r.holder_price_usd), ['0.005', '0.025']);
+  assert.equal(ix.holder_price.min_whole_tokens, '1000000');
+});
+
+test('holder price is charged only when the payer holds enough, read before verify', async () => {
+  const q = requirements('brief', HOLD, true);
+  const tx = `0x${'ef'.repeat(32)}`;
+  let calls = 0;
+  const f = async (u) => { calls++; return { status: 200, json: async () => (u.endsWith('/verify') ? { isValid: true } : { success: true, transaction: tx }) }; };
+  const build = async () => ({ status: 200, body: { brief: {} } });
+  // Short of the minimum: refused, the facilitator is never called, nonce stays free.
+  const env1 = { DB: db(), ...HOLD };
+  const short = await paid(reqWith(await signed(q)), env1, url, 'brief', build, f, async () => whole(999999));
+  assert.equal(short.status, 402);
+  assert.match((await short.json()).error, /holder_price_needs_1000000_auspex/);
+  assert.equal(calls, 0);
+  assert.equal(env1.DB.nonces.size, 0);
+  // Chain unreadable: refused, not charged.
+  const down = await paid(reqWith(await signed(q)), { DB: db(), ...HOLD }, url, 'brief', build, f, async () => { throw new Error('rpc'); });
+  assert.match((await down.json()).error, /holder_balance_unreadable/);
+  // Enough: settled at 5000 with price 'holder'.
+  const env2 = { DB: db(), ...HOLD };
+  const ok = await paid(reqWith(await signed(q)), env2, url, 'brief', build, f, async () => whole(1000000));
+  assert.equal(ok.status, 200);
+  const b = await ok.json();
+  assert.deepEqual([b.payment.amount, b.payment.price], ['5000', 'holder']);
+  assert.equal(env2.DB.payments[0][3], '5000');
+  // Without holder tiers the half amount is just a wrong amount.
+  const off = await paid(reqWith(await signed(q)), { DB: db() }, url, 'brief', build, f, async () => whole(5000000));
+  assert.match((await off.json()).error, /amount 5000 does not match/);
+});

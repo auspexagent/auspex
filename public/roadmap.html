@@ -159,6 +159,14 @@
         <li><div><b>Contract watch</b><p>Any account can add a token contract on Robinhood Chain that is not in BitGo's registry. Auspex reads it on the spot, then checks its owner and pause switch every 15 minutes and its proxy code every few hours. A change becomes a signed, anchored sign. Owner changes and renounces are read for every registry token too, and a token can be looked up by its contract address. One contract a day on a free account, five for holders.</p></div><a href="/contracts">Watch a contract</a></li>
       </ul>
     </li>
+    <li class="r-day">
+      <h3 class="r-date"><time datetime="2026-12-26">26 Dec 2026</time><span>Release 0.14.0</span></h3>
+      <ul class="r-rows">
+        <li><div><b>Alerts from Contract watch</b><p>Every watched token has an <b>alert me</b> link. It opens the alert form with that ticker and contract changes already set, so an owner change, a pause or a proxy upgrade reaches Telegram or email after the next 15-minute read.</p></div><a href="/contracts">Contract watch</a></li>
+        <li><div><b>Half price for holders</b><p>x402 briefs and exports cost half when the wallet that pays holds at least 1,000,000 AUSPEX, read on chain before the payment is checked. The full price stays the first quote, so any x402 client still works.</p></div><a href="/docs#x402-holder">Docs</a></li>
+        <li><div><b>A stream for agents</b><p><code>/v1/stream</code> sends each new sign as a Server-Sent Event, checked every 20 seconds, over one connection. It picks up from the last event id after a reconnect, so nothing is missed. Free with an account.</p></div><a href="/docs#stream">Docs</a></li>
+      </ul>
+    </li>
   </ol>
 </section>
 
@@ -203,8 +211,6 @@
     <div role="row"><span role="cell">Sign bounties</span><span role="cell">Propose a new public source with a stake in AUSPEX. If Auspex adds it, the stake comes back and the proposer earns a share of what that sign's paid calls bring in.</span><span role="cell"><span class="st">Finders</span></span></div>
     <div role="row"><span role="cell">Holder vote</span><span role="cell">Holders choose which source is built next. One wallet signature, no gas, weighted by balance at a published block.</span><span role="cell"><span class="st">Holders</span></span></div>
     <div role="row"><span role="cell">More kinds of sign</span><span role="cell">Moves by wallets with a public label, such as market makers and treasuries, with the label's source named.</span><span role="cell"><span class="st">Everyone</span></span></div>
-    <div role="row"><span role="cell">Lower prices for holders</span><span role="cell">x402 briefs and exports cost less when the paying wallet holds AUSPEX.</span><span role="cell"><span class="st">Holders</span></span></div>
-    <div role="row"><span role="cell">Push stream for agents</span><span role="cell">New signs pushed to an agent the moment they are recorded, so it does not have to ask. The agent kit's <code>follow</code> asks once a minute today.</span><span role="cell"><span class="st">Builders</span></span></div>
   </div>
 </section>
 
@@ -219,7 +225,7 @@
     <li>Rewards, stakes and burns are product rules, not a statement about the price of $AUSPEX. Nothing here is financial advice.</li>
   </ul>
   <p class="q-links"><a class="btn btn-solid" href="/seal">Seal a merge call</a><a class="btn btn-ghost" href="https://x.com/AuspexAgent" rel="noopener" target="_blank">Releases on X</a></p>
-  <p class="r-note">Last updated <time datetime="2026-12-25">25 Dec 2026</time>, UTC.</p>
+  <p class="r-note">Last updated <time datetime="2026-12-26">26 Dec 2026</time>, UTC.</p>
 </section>
 
 </main>

@@ -3,6 +3,10 @@
 // quoted amount to PAY_TO and resends the call with it in PAYMENT-SIGNATURE. Elsa's public facilitator verifies it,
 // the response is built, then the transfer is settled (the facilitator pays the gas) and the response goes out with
 // PAYMENT-RESPONSE. If anything fails before settlement, nothing is charged and the nonce can be used again.
+//
+// Holder price: a second quote at half the amount. It is accepted when the wallet that signs the transfer holds at
+// least TIER_HOLDER_MIN whole AUSPEX when the call is made, read on chain before anything is verified or settled.
+import { holderTiersOn, readBalance } from './account.js';
 
 export const NETWORK = 'eip155:4663';
 // Global Dollar (USDG, Paxos), 6 decimals. EIP-712 domain "Global Dollar" version "1".
@@ -14,23 +18,34 @@ const TIMEOUT = 120;
 
 /** Paid resources. amount is in USDG base units (6 decimals). */
 export const PRICES = {
-  brief: { amount: '10000', usd: '0.01', description: 'One token in one call: registry entry, Chainlink feed, every sign, lead times, BitGo pull requests and source status, signed with ML-DSA-65.' },
-  export: { amount: '50000', usd: '0.05', description: 'Up to 1000 signs after since_id, oldest first, filterable by kind and symbol.' },
+  brief: { amount: '10000', usd: '0.01', holder_amount: '5000', holder_usd: '0.005', description: 'One token in one call: registry entry, Chainlink feed, every sign, lead times, BitGo pull requests and source status, signed with ML-DSA-65.' },
+  export: { amount: '50000', usd: '0.05', holder_amount: '25000', holder_usd: '0.025', description: 'Up to 1000 signs after since_id, oldest first, filterable by kind and symbol.' },
 };
 
 const b64 = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const addr = (v) => typeof v === 'string' && /^0x[0-9a-fA-F]{40}$/.test(v);
 
-export function requirements(name, env = {}) {
+export const holderPriceOn = (env) => holderTiersOn(env) && /^[1-9][0-9]*$/.test(String(env.TIER_HOLDER_MIN ?? ''));
+const holderNote = (env) => `Half price when the paying wallet holds at least ${Number(env.TIER_HOLDER_MIN).toLocaleString('en-US')} AUSPEX`;
+
+export function requirements(name, env = {}, holder = false) {
   return {
     scheme: 'exact',
     network: NETWORK,
-    amount: PRICES[name].amount,
+    amount: holder ? PRICES[name].holder_amount : PRICES[name].amount,
     asset: USDG,
     payTo: env.PAY_TO || PAY_TO,
     maxTimeoutSeconds: TIMEOUT,
-    extra: { name: 'Global Dollar', version: '1' },
+    extra: { name: 'Global Dollar', version: '1', ...(holder ? { price: 'holder', needs: holderNote(env), token: env.AUSPEX_TOKEN } : {}) },
   };
+}
+
+/** The full price first, so a client that takes the first quote always pays an amount that works. */
+export const quotes = (name, env = {}) => [requirements(name, env), ...(holderPriceOn(env) ? [requirements(name, env, true)] : [])];
+
+/** Whole AUSPEX held by a wallet now, or null when the chain cannot be read. */
+async function heldBy(env, address, read) {
+  try { return BigInt(await read(env, address)) / 10n ** BigInt(Number(env.AUSPEX_DECIMALS ?? 18)); } catch { return null; }
 }
 
 export const resource = (url, name) => ({ url: `https://auspexagent.com${url.pathname}`, description: PRICES[name].description, mimeType: 'application/json' });
@@ -38,7 +53,7 @@ export const resource = (url, name) => ({ url: `https://auspexagent.com${url.pat
 const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'payment-required, payment-response', 'cache-control': 'no-store' };
 
 export function paymentRequired(url, name, env, error = 'payment_required', extra = {}) {
-  const body = { x402Version: 2, error, resource: resource(url, name), accepts: [requirements(name, env)], ...extra };
+  const body = { x402Version: 2, error, resource: resource(url, name), accepts: quotes(name, env), ...extra };
   return new Response(JSON.stringify(body), { status: 402, headers: { ...HEADERS, 'payment-required': b64(body) } });
 }
 
@@ -90,13 +105,19 @@ const notCharged = (p) => ({
  * Runs a paid call. build() returns { status, body } for the paid response; it only runs after the payment
  * verified, and it is only charged for when status is 200.
  */
-export async function paid(req, env, url, name, build, fetcher = fetch) {
+export async function paid(req, env, url, name, build, fetcher = fetch, read = readBalance) {
   const p = readPayment(req);
   if (!p) return paymentRequired(url, name, env);
   if (p === 'bad') return paymentRequired(url, name, env, 'payment_unreadable');
-  const quote = requirements(name, env);
+  const holder = holderPriceOn(env) && p.payload.authorization.value === PRICES[name].holder_amount;
+  const quote = requirements(name, env, holder);
   const mismatch = termsMatch(p, quote);
   if (mismatch) return paymentRequired(url, name, env, mismatch);
+  if (holder) {
+    const held = await heldBy(env, p.payload.authorization.from, read);
+    if (held == null) return paymentRequired(url, name, env, 'holder_balance_unreadable: try again, or pay the full price');
+    if (held < BigInt(env.TIER_HOLDER_MIN)) return paymentRequired(url, name, env, `holder_price_needs_${env.TIER_HOLDER_MIN}_auspex: ${p.payload.authorization.from} holds ${held}`);
+  }
   const db = env.DB;
   if (!(await lockNonce(db, p))) return paymentRequired(url, name, env, 'nonce_already_used');
   const res = resource(url, name);
@@ -122,7 +143,7 @@ export async function paid(req, env, url, name, build, fetcher = fetch) {
     const at = new Date().toISOString();
     await db.prepare('INSERT INTO payments (nonce, payer, resource, amount, tx, at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(p.payload.authorization.nonce.toLowerCase(), payer, name, quote.amount, s.json.transaction, at).run().catch(() => {});
-    const receipt = { network: NETWORK, transaction: s.json.transaction, payer, amount: quote.amount, asset: USDG, pay_to: quote.payTo, at };
+    const receipt = { network: NETWORK, transaction: s.json.transaction, payer, amount: quote.amount, price: holder ? 'holder' : 'full', asset: USDG, pay_to: quote.payTo, at };
     return new Response(JSON.stringify({ ...out.body, payment: receipt }), {
       status: 200,
       headers: { ...HEADERS, 'payment-response': b64({ success: true, transaction: s.json.transaction, network: NETWORK, payer }) },
@@ -139,9 +160,10 @@ export function index(env) {
     x402Version: 2,
     note: 'The /v1 API is free: visitors read the last 30 days without a key, a free account (wallet sign-in at https://auspexagent.com/account) adds full history and higher limits. These paid resources need no account: one-call briefs signed with ML-DSA-65 and bulk export, paid per call.',
     facilitator: FACILITATOR,
+    holder_price: holderPriceOn(env) ? { note: `${holderNote(env)} (${env.AUSPEX_TOKEN}) when the call is made. Sign the second quote in accepts; the balance is read on chain before anything is verified or settled.`, min_whole_tokens: env.TIER_HOLDER_MIN } : null,
     resources: [
-      { path: '/x402/brief/{symbol}', method: 'GET', price_usd: PRICES.brief.usd, description: PRICES.brief.description, accepts: [requirements('brief', env)] },
-      { path: '/x402/export?since_id=&kind=&symbol=', method: 'GET', price_usd: PRICES.export.usd, description: PRICES.export.description, accepts: [requirements('export', env)] },
+      { path: '/x402/brief/{symbol}', method: 'GET', price_usd: PRICES.brief.usd, ...(holderPriceOn(env) ? { holder_price_usd: PRICES.brief.holder_usd } : {}), description: PRICES.brief.description, accepts: quotes('brief', env) },
+      { path: '/x402/export?since_id=&kind=&symbol=', method: 'GET', price_usd: PRICES.export.usd, ...(holderPriceOn(env) ? { holder_price_usd: PRICES.export.holder_usd } : {}), description: PRICES.export.description, accepts: quotes('export', env) },
     ],
   };
 }

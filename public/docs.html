@@ -232,7 +232,7 @@
 
   <article class="d-end" id="chat-mail">
     <h3>Telegram and email</h3>
-    <p>Set on <a href="/account#alerts">your account page</a>, for chosen tokens or kinds of sign. Telegram: open the one-time link (15 minutes) and press Start in <a href="https://t.me/Auspex_Alert_bot" rel="noopener" target="_blank">@Auspex_Alert_bot</a>. Email: press the button in the confirmation message; nothing else is sent before that. Both then get a test sign.</p>
+    <p>Set on <a href="/account#alerts">your account page</a>, for chosen tokens or kinds of sign. On <a href="/contracts">Contract watch</a>, <b>alert me</b> next to a token opens the form with that ticker and contract changes already set. Telegram: open the one-time link (15 minutes) and press Start in <a href="https://t.me/Auspex_Alert_bot" rel="noopener" target="_blank">@Auspex_Alert_bot</a>. Email: press the button in the confirmation message; nothing else is sent before that. Both then get a test sign.</p>
     <p>After each 15-minute read, new matches arrive in one message, up to 10 written out and the rest counted. With no kind ticked you get every kind except HoodLock records. An address gets at most 24 emails a day; what is left goes out the next day.</p>
     <p>They share your account's alert limit with webhooks: 3, or 5 to 25 by <a href="/token">tier</a>. <code>/stop</code> in the chat, blocking the bot, the unsubscribe link or Remove deletes the chat id or address.</p>
   </article>
@@ -252,6 +252,13 @@
   <article class="d-end" id="feed">
     <h3><span class="d-m">GET</span> <code>/feed.xml</code></h3>
     <p>Atom feed of the 50 newest signs. Takes <code>kind</code> and <code>symbol</code> like <code>/v1/signs</code>, for example <code>/feed.xml?kind=proposed</code>.</p>
+  </article>
+
+  <article class="d-end" id="stream">
+    <h3><span class="d-m">GET</span> <code>/v1/stream</code></h3>
+    <p>New signs as Server-Sent Events over one connection, for agents that would rather not poll. Needs an account: a session or <code>Authorization: Bearer ak_…</code>. Takes <code>kind</code> and <code>symbol</code> like <code>/v1/signs</code>. Each sign is one event: <code>id</code> is the sign id, <code>event: sign</code>, and <code>data</code> is the same JSON as <code>/v1/signs</code>.</p>
+    <p>It starts after <code>since_id</code>, or after the <code>Last-Event-ID</code> header that EventSource sends on reconnect, or else after the newest sign. Auspex checks for new signs every 20 seconds and writes a comment line in between, so the connection stays open. After 10 minutes it sends <code>event: bye</code> with the last id and closes; reconnect from there and nothing is missed.</p>
+    <pre class="d-out" tabindex="0">curl -N https://auspexagent.com/v1/stream?kind=contract -H "Authorization: Bearer ak_…"</pre>
   </article>
 
   <article class="d-end" id="mcp">
@@ -306,14 +313,19 @@ auspex follow --kind registry,oracle,listing</pre>
     <p>That script is in the <a href="https://github.com/auspexagent/auspex" rel="noopener" target="_blank">source</a>; it reads the key from the environment and never prints it.</p>
   </article>
 
+  <article class="d-end" id="x402-holder">
+    <h3>Half price for holders</h3>
+    <p>The <code>402</code> answer holds two quotes in <code>accepts</code>. The first is the full price. The second is half, marked <code>extra.price: "holder"</code>, and it is accepted only when the wallet that signs the transfer holds at least 1,000,000 AUSPEX (<code>0x5f16…f85a</code>) at that moment. Auspex reads the balance on chain before the payment goes to the facilitator: a wallet below the line gets <code>402</code> with <code>holder_price_needs_1000000_auspex</code> and is not charged. If the balance cannot be read, the answer says so and nothing is charged either. A paid answer says which price was used in <code>payment.price</code>.</p>
+  </article>
+
   <article class="d-end" id="x402-brief">
-    <h3><span class="d-m">GET</span> <code>/x402/brief/{symbol}</code> <span class="d-price">$0.01</span></h3>
+    <h3><span class="d-m">GET</span> <code>/x402/brief/{symbol}</code> <span class="d-price">$0.01 · holders $0.005</span></h3>
     <p>One token in one call: its registry entry, Chainlink feed, every sign in order, lead times, the BitGo pull requests that name it, its coverage-gap state and whether the sources are up to date. The answer is signed with ML-DSA-65: <code>signature.text</code> holds <code>body_sha256</code>, the SHA-256 of <code>JSON.stringify(brief)</code>, and <code>signature.sig</code> verifies against the key at <code>/v1/pq</code>. <code>node scripts/verify-brief.mjs brief.json</code> checks both.</p>
     <div class="d-try"><button type="button" class="btn btn-ghost btn-sm" data-run="/x402/brief/CASHCAT">Quote for <code>/x402/brief/CASHCAT</code></button><pre class="d-out" hidden tabindex="0" aria-live="polite"></pre></div>
   </article>
 
   <article class="d-end" id="x402-export">
-    <h3><span class="d-m">GET</span> <code>/x402/export</code> <span class="d-price">$0.05</span></h3>
+    <h3><span class="d-m">GET</span> <code>/x402/export</code> <span class="d-price">$0.05 · holders $0.025</span></h3>
     <p>Up to 1000 signs after <code>since_id</code>, oldest first; takes <code>kind</code> (one or comma-separated) and <code>symbol</code>. <code>next_since_id</code> is set when there may be more. The free <code>/v1/signs</code> returns at most 200.</p>
   </article>
 

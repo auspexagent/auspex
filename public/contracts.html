@@ -24,7 +24,7 @@
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
 <link rel="stylesheet" href="/styles.css?v=82">
-<script type="module" src="/contracts.js?v=1"></script>
+<script type="module" src="/contracts.js?v=2"></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -65,7 +65,7 @@
 <section class="finder-rec wrap" aria-labelledby="c-title">
   <p class="label">Contract watch</p>
   <h1 id="c-title">Watch any token on Robinhood Chain.</h1>
-  <p class="f-lead">Paste a token contract. Auspex reads it on the spot, then every 15 minutes checks who owns it and whether it is paused, and every few hours whether its code was swapped behind a proxy. Each change becomes a sign with its block, signed and anchored on chain like every other sign.</p>
+  <p class="f-lead">Paste a token contract. Auspex reads it on the spot, then every 15 minutes checks who owns it and whether it is paused, and every few hours whether its code was swapped behind a proxy. Each change becomes a sign with its block, signed and anchored on chain like every other sign. Any watched token can ping you in Telegram or email when it changes: press <b>alert me</b> next to it.</p>
   <form class="find cw-form" id="cw-form">
     <label class="sr" for="cw-in">Token contract address</label>
     <input id="cw-in" name="address" autocomplete="off" spellcheck="false" placeholder="0x… token contract on Robinhood Chain" maxlength="42" pattern="0x[0-9a-fA-F]{40}" required>

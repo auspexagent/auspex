@@ -102,6 +102,7 @@ An account is a wallet address. Sign in at [auspexagent.com/account](https://aus
 | `GET /v1/status` | When each source was last read, and the last error |
 | `GET · POST /v1/me/alerts`, `DELETE /v1/me/alerts/{id}`, `POST /v1/me/alerts/{id}/test` | Telegram and email alerts of the signed-in account (session only). A channel answers `channel_off` until it is configured on the deployment |
 | `POST /v1/watch` · `/feed.xml` | Webhook alerts (HMAC-signed, or Discord/Slack) and an Atom feed |
+| `GET /v1/stream?kind=&symbol=&since_id=` | New signs as Server-Sent Events over one connection (account needed); resumes from `Last-Event-ID` |
 | `POST /mcp` | MCP server over Streamable HTTP: `claude mcp add --transport http auspex https://auspexagent.com/mcp`. Example agent: [`examples/sign-watcher`](examples/sign-watcher) |
 | `GET /v1/stats` · `/v1/sky` · `/v1/head` | Counts, one point per token, the latest block |
 | `POST /v1/seal` · `POST /v1/reveal` | Seal a find, then open it |
@@ -123,10 +124,12 @@ An account is a wallet address. Sign in at [auspexagent.com/account](https://aus
 
 x402 v2, scheme `exact`, USDG on Robinhood Chain (`eip155:4663`), paid to `0x9242641911A5a9c79BE5427d78258eDbfd4c9658`. No key, no account. A call without payment returns `402` with the quote (body and `PAYMENT-REQUIRED` header). The facilitator is the public one at `facilitator.heyelsa.build`. Settlement happens only after the answer is built, so a refused payment or an unknown token costs nothing.
 
+Holders pay half. The `402` lists the full price first and a half-price quote second (`extra.price: "holder"`), accepted only when the paying wallet holds at least 1,000,000 AUSPEX. The balance is read on chain before anything is verified or settled, so a wallet below the line is refused and not charged.
+
 | Endpoint | Price | What |
 | --- | --- | --- |
-| `GET /x402/brief/{symbol}` | $0.01 | One token in one call (entry, feed, signs, lead times, pull requests, gap, source state), signed with ML-DSA-65 |
-| `GET /x402/export?since_id=&kind=&symbol=` | $0.05 | Up to 1000 signs, oldest first |
+| `GET /x402/brief/{symbol}` | $0.01, holders $0.005 | One token in one call (entry, feed, signs, lead times, pull requests, gap, source state), signed with ML-DSA-65 |
+| `GET /x402/export?since_id=&kind=&symbol=` | $0.05, holders $0.025 | Up to 1000 signs, oldest first |
 | `GET /x402` | free | The paid resources and their quotes |
 
 ```sh
@@ -149,7 +152,8 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `worker/mcp.js` | The MCP server and its tools |
 | `worker/week.js` | Listing watch: ISO weeks, the signs and pull requests of one week, its summary sentence |
 | `worker/contracts.js` | Contract watch: the checks a contract must pass, the first read kept as baseline, the public list |
-| `worker/x402.js` | Paid calls: quotes, payment checks, facilitator verify and settle, replay lock |
+| `worker/x402.js` | Paid calls: quotes (full and holder price), the holder balance check, payment checks, facilitator verify and settle, replay lock |
+| `worker/stream.js` | `/v1/stream`: Server-Sent Events of new signs, filters, resume from the last event id |
 | `worker/ask.js` | Private ask: E2EE shape checks, rate limits, forwarding ciphertext to OffRouter |
 | `worker/seals.js` | Seal, reveal, the checks behind each kind, signed verdicts, finder keys |
 | `worker/anchor.js` | Hourly Merkle roots and the anchor transaction on Robinhood Chain |

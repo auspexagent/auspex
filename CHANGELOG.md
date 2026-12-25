@@ -2,6 +2,13 @@
 
 Dates are UTC.
 
+## 0.14.0 (2026-12-26)
+
+- Alerts from contract watch. Each watched token on `/contracts` has an "alert me" link to `/account?alert=<ticker>#alerts`, which fills the alert form with that ticker and the `contract` kind. Telegram and email alerts already matched watched tickers; now there is a way in from the token itself.
+- Half price over x402 for holders. A `402` answer lists two quotes in `accepts`: the full price first, so a client that takes the first quote keeps working, then half (`extra.price: "holder"`): $0.005 for a brief, $0.025 for an export. The half quote is accepted only when the wallet that signs the transfer holds at least `TIER_HOLDER_MIN` (1,000,000) AUSPEX at that moment. The balance is read on chain before the payment goes to the facilitator, so a wallet below the line, or a balance that cannot be read, gets `402` and is not charged. Receipts carry `payment.price` (`full` or `holder`) and `GET /x402` lists `holder_price_usd`.
+- `GET /v1/stream`: new signs as Server-Sent Events, for agents that would rather hold one connection than poll. Needs an account. Takes `kind` and `symbol` like `/v1/signs` and starts after `since_id`, the `Last-Event-ID` header or the newest sign. It checks every 20 seconds, sends a comment line in between, and after 10 minutes ends with `event: bye` and the last id (`worker/stream.js`, tests in `test/stream.test.js`).
+- `/token`, `/docs`, `/alerts`, `/roadmap` and `llms.txt` describe all three; the roadmap moves holder prices and the stream from Later to Live.
+
 ## 0.13.0 (2026-12-25)
 
 - Contract watch at `/contracts`. A signed-in account adds a token contract on Robinhood Chain that is not in BitGo's registry. Auspex reads it on the spot (`symbol`, `decimals`, `totalSupply`, EIP-1967 implementation and beacon slots, `paused()`, `owner()` and whether the owner is a wallet or a contract) and keeps that read as the baseline. From then on the 15-minute poll reads its owner and pause switch, and its proxy slots every few hours, and a change becomes a `contract` sign like any other, with alerts, feed, MCP and anchors. `POST /v1/contracts {"address":"0x…"}` and `GET /v1/contracts` (`worker/contracts.js`, tests in `test/contracts.test.js`), MCP tool `watched_contracts`, migration `0025_contract_watch.sql`.

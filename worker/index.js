@@ -8,6 +8,7 @@ import * as watch from './watch.js';
 import * as alerts from './alerts.js';
 import * as mcp from './mcp.js';
 import * as x402 from './x402.js';
+import * as stream from './stream.js';
 import * as pq from './pq.js';
 import * as askAi from './ask.js';
 import * as account from './account.js';
@@ -158,7 +159,7 @@ async function api(url, env, w = null) {
       name: 'Auspex Signal API',
       note: 'Public records only. A sign is a public record, not a prediction.',
       access: { anonymous: 'No key needed to read: signs from the last 30 days (25 a request), any token, open pull requests, lead-time medians, coverage, stats, status, seals, anchors and keys. 60 requests a minute per IP.', account: 'Full history, every proposal state, 2,000+ requests a day, Telegram, email and webhook alerts, private asks and seals. ' + SIGN_IN },
-      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol or 0x address}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/week?week=YYYY-Www (listing watch)', '/v1/contracts (contract watch)', 'POST /v1/contracts {address}', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', 'POST /v1/calls (merge call in one step)', '/v1/seals', '/v1/seals/leaders?round=YYYY-MM', '/v1/records/{id} (one finder\'s revealed seals)', '/v1/cup (First Find Cup standings)', 'POST /v1/me/cup/claim (signed-in winner)', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/signs/{id}/proof', '/v1/pq', '/v1/finders/{fingerprint}'],
+      endpoints: ['GET /v1/auth/nonce', 'POST /v1/auth/verify', 'GET /v1/me', '/v1/stats', '/v1/status', '/v1/signs?kind=&symbol=&limit=&before=&since_id=', '/v1/tokens/{symbol or 0x address}', '/v1/proposals?state=open|merged|closed|all', '/v1/leads?symbol=&view=summary', '/v1/gaps', '/v1/gaps?view=summary', '/v1/week?week=YYYY-Www (listing watch)', '/v1/contracts (contract watch)', 'POST /v1/contracts {address}', '/v1/sky', '/v1/head', 'POST /v1/watch', 'GET|DELETE /v1/watch/{id}', '/feed.xml?kind=&symbol=', 'GET /v1/stream?kind=&symbol=&since_id= (Server-Sent Events, account)', 'POST /mcp', 'GET /x402 (paid: brief, export)', 'GET|POST /v1/ask (E2EE only)', 'POST /v1/seal', 'POST /v1/reveal', 'POST /v1/calls (merge call in one step)', '/v1/seals', '/v1/seals/leaders?round=YYYY-MM', '/v1/records/{id} (one finder\'s revealed seals)', '/v1/cup (First Find Cup standings)', 'POST /v1/me/cup/claim (signed-in winner)', '/v1/seals/{commit}', '/v1/anchors', '/v1/anchors/{id}', '/v1/signs/{id}/proof', '/v1/pq', '/v1/finders/{fingerprint}'],
     }, 200, 300);
   }
   if (p === '/v1/stats') return json(await stats(db));
@@ -425,6 +426,16 @@ export default {
       if (bm) return x402.paid(req, env, url, 'brief', () => brief(url, env, bm[1].toUpperCase()));
       if (url.pathname === '/x402/export') return x402.paid(req, env, url, 'export', () => exportSigns(url, env));
       return json({ error: 'not_found' }, 404, 0);
+    }
+    if (url.pathname === '/v1/stream') {
+      if (req.method !== 'GET') return json({ error: 'method_not_allowed' }, 405, 0);
+      if (!w) return json({ error: 'account_required', hint: `The stream needs a free account (session or API key). ${SIGN_IN}` }, 401, 0);
+      let o;
+      try { o = stream.options(url, req); } catch (e) { return json({ error: e.message }, 400, 0); }
+      const db = env.DB;
+      return stream.open(o,
+        async (where, args, limit) => (await db.prepare(`${SIGN_SELECT} WHERE ${where} ORDER BY s.id ASC LIMIT ?`).bind(...args, limit).all()).results,
+        async () => (await db.prepare('SELECT COALESCE(MAX(id), 0) m FROM signs').first()).m);
     }
     if (url.pathname === '/feed.xml') { try { return await feed(url, env, w); } catch { return new Response('feed unavailable', { status: 500 }); } }
     const wm = /^\/v1\/watch(?:\/([0-9a-f]{16}))?$/.exec(url.pathname);
