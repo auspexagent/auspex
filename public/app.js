@@ -1,6 +1,8 @@
 const $ = (s, el = document) => el.querySelector(s);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock', check: 'Enclaus check' };
+// A registry token's proxy slot that starts from none is its first deployment, not a change (a watched contract already existed).
+const kindOf = (s) => s.kind === 'contract' && s.token_kind !== 'watched' && /^Proxy (beacon|implementation) changed: none /.test(s.note ?? '') ? 'Contract deployed' : KIND[s.kind] || s.kind;
 // "All" leaves out the OFC list: BitGo adds an OFC entry in the same commit as the registry entry, so it would
 // repeat every registry sign. It stays in the API and in each token's history.
 const FEED_ALL = 'proposed,registry,oracle,listing,contract,trading_contract,check';
@@ -555,7 +557,7 @@ async function loadFeed(reset) {
       // plain (no lookup) and the note carries the contract address.
       const loose = s.kind === 'lock' && !s.token_kind;
       const LOGO = { lock: '/assets/hoodlock-64.png', check: '/assets/enclaus-64.png' };
-      const kindLabel = LOGO[s.kind] ? `<img class="f-logo" src="${LOGO[s.kind]}" alt="" width="14" height="14">${esc(KIND[s.kind])}` : esc(KIND[s.kind] || s.kind);
+      const kindLabel = LOGO[s.kind] ? `<img class="f-logo" src="${LOGO[s.kind]}" alt="" width="14" height="14">${esc(KIND[s.kind])}` : esc(kindOf(s));
       li.innerHTML = `<span class="f-at">${esc(when(s.at))}</span><span class="f-kind">${kindLabel}</span>` +
         (loose ? `<span class="f-sym f-sym-plain">${esc(s.symbol || '?')}</span>` : `<button type="button" class="f-sym link-btn${tok ? ' tok' : ''}" data-sym="${esc(s.symbol)}">${esc(s.symbol)}</button>`) +
         `<span class="f-note">${signNote(s)}</span>${proof(s)}`;
@@ -679,7 +681,7 @@ async function lookup(sym, scroll) {
   try {
     const { token, feed, signs, lead, builder, contract_check, watched } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
     if (watched) sym = watched.symbol;
-    const steps = signs.map((s) => ({ k: KIND[s.kind] || s.kind, at: s.at, note: s.kind === 'registry' || s.kind === 'ofc' ? `Commit ${s.ref}: ${s.note}` : s.kind === 'proposed' ? `Pull request ${s.ref} opened: ${s.note}` : s.note, url: s.source_url }));
+    const steps = signs.map((s) => ({ k: kindOf(s), at: s.at, note: s.kind === 'registry' || s.kind === 'ofc' ? `Commit ${s.ref}: ${s.note}` : s.kind === 'proposed' ? `Pull request ${s.ref} opened: ${s.note}` : s.note, url: s.source_url }));
     const merged = lead?.milestones?.merged;
     if (merged) steps.push({ k: 'Merged', at: merged, note: 'The pull request was merged into BitGo\'s master branch.', url: signs.find((s) => s.kind === 'proposed')?.source_url ?? '#' });
     if (feed && !signs.some((s) => s.kind === 'oracle')) {

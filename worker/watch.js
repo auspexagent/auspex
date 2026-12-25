@@ -49,7 +49,9 @@ export function matches(w, s) {
 }
 
 export const LABEL = { registry: 'Custody registry', ofc: 'BitGo OFC list', proposed: 'BitGo pull request', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock', check: 'Enclaus check' };
-export const line = (s) => `${LABEL[s.kind] ?? s.kind} · ${s.symbol ?? 'Robinhood Chain'} · ${s.at.slice(0, 16).replace('T', ' ')} UTC · ${s.note ?? ''} · ${s.source_url}`;
+// A registry token's proxy slot that starts from none is its first deployment, not a change (a watched contract already existed).
+export const labelOf = (s) => s.kind === 'contract' && s.token_kind !== 'watched' && /^Proxy (beacon|implementation) changed: none /.test(s.note ?? '') ? 'Contract deployed' : LABEL[s.kind] ?? s.kind;
+export const line = (s) => `${labelOf(s)} · ${s.symbol ?? 'Robinhood Chain'} · ${s.at.slice(0, 16).replace('T', ' ')} UTC · ${s.note ?? ''} · ${s.source_url}`;
 
 /** Body for one delivery, shaped for the receiving host. */
 export function payload(url, signs) {

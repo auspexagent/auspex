@@ -6,6 +6,8 @@ const dtf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', y
 const when = (iso) => (iso ? `${dtf.format(new Date(iso))} UTC` : 'never');
 const num = (n) => Number(n).toLocaleString('en-US');
 const KIND = { proposed: 'BitGo pull request', registry: 'Custody registry', ofc: 'BitGo OFC list', oracle: 'Oracle feed', listing: 'App listing', contract: 'Contract change', trading_contract: 'Trading contract', lock: 'HoodLock', check: 'Enclaus check' };
+// A registry token's proxy slot that starts from none is its first deployment, not a change (a watched contract already existed).
+const kindOf = (s) => s.kind === 'contract' && s.token_kind !== 'watched' && /^Proxy (beacon|implementation) changed: none /.test(s.note ?? '') ? 'Contract deployed' : KIND[s.kind] || s.kind;
 
 // Reads retry on a timeout, a network error or a 408/425/429/5xx, with backoff and jitter; writes never retry.
 const RETRY_ON = new Set([408, 425, 429, 500, 502, 503, 504]);
@@ -69,7 +71,7 @@ async function watchFeed(symbols) {
     const all = (await Promise.all(symbols.slice(0, 12).map((s) => call(`/v1/signs?symbol=${encodeURIComponent(s)}&limit=5`).then((r) => r.signs).catch(() => []))))
       .flat().sort((a, b) => b.at.localeCompare(a.at)).slice(0, 15);
     out.innerHTML = all.length
-      ? all.map((s) => `<li><span class="f-at">${esc(when(s.at))}</span><span class="f-kind">${esc(KIND[s.kind] || s.kind)}</span><span class="f-sym">${esc(s.symbol)}</span><span class="f-note">${esc(s.note || s.name || '')}</span><a class="f-proof" href="${esc(s.source_url)}" rel="noopener" target="_blank">source</a></li>`).join('')
+      ? all.map((s) => `<li><span class="f-at">${esc(when(s.at))}</span><span class="f-kind">${esc(kindOf(s))}</span><span class="f-sym">${esc(s.symbol)}</span><span class="f-note">${esc(s.note || s.name || '')}</span><a class="f-proof" href="${esc(s.source_url)}" rel="noopener" target="_blank">source</a></li>`).join('')
       : '<li class="state">No signs yet for these tokens.</li>';
   } catch { out.innerHTML = '<li class="state err">Signs could not load.</li>'; }
 }

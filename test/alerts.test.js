@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import * as alerts from '../worker/alerts.js';
-import { matches, used, KINDS, LABEL } from '../worker/watch.js';
+import { matches, used, KINDS, LABEL, labelOf, line } from '../worker/watch.js';
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -163,4 +163,14 @@ test('messages: counts, plural, the rest is counted, length fits Telegram', () =
   const m = alerts.mail([sign(1, { source_url: 'javascript:alert(1)' })], 'https://auspexagent.com/v1/alerts/stop?id=1&t=2');
   assert.ok(!m.html.includes('javascript:'));
   assert.ok(matches({ symbols: '[]', kinds: '["check"]' }, sign(1, { kind: 'check' })));
+});
+
+test('labels: a first deployment is not called a change', () => {
+  const dkng = sign(1, { kind: 'contract', symbol: 'DKNG', token_kind: 'stock', note: 'Proxy beacon changed: none → 0xe10b6f6b275de231345c20d14ab812db62151b00' });
+  assert.equal(labelOf(dkng), 'Contract deployed');
+  assert.match(line(dkng), /^Contract deployed · DKNG/);
+  assert.match(alerts.telegramText([dkng]), /Contract deployed · DKNG/);
+  assert.equal(labelOf({ ...dkng, note: 'Proxy beacon changed: 0xe10b → 0xaaaa' }), 'Contract change');
+  assert.equal(labelOf({ ...dkng, token_kind: 'watched' }), 'Contract change');
+  assert.equal(labelOf(sign(2, { kind: 'contract', note: undefined })), 'Contract change');
 });
