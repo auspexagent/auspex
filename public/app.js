@@ -654,6 +654,20 @@ function checkBlock(c) {
     `<p class="tk-hey-src">Source: <a href="https://enclaus.dev" rel="noopener" target="_blank">Enclaus</a> Kestrel scanner. Enclaus keeps no scan by address: <a href="${esc(c.rerun)}" rel="noopener" target="_blank">rerun it on this address</a>.</p><p class="tk-hey-f">${esc(c.note)}</p></section>`;
 }
 
+// Official list check by eyebrow, for stock tokens: their answer, shown as they give it, read once a day.
+function listBlock(c) {
+  if (!c) return '';
+  const on = c.official ? 'Yes' : c.state === 'other' ? 'No' : esc(c.state);
+  const rows = [`<div><dt>On Robinhood's official list</dt><dd>${on}</dd></div>`];
+  if (c.chain_name) rows.push(`<div><dt>Name on chain</dt><dd>${esc(c.chain_name)}</dd></div>`);
+  if (c.isin) rows.push(`<div><dt>ISIN</dt><dd>${esc(c.isin)}</dd></div>`);
+  rows.push(`<div><dt>Paused</dt><dd>${c.paused === 'yes' ? 'Yes' : c.paused === 'no' ? 'No' : 'Not read'}</dd></div>`);
+  if (c.drift?.length) rows.push(`<div><dt>Differs from the list</dt><dd>${c.drift.map(esc).join(', ')}</dd></div>`);
+  rows.push(`<div><dt>Checked</dt><dd>${esc(when(c.at))}<span>${c.list_source === 'live' ? 'Against the live list' : `Against the list as of ${esc(c.snapshot_date ?? 'its last copy')}`}, read once a day</span></dd></div>`);
+  return `<section class="tk-hey tk-list" aria-label="Official list check by eyebrow"><p class="tk-hey-h"><img class="f-logo" src="/assets/eyebrow-64.png" alt="" width="14" height="14">Official list check by <a href="${esc(c.page)}" rel="noopener" target="_blank">eyebrow</a></p>` +
+    `<dl>${rows.join('')}</dl><p class="tk-hey-f">Source: <a href="${esc(c.page)}" rel="noopener" target="_blank">eyebrow's stock token check</a>, which compares the contract with Robinhood's published list.</p></section>`;
+}
+
 // A contract Auspex watches outside BitGo's registry: what the contract is now, read every poll.
 function watchBlock(w) {
   if (!w) return '';
@@ -679,7 +693,7 @@ async function lookup(sym, scroll) {
   if (scroll) $('#lookup').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   out.innerHTML = `<p class="state">Reading ${esc(sym)}…</p>`;
   try {
-    const { token, feed, signs, lead, builder, contract_check, watched } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
+    const { token, feed, signs, lead, builder, contract_check, list_check, watched } = await get(`/v1/tokens/${encodeURIComponent(sym)}`);
     if (watched) sym = watched.symbol;
     const steps = signs.map((s) => ({ k: kindOf(s), at: s.at, note: s.kind === 'registry' || s.kind === 'ofc' ? `Commit ${s.ref}: ${s.note}` : s.kind === 'proposed' ? `Pull request ${s.ref} opened: ${s.note}` : s.note, url: s.source_url }));
     const merged = lead?.milestones?.merged;
@@ -701,7 +715,7 @@ async function lookup(sym, scroll) {
     const address = token?.address ?? watched?.address;
     out.innerHTML = `<p class="tk-name">${esc(sym)}</p>` +
       `<p class="tk-sub">${esc(token?.name || watched?.name || feed?.name || '')} · ${esc(kindLabel)}${address ? ` · <code>${esc(address)}</code>` : ''}</p>` +
-      (items ? `<ol class="path">${items}</ol>` : '') + watchBlock(watched) + heyBlock(builder) + checkBlock(contract_check);
+      listBlock(list_check) + (items ? `<ol class="path">${items}</ol>` : '') + watchBlock(watched) + heyBlock(builder) + checkBlock(contract_check);
   } catch (e) {
     out.innerHTML = needs(e) ? `<p class="tk-name">${esc(sym)}</p>${locked('Every token\'s history')}<p class="state">Without an account, try the <button type="button" class="link-btn" data-try="CASHCAT">CASHCAT</button> example.</p>`
       : e.status === 404

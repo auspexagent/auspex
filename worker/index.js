@@ -15,11 +15,12 @@ import * as account from './account.js';
 import { fetchRetry } from './net.js';
 import * as hey from './hey.js';
 import * as enclaus from './enclaus.js';
+import * as eyebrow from './eyebrow.js';
 import * as week from './week.js';
 import * as contracts from './contracts.js';
 
 const RPC = src.RPC;
-const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'listings', 'contracts', 'trading_contract', 'hoodlock', 'enclaus'];
+const SOURCES = ['registry', 'ofc', 'proposals', 'feeds', 'listings', 'contracts', 'trading_contract', 'hoodlock', 'enclaus', 'eyebrow'];
 const POLL_MINUTES = 15;
 
 const json = (data, status = 200, maxAge = 30) =>
@@ -241,7 +242,9 @@ async function api(url, env, w = null) {
     ]);
     // Contract check by Enclaus, for project tokens; its own field, never mixed into the signs' reading.
     const contract_check = token && token.kind === 'token' ? await enclaus.latest(db, token.address).catch(() => null) : null;
-    return json({ token, feed, ...(watched ? { watched: { ...watched, in_registry: false, reads: 'owner and pause state every 15 minutes, proxy slots every few hours', note_watched: 'Watched is not a review and not a listing.' } } : {}), signs: signs.results, lead, builder, contract_check });
+    // Official list check by eyebrow, for stock tokens; its own field as well.
+    const list_check = token && token.kind === 'stock' ? await eyebrow.latest(db, token.address).catch(() => null) : null;
+    return json({ token, feed, ...(watched ? { watched: { ...watched, in_registry: false, reads: 'owner and pause state every 15 minutes, proxy slots every few hours', note_watched: 'Watched is not a review and not a listing.' } } : {}), signs: signs.results, lead, builder, contract_check, list_check });
   }
 
   if (p === '/v1/contracts') return json(await contracts.list(db), 200, 60);
@@ -356,6 +359,7 @@ async function poll(env) {
     trading_contract: await src.run(env, 'trading_contract', src.tradingContract),
     hoodlock: await src.run(env, 'hoodlock', (e) => hoodlock.run(e)),
     enclaus: await src.run(env, 'enclaus', (e) => enclaus.run(e)),
+    eyebrow: await src.run(env, 'eyebrow', (e) => eyebrow.run(e)),
   };
   await db.prepare("INSERT OR REPLACE INTO meta (k, v) VALUES ('last_poll', ?)").bind(new Date().toISOString()).run();
   report.watch = await watch.deliver(env, signsAfter(db)).catch((e) => ({ error: String(e.message) }));

@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## 0.14.1 (2026-12-27)
+
+- Official list check by eyebrow on every stock token. Once a day Auspex sends each stock token's address to [eyebrow](https://eyebrow.cc/stock-token-check)'s public lookup (no key, agreed with eyebrow) and shows their answer on the token lookup as they give it: on Robinhood's published list or not, the name on chain, ISIN, pause state and any field that differs from the list, with a link back. `/v1/tokens/{symbol}` carries it as `list_check`. It is not a sign and sends no alerts. `EYEBROW_OFF=1` switches the source off (`worker/eyebrow.js`, migration `0026_eyebrow.sql`, tests in `test/eyebrow.test.js`).
+
 ## 0.14.0 (2026-12-26)
 
 - Alerts from contract watch. Each watched token on `/contracts` has an "alert me" link to `/account?alert=<ticker>#alerts`, which fills the alert form with that ticker and the `contract` kind. Telegram and email alerts already matched watched tickers; now there is a way in from the token itself.

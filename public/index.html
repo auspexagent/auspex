@@ -25,7 +25,7 @@
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
 <link rel="stylesheet" href="/styles.css?v=82">
-<script src="/app.js?v=70" defer></script>
+<script src="/app.js?v=71" defer></script>
 <script type="module" src="/scene.js?v=32"></script>
 <script type="module" src="/auth.js?v=7"></script>
 </head>
@@ -204,6 +204,7 @@
         <tr><td>Trading contract</td><td>The first time contract <code>0x51C7…2a7F</code>, which held CASHCAT before its listing, holds a registry token</td><td data-src="trading_contract">reading</td></tr>
         <tr><td>HoodLock</td><td>Every lock, burn and vesting schedule made on <a href="https://hoodlock.tech" rel="noopener" target="_blank">HoodLock</a>, linked to its proof page. Tokens outside the BitGo registry are shown by contract address</td><td data-src="hoodlock">reading</td></tr>
         <tr><td>Enclaus</td><td>A contract check of every registry token that is not a stock token, once a day, by <a href="https://enclaus.dev" rel="noopener" target="_blank">Enclaus</a>: its Kestrel scanner deploys the verified contract on a fresh chain and tries known exploits. Shown on the token lookup; a first result or a changed one is a sign. Not an audit</td><td data-src="enclaus">reading</td></tr>
+        <tr><td>eyebrow</td><td>Whether each stock token's contract is on Robinhood's published list, once a day, from <a href="https://eyebrow.cc/stock-token-check" rel="noopener" target="_blank">eyebrow</a>'s stock token check. Shown on the token lookup as eyebrow gives it</td><td data-src="eyebrow">reading</td></tr>
       </tbody>
     </table>
   </div>
