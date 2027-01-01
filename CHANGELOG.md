@@ -2,6 +2,10 @@
 
 Dates are UTC.
 
+## 0.14.2 (2027-01-01)
+
+- Example agent `examples/deepseek-agent`: DeepSeek V4.1 Flash, hosted by [quotum](https://quotum.org), on the Auspex MCP server. It gets only the read-only tools as functions, asks for several in one turn (parallel tool calls), and the script runs them at the same time. For each token it reports the custody registry, the Chainlink feed and contract changes, then decides go or ask by rules written at the top of the file, with the source link of every record it uses. The model gets no wallet and no key to sign with. One file, no dependencies, Node 20 or newer; needs a quotum key, the Auspex reads need none. A busy answer from the model (503 or 429) is tried again up to three times.
+
 ## 0.14.1 (2026-12-27)
 
 - Official list check by eyebrow on every stock token. Once a day Auspex sends each stock token's address to [eyebrow](https://eyebrow.cc/stock-token-check)'s public lookup (no key, agreed with eyebrow) and shows their answer on the token lookup as they give it: on Robinhood's published list or not, the name on chain, ISIN, pause state and any field that differs from the list, with a link back. `/v1/tokens/{symbol}` carries it as `list_check`. It is not a sign and sends no alerts. `EYEBROW_OFF=1` switches the source off (`worker/eyebrow.js`, migration `0026_eyebrow.sql`, tests in `test/eyebrow.test.js`).

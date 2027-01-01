@@ -104,7 +104,7 @@ An account is a wallet address. Sign in at [auspexagent.com/account](https://aus
 | `GET · POST /v1/me/alerts`, `DELETE /v1/me/alerts/{id}`, `POST /v1/me/alerts/{id}/test` | Telegram and email alerts of the signed-in account (session only). A channel answers `channel_off` until it is configured on the deployment |
 | `POST /v1/watch` · `/feed.xml` | Webhook alerts (HMAC-signed, or Discord/Slack) and an Atom feed |
 | `GET /v1/stream?kind=&symbol=&since_id=` | New signs as Server-Sent Events over one connection (account needed); resumes from `Last-Event-ID` |
-| `POST /mcp` | MCP server over Streamable HTTP: `claude mcp add --transport http auspex https://auspexagent.com/mcp`. Example agent: [`examples/sign-watcher`](examples/sign-watcher) |
+| `POST /mcp` | MCP server over Streamable HTTP: `claude mcp add --transport http auspex https://auspexagent.com/mcp`. Example agents: [`examples/sign-watcher`](examples/sign-watcher), [`examples/deepseek-agent`](examples/deepseek-agent) |
 | `GET /v1/stats` · `/v1/sky` · `/v1/head` | Counts, one point per token, the latest block |
 | `POST /v1/seal` · `POST /v1/reveal` | Seal a find, then open it |
 | `GET /v1/seals` · `/v1/seals/{commit}` · `/v1/finders/{fp}` | Seals with their signed verdicts and Merkle proofs |
@@ -167,6 +167,7 @@ node scripts/verify-brief.mjs brief.json                                  # chec
 | `migrations/` | D1 schema and the seed built from public history |
 | `scripts/` | `verify-pq.mjs`, `verify-brief.mjs`, `x402-pay.mjs`, the two seed builders, and the two key scripts |
 | `kit/` | Agent kit: `cli.js` (command line), `index.js` and `index.d.ts` (library), no dependencies. See [kit/README.md](kit/README.md) |
+| `examples/deepseek-agent/` | DeepSeek V4.1 Flash (hosted by quotum) on the MCP server: asks for several read-only tools in one turn, runs them together and decides go or ask per token, citing each source. One file, no dependencies |
 | `examples/sign-watcher/` | A small agent on the MCP server: reports each new sign only after checking its leaf, Merkle proof and anchor transaction itself. One file, no dependencies |
 | `test/` | `node --test` suites (see [Tests](#tests)): the Merkle tree, signing and verifying with a test seed, the parsers, proof links, lead times, watches, MCP, x402 payments with real EIP-3009 signatures |
 
